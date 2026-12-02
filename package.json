@@ -1,9 +1,12 @@
 {
-  "name": "memloom",
+  "name": "@hongmaple0820/memloom",
   "version": "5.0.0",
   "description": "Zero-SQLite Tiered Cognitive & Procedural Memory OS (100% dsh-mnemon compatible): Modular Preact Studio, Composable Memory Board, Skill Market 2.0, 12-Agent Switchboard & 8 Platform Plugins, Browser Studio Fallback, Anti-Rot 2.0, Background LLM Worker & Auto-Update Center",
   "type": "module",
   "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
   "homepage": "https://github.com/hongmaple0820/memloom#readme",
   "repository": {
     "type": "git",
@@ -42,8 +45,10 @@
   },
   "files": [
     "dist",
+    "!dist/release",
     "plugin",
     "README.md",
+    "README.zh-CN.md",
     "LICENSE"
   ],
   "scripts": {
@@ -51,8 +56,10 @@
     "build:ui": "node scripts/build-ui.mjs",
     "build:plugin": "node scripts/build-plugin.mjs",
     "build:test": "tsc -p tsconfig.test.json",
+    "package:release": "node scripts/package-release.mjs",
     "typecheck": "tsc -p tsconfig.test.json --noEmit && tsc -p tsconfig.ui.json --noEmit",
     "test": "npm run build:test && node --test dist-test/test/*.test.js",
+    "prepublishOnly": "npm run typecheck && npm run build && npm test",
     "dev:mcp": "node dist/mcp/server.js"
   },
   "dependencies": {

@@ -90,7 +90,42 @@ Memloom 将 **陈述性记忆（`L0–L3` 纯文件事实与 Markdown 档案 + `
 
 ---
 
-## 快速开始与常用 CLI 命令
+## 零克隆原生插件安装（推荐）
+
+无需 `git clone` 或本机编译，仅需 `Node >= 20` 即可直接以**原生插件**形式安装到各 AI Agent 平台：
+
+### 方式一：一行命令从 GitHub Releases 原生安装（预构建包 + SHA-256 校验）
+自动从 [GitHub Releases](https://github.com/hongmaple0820/memloom/releases) 下载对应平台的预构建插件包、校验 `SHA256SUMS.txt` 并原地安装到平台原生插件目录：
+
+**Windows (PowerShell):**
+```powershell
+# 可选平台：antigravity | zcode | dsh | claude-code | codex | codebuddy | workbuddy | opencode | magpie | all（自动检测已装平台）
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.ps1))) -Platform all
+```
+
+**macOS / Linux (Bash):**
+```bash
+# 将 all 替换为指定平台：antigravity | zcode | dsh | claude-code | codex | codebuddy | workbuddy | opencode | magpie | all
+curl -fsSL https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.sh | bash -s -- all
+```
+
+### 方式二：GitHub 原生插件市场源 & npm（`@hongmaple0820/memloom`）
+仓库根目录已内置各平台原生清单（`.claude-plugin/marketplace.json`、`.claude-plugin/plugin.json`、`.codex-plugin/plugin.json`、`.zcode-plugin/plugin.json`、`.codebuddy-plugin/plugin.json`、`.mcp.json`、`hooks/hooks.json`）：
+
+```bash
+# Claude Code —— 直接添加 GitHub 仓库为原生插件市场源
+/plugin marketplace add hongmaple0820/memloom
+
+# 跨平台一行 npx 安装原生插件（发布 npm 后生效）
+npx -y @hongmaple0820/memloom install-plugin <antigravity|zcode|dsh|claude-code|codex|codebuddy|workbuddy|opencode|magpie>
+
+# 全局安装 CLI（支持自动更新检测）
+npm install -g @hongmaple0820/memloom
+```
+
+---
+
+## 从源码构建与常用 CLI 命令
 
 ```bash
 # 1. 安装依赖、构建（核心引擎 + Preact Studio + 8 平台插件包）并运行测试

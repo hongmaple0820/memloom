@@ -1,0 +1,22 @@
+{
+  "name": "memloom-marketplace",
+  "owner": {
+    "name": "hongmaple0820",
+    "url": "https://github.com/hongmaple0820/memloom"
+  },
+  "plugins": [
+    {
+      "name": "memloom",
+      "source": "./",
+      "version": "5.0.0",
+      "description": "Zero-SQLite Tiered Cognitive & Procedural Memory OS (100% dsh-mnemon compatible) with Preact Studio, Skill Market 2.0, Anti-Rot 2.0 & 12-Agent Switchboard.",
+      "keywords": [
+        "memory",
+        "mcp",
+        "skills",
+        "mnemon",
+        "local-first"
+      ]
+    }
+  ]
+}

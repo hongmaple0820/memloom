@@ -107,7 +107,7 @@ export function getCurrentPackageVersion(): string {
     const candidate = path.resolve(dir, ...Array(i).fill(".."), "package.json");
     if (fs.existsSync(candidate)) {
       const pkg = readJsonSafe<{ name?: string; version?: string }>(candidate, {});
-      if (pkg.name === "memloom" && pkg.version) return pkg.version;
+      if ((pkg.name === "memloom" || pkg.name === "@hongmaple0820/memloom") && pkg.version) return pkg.version;
     }
     const pluginJson = path.resolve(dir, ...Array(i).fill(".."), "plugin.json");
     if (fs.existsSync(pluginJson)) {
@@ -333,23 +333,46 @@ async function fetchRemoteLatestVersion(
 
   const distTag = channel === "next" ? "next" : "latest";
   try {
-    const res = await fetcher(`https://registry.npmjs.org/memloom/${distTag}`, {
+    const res = await fetcher(`https://registry.npmjs.org/@hongmaple0820%2Fmemloom/${distTag}`, {
       headers: { Accept: "application/json", "User-Agent": "memloom-version-check" },
       signal: AbortSignal.timeout(5000),
     });
-    if (!res.ok) {
-      return { latest: sameChannel ? cached.latest : undefined, offline: true };
+    if (res.ok) {
+      const data = (await res.json()) as { version?: string };
+      if (typeof data.version === "string" && data.version.trim()) {
+        const latest = data.version.trim();
+        atomicWriteJsonSync(cachePath, { checkedAt: nowIso(), latest, channel } satisfies RemoteVersionCache);
+        return { latest, offline: false };
+      }
     }
-    const data = (await res.json()) as { version?: string };
-    if (typeof data.version === "string" && data.version.trim()) {
-      const latest = data.version.trim();
-      atomicWriteJsonSync(cachePath, { checkedAt: nowIso(), latest, channel } satisfies RemoteVersionCache);
-      return { latest, offline: false };
-    }
-    return { latest: sameChannel ? cached.latest : undefined, offline: true };
   } catch {
-    return { latest: sameChannel ? cached.latest : undefined, offline: true };
+    // Fall through to GitHub Releases check
   }
+
+  // Fallback to GitHub Releases (e.g. before npm publish or when npm registry is unreachable)
+  const ghUrl =
+    channel === "next"
+      ? "https://api.github.com/repos/hongmaple0820/memloom/releases?per_page=1"
+      : "https://api.github.com/repos/hongmaple0820/memloom/releases/latest";
+  try {
+    const ghRes = await fetcher(ghUrl, {
+      headers: { Accept: "application/vnd.github+json", "User-Agent": "memloom-version-check" },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (ghRes.ok) {
+      const raw = (await ghRes.json()) as { tag_name?: string } | Array<{ tag_name?: string }>;
+      const tagName = Array.isArray(raw) ? raw[0]?.tag_name : raw?.tag_name;
+      if (typeof tagName === "string" && tagName.trim()) {
+        const latest = tagName.trim().replace(/^v/, "");
+        atomicWriteJsonSync(cachePath, { checkedAt: nowIso(), latest, channel } satisfies RemoteVersionCache);
+        return { latest, offline: false };
+      }
+    }
+  } catch {
+    // Offline or unreachable
+  }
+
+  return { latest: sameChannel ? cached.latest : undefined, offline: true };
 }
 
 /**
@@ -377,7 +400,7 @@ export async function inspectVersionStatus(
   const skipped = Boolean(newerRemoteExists && updatesConfig.skippedVersion === remote.latest);
   const coreOutdated = Boolean(newerRemoteExists && !skipped);
   const commands = {
-    npmUpdate: channel === "next" ? "npm install -g memloom@next" : "npm install -g memloom@latest",
+    npmUpdate: channel === "next" ? "npm install -g @hongmaple0820/memloom@next" : "npm install -g @hongmaple0820/memloom@latest",
     cliSync: "memloom update",
     pluginInstall:
       installMode === "local-repo"

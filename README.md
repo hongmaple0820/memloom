@@ -90,7 +90,42 @@ Running `npm run build` produces **8 self-contained platform plugin bundles** un
 
 ---
 
-## Quick Start & CLI Reference
+## Native Plugin Installation (Zero-Clone)
+
+Install self-contained native Memloom plugins (`Node >= 20` only, no `git clone` or local build required):
+
+### Option 1: One-Line Native Installer (GitHub Releases, Prebuilt + SHA-256 Verified)
+Downloads the official prebuilt bundle for your agent from [GitHub Releases](https://github.com/hongmaple0820/memloom/releases), verifies `SHA256SUMS.txt`, and installs into the native plugin directory:
+
+**Windows (PowerShell):**
+```powershell
+# Install for a specific platform: antigravity | zcode | dsh | claude-code | codex | codebuddy | workbuddy | opencode | magpie | all
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.ps1))) -Platform all
+```
+
+**macOS / Linux (Bash):**
+```bash
+# Replace `all` with any platform: antigravity | zcode | dsh | claude-code | codex | codebuddy | workbuddy | opencode | magpie | all
+curl -fsSL https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.sh | bash -s -- all
+```
+
+### Option 2: Native Plugin Source & npm (`@hongmaple0820/memloom`)
+Root-level native manifests (`.claude-plugin/marketplace.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `.zcode-plugin/plugin.json`, `.codebuddy-plugin/plugin.json`, `.mcp.json`, `hooks/hooks.json`) work directly with GitHub repository sources and `npx`:
+
+```bash
+# Claude Code — add this GitHub repository as a native plugin marketplace
+/plugin marketplace add hongmaple0820/memloom
+
+# Any OS — install native plugin via npx (once published to npm)
+npx -y @hongmaple0820/memloom install-plugin <antigravity|zcode|dsh|claude-code|codex|codebuddy|workbuddy|opencode|magpie>
+
+# Global CLI install (used automatically by the Studio Auto-Update Center)
+npm install -g @hongmaple0820/memloom
+```
+
+---
+
+## Quick Start & CLI Reference (Build from Source)
 
 ```bash
 # 1. Install dependencies, build (server + Preact Studio + 8 plugin bundles), and run tests

@@ -1,0 +1,26 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "npx -y -p @hongmaple0820/memloom memloom-hook SessionStart --agent claude-code",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "npx -y -p @hongmaple0820/memloom memloom-hook Stop --agent claude-code",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

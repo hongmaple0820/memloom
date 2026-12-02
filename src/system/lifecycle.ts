@@ -192,7 +192,7 @@ function readPackageVersionSafe(): string {
     const candidate = path.resolve(dir, ...Array(i).fill(".."), "package.json");
     if (fs.existsSync(candidate)) {
       const pkg = readJsonSafe<{ name?: string; version?: string }>(candidate, {});
-      if (pkg.name === "memloom" && pkg.version) return pkg.version;
+      if ((pkg.name === "memloom" || pkg.name === "@hongmaple0820/memloom") && pkg.version) return pkg.version;
     }
     const pluginJson = path.resolve(dir, ...Array(i).fill(".."), "plugin.json");
     if (fs.existsSync(pluginJson)) {
