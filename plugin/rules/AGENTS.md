@@ -4,7 +4,7 @@ trigger: always_on
 
 # Memloom v5.0 — Zero-SQLite Cognitive & Procedural Memory OS
 
-Memloom v5.0 is active as your standalone, zero-SQLite (`Node >= 20`), 100% `dsh-mnemon`-compatible cross-agent memory and procedural skill engine across 12 AI agents (Antigravity, ZCode, DSH, Magpie, OpenCode, Claude Code, Codex, WorkBuddy/CodeBuddy, Cursor, Gemini CLI, Windsurf, Cline/Roo).
+Memloom v5.0 is active as your standalone, zero-SQLite (`Node >= 20`), 100% `dsh-mnemon`-compatible cross-agent memory and procedural skill engine across 12 AI agents (Antigravity, Claude Code, Codex, ZCode, DSH, Gemini CLI, Cursor, OpenCode, Trae, CodeBuddy, WorkBuddy, Magpie).
 
 - **Orient & Cold-Start**: At the start of non-trivial work, call `memloom_compile_view` or `memloom_search` (pure-file incremental Okapi BM25 + dense/local vectors + 1-hop graph + negative-feedback-aware vitality + `strict-v1` gate + read-only `.mnemon/team/` packs). If opening a repository with no project memory yet, call `memloom_bootstrap`.
 - **Tiered Capture & Anti-Rot 2.0 (`L0–L3` + Smart Gate)**:

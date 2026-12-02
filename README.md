@@ -1,10 +1,46 @@
 # Memloom v5.0
 
+English | [简体中文](./README.zh-CN.md)
+
 **Zero-SQLite Tiered Cognitive & Procedural Memory OS — Local-first, 100% `dsh-mnemon` compatible, Modular Preact Studio, 12-Agent Switchboard & 8 Platform Plugin Bundles (`Node >= 20`).**
 
 Repository: [github.com/hongmaple0820/memloom](https://github.com/hongmaple0820/memloom)
 
 Memloom unifies **Declarative Memory (`L0–L3` Pure-File Facts & Notes + `.mnemon/team/` Shared Packs)**, **Episodic Memory (Tasks, Timeline & Handoffs)**, and **Procedural Memory (Skill Market 2.0 & Eval-Gated `SKILL.md` Evolution)** in a zero-SQLite, pure-file vault with full cross-agent lifecycle management and visual governance.
+
+---
+
+## Visual Tour of Memloom Studio v5.0
+
+### 1. Composable Memory Board
+Hot-switch between **L0–L3 Tiered Memory** and **General On-Demand** main context strategies without migrating data. Independently toggle **5 memory & skill sources** (`Runtime Working Memory`, `Structured Knowledge Vault`, `Memory Spaces`, `Skills Hub (SKILL.md)`, `Team Read-Only Pack (.mnemon/team/)`), **7 capability enhancements** (`Session Snapshot Freeze`, `Git Branch Isolation`, `Turn Auto-Capture`, `Subagent Privacy Isolation`, `Optional Dense Vector Boost`, `Optional Background Small-LLM Worker`, `Conversation Skill Self-Evolution`), or add **Custom Extensions** with instant drawer-based configuration.
+
+![Composable Memory Board](./docs/screenshots/01-composable-board.jpg)
+
+### 2. L0–L3 Tiered Memory Engine
+Live byte-budget governance across four cognitive tiers: **L0 Core Persona & Guardrails** (always pinned), **L1 Resident Hot Working Memory** (auto-overflow demotion to L2 and high-hit promotion), **L2 Warm Semantic Vault** (4-signal hybrid recall), and **L3 Cold Archive & Evolution History** (zero context overhead). Every card supports workspace code anchors, pin/promote/demote, bi-temporal supersede, and word-level lineage diff.
+
+![L0-L3 Tiered Memory Engine](./docs/screenshots/02-tiered-memory.jpg)
+
+### 3. Memory Spaces, Cold-Start Bootstrap & Knowledge Star Map
+Configure per-space recall & write-gate policies, isolate legacy-imported data from polluting active contexts, trigger **1-click Workspace Cold-Start Bootstrap**, inspect **Space Directory** and **Entity Graph**, and explore cross-linked **Memory Spaces**, **Knowledge Docs**, **Atomic Facts**, and **Tasks** on an interactive drag-and-zoom **Knowledge Star Map**.
+
+![Memory Spaces & Knowledge Star Map](./docs/screenshots/03-spaces-starmap.jpg)
+
+### 4. Structured Knowledge Vault
+Pure-text Markdown knowledge documents supporting `[[wikilinks]]`, bidirectional backlink resolution, workspace code anchors, revision tracking, and SHA-256 integrity checks—with lossless movement between **L2 Active Docs** and **L3 Cold Archive**.
+
+![Structured Knowledge Vault](./docs/screenshots/04-knowledge-vault.jpg)
+
+### 5. Cross-Platform Skills Hub & Self-Evolution
+Manage local `SKILL.md` skills across AI agent ecosystems (`antigravity`, `agents`, `codex`, `claude`, `dsh`) with writable vs. read-only symlink awareness and 1-click multi-platform distribution. Includes **Memory Crystallization & Evolution Backtesting**, **Conversation Evidence**, **Eval Cases** (`must` 2x / `should` 1x non-regression gate), **Open Skill Market** (SHA-256 verified installs), and **Skill Trash**.
+
+![Cross-Platform Skills Hub](./docs/screenshots/05-skills-hub.jpg)
+
+### 6. 12-Agent Switchboard & 4-Protocol E2EE Cloud Sync
+Non-destructively connect or disconnect all **12 AI Coding Agents** in one click with clear native panel vs. browser Studio fallback indicators, **1-click importers** (`Mnemon`, `Claude`, `Codex`, `DSH`), and **4-protocol Cloud Sync** (`S3 Compatible (R2 / AWS / MinIO / OSS / COS)`, `WebDAV`, `Git`, `Local Folder`) featuring `scrypt + AES-256-GCM` client-side E2EE, 3-way diff preview, bidirectional sync, and verified local snapshots.
+
+![12-Agent Switchboard & E2EE Cloud Sync](./docs/screenshots/06-agents-sync.jpg)
 
 ---
 
@@ -18,15 +54,15 @@ Memloom unifies **Declarative Memory (`L0–L3` Pure-File Facts & Notes + `.mnem
    - **Level 2 (Optional Dense Vectors)**: Local **Ollama** (`/api/embed`) or **OpenAI-compatible** (`/v1/embeddings`) background embedding backfill (`state/memloom/embeddings/`).
    - **Level 3 (Optional Remote Providers)**: Pluggable HTTP adapters for `mem0`, `openviking`, `hindsight`, and `supermemory`.
    - **Anti-Rot 2.0**: Verifies file paths, `#SymbolName` anchors, and Git churn against live workspaces; pauses stale `L1` projections and provides 1-click anchor self-healing.
-3. **Modular Preact Studio, Composable Memory Board & Browser Fallback**:
-   - **Single-File CSP-Clean Studio (`dist/ui/workbench.html`)**: Modular Preact UI (`ui/src/**`) with **Composable Memory Board**, **Custom Extension Widgets/Actions**, live SSE Turn Feed, bilingual i18n (`zh-CN` / `en`), and light/dark/system themes.
-   - **Cross-Agent Visualization Fallback**: Automatically detects host UI capability (`detectHostUiSupport`). Hosts without embedded panel support automatically launch a detached singleton loopback Web Studio (`--studio-daemon`, idle auto-shutdown, `#tab` deep-links) and return an actionable browser URL.
+3. **Modular Preact Studio & Cross-Agent Visualization Fallback**:
+   - **Single-File CSP-Clean Studio (`dist/ui/workbench.html`)**: Modular Preact UI (`ui/src/**`) with live SSE Turn Feed, bilingual i18n (`zh-CN` / `en`), and light/dark/system themes.
+   - **Automatic Detached Browser Fallback**: Detects host UI capability (`detectHostUiSupport`). Hosts without embedded panel support automatically launch a detached singleton loopback Web Studio (`--studio-daemon`, idle auto-shutdown, `#tab` deep-links) and return an actionable browser URL.
 4. **Skill Market 2.0 & Non-Regression Eval Gate**:
-   - Full `skills/` ledger (`ledger.json`, `evals.json`, 30-snapshot `versions/`, `trash/`), evidence pinning, `must` (2x) / `should` (1x) non-regression backtest gate, and **Open Skill Market** (`skills.sh`, GitHub, `/.well-known/agent-skills/index.json`) with SHA-256 verification and multi-agent deployment.
+   - Full `skills/` ledger (`ledger.json`, `evals.json`, 30-snapshot `versions/`, `trash/`), evidence pinning, `must` (2x) / `should` (1x) non-regression backtest gate, and **Open Skill Market** (`skills.sh`, GitHub, `/.well-known/agent-skills/index.json`) with SHA-256 verification.
 5. **Optional Background Small-LLM Worker, `.mnemon/team/` Packs & 3-Way E2EE Cloud Sync**:
    - **Background Small-LLM Worker**: Zero-key local Ollama or OpenAI-compatible `/chat/completions` for semantic distill, contradiction checks into Review Ledger, Sleep Markdown synthesis, and skill auto-draft/judge (with automatic rule-based fallback).
    - **Read-Only Team Packs (`.mnemon/team/`)**: Share repository-level memory rules via Git without polluting personal vaults.
-   - **`Mnemon Pack (.zip)` & Base-Ancestor 3-Way Sync**: Pure-TypeScript ZIP packager (`mnemonpack` v1 with Zip-Slip & bomb protection) + true 3-way merge (`state/sync/base.json`) over **S3 SigV4**, **WebDAV**, **Git** (readable pack layout or `AES-256-GCM` E2EE), and **Cloud Folder**.
+   - **`Mnemon Pack (.zip)` & Base-Ancestor 3-Way Sync**: Pure-TypeScript ZIP packager (`mnemonpack` v1 with Zip-Slip & bomb protection) + true 3-way merge (`state/sync/base.json`).
 6. **Standard Lifecycle & Auto-Update Center**:
    - Unified install, Windows-safe in-place upgrade, single-platform uninstall, and safe full uninstall (preserves user memory vault data by default unless `--purge-data --yes` is explicitly passed).
    - Configurable **Auto-Update Center** (`autoCheck`, `autoSyncRuntime`, `checkIntervalHours`, `channel`, `skippedVersion`) with a 4-tab Studio governance dialog (Overview / Platform Plugins / Auto-Update Policy / Safe Uninstall).
@@ -35,19 +71,22 @@ Memloom unifies **Declarative Memory (`L0–L3` Pure-File Facts & Notes + `.mnem
 
 ## 12-Agent Ecosystem & 8 Platform Plugin Bundles
 
-Running `npm run build` produces **8 self-contained platform plugin bundles** under `dist/` alongside 1-click MCP/Hook wiring across 12 AI coding agents:
+Running `npm run build` produces **8 self-contained platform plugin bundles** under `dist/` alongside 1-click MCP/Hook wiring across all **12 AI coding agents**:
 
 | Agent / Host | Bundle / Integration | UI Surface & Capabilities |
 | :--- | :--- | :--- |
-| **Google Antigravity** | `dist/plugin-bundle` | Native MCP Apps embedded Studio + Hooks + Rules + Skill |
-| **ZCode** | `dist/zcode-plugin` | Native `.zcode-plugin/plugin.json` (`ui.surfaces`) + MCP + Hooks |
-| **DeepSeek Harness (DSH)** | `dist/dsh-plugin` | Thin Cordis bridge (`/memloom-studio`) + `srcDoc` iframe `postMessage` transport |
-| **Magpie** | `dist/magpie-plugin` | Dual Tools ESM plugin + offline native page (`magpie-page.html` + `live.js`) + `library.json` MCP |
-| **OpenCode** | `dist/opencode-plugin` | ESM Tools & lifecycle plugin + MCP + detached browser Studio fallback |
+| **Google Antigravity** | `dist/plugin-bundle` | Native MCP Apps embedded Studio + MCP + Hook loop + Rules + Skill |
+| **ZCode (Z.ai)** | `dist/zcode-plugin` | Native `.zcode-plugin/plugin.json` (`ui.surfaces`) + MCP + Hooks |
+| **DeepSeek Harness (DSH)** | `dist/dsh-plugin` | DSH Sidebar Cordis Bridge (`/memloom-studio`) + `srcDoc` iframe `postMessage` transport |
+| **Magpie** | `dist/magpie-plugin` | Magpie Native Offline Page (`magpie-page.html` + `live.js`) + Tools ESM Plugin + `library.json` MCP |
 | **Claude Code** | `dist/claude-plugin` | `.claude-plugin` + Hooks + MCP + detached browser Studio fallback |
-| **Codex CLI** | `dist/codex-plugin` | MCP + Hooks + detached browser Studio fallback |
-| **WorkBuddy / CodeBuddy** | `dist/codebuddy-plugin` | Hooks + MCP + detached browser Studio fallback |
-| **Cursor / Gemini CLI / Windsurf / Cline-Roo** | 1-click Agent Switchboard | Automated MCP / Hook configuration + detached browser Studio fallback |
+| **OpenAI Codex** | `dist/codex-plugin` | MCP + Hooks + detached browser Studio fallback |
+| **OpenCode** | `dist/opencode-plugin` | ESM Tools & lifecycle plugin + MCP + detached browser Studio fallback |
+| **CodeBuddy** | `dist/codebuddy-plugin` | Hooks + MCP + detached browser Studio fallback |
+| **WorkBuddy** | `dist/codebuddy-plugin` | Hooks + MCP + detached browser Studio fallback |
+| **Gemini CLI** | 1-click Agent Switchboard | Automated MCP & Hook configuration + detached browser Studio fallback |
+| **Cursor** | 1-click Agent Switchboard | Automated MCP & Hook configuration + detached browser Studio fallback |
+| **Trae** | 1-click Agent Switchboard | Automated MCP configuration + detached browser Studio fallback |
 
 ---
 
@@ -95,6 +134,7 @@ node dist/cli.js bench
 - `src/` — Core pure-file vault engine, 3-tier hybrid recall, Anti-Rot 2.0, MCP server/dispatcher, Universal Hooks, detached Web Studio server/launcher, DSH Cordis bridge, OpenCode/Magpie plugins, lifecycle & auto-update engine.
 - `ui/` — Modular Preact Studio source (`ui/src/**`), bilingual i18n (`ui/i18n.ts`), and Magpie native page assets (`ui/magpie-page.html`, `ui/magpie-icon.svg`).
 - `plugin/` — Source manifests, rules (`AGENTS.md`), and workflow skill (`SKILL.md`).
+- `docs/` — Studio screenshots & visual documentation.
 - `scripts/` — Single-file UI bundler (`build-ui.mjs`) and 8-platform plugin bundler (`build-plugin.mjs`).
 - `test/` — Automated Node test suites covering v1–v5.4.
 
