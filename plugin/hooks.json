@@ -1,0 +1,19 @@
+{
+  "memloom-lifecycle": {
+    "enabled": true,
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "npx -y -p memloom memloom-hook SessionStart",
+        "timeout": 15
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "npx -y -p memloom memloom-hook Stop",
+        "timeout": 15
+      }
+    ]
+  }
+}

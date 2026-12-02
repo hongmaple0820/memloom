@@ -1,0 +1,68 @@
+{
+  "name": "memloom",
+  "version": "5.0.0",
+  "description": "Zero-SQLite Tiered Cognitive & Procedural Memory OS (100% dsh-mnemon compatible): Modular Preact Studio, Composable Memory Board, Skill Market 2.0, 12-Agent Switchboard & 8 Platform Plugins, Browser Studio Fallback, Anti-Rot 2.0, Background LLM Worker & Auto-Update Center",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://github.com/hongmaple0820/memloom#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hongmaple0820/memloom.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hongmaple0820/memloom/issues"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "ai-agent",
+    "memory",
+    "mcp",
+    "antigravity",
+    "deepseek-harness",
+    "mnemon",
+    "claude-code",
+    "cursor",
+    "zcode",
+    "codex",
+    "opencode",
+    "magpie",
+    "workbuddy",
+    "local-first",
+    "markdown"
+  ],
+  "bin": {
+    "memloom": "./dist/cli.js",
+    "memloom-mcp": "./dist/mcp/server.js",
+    "memloom-hook": "./dist/hooks/antigravity.js"
+  },
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "plugin",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/build-ui.mjs && node scripts/build-plugin.mjs",
+    "build:ui": "node scripts/build-ui.mjs",
+    "build:plugin": "node scripts/build-plugin.mjs",
+    "build:test": "tsc -p tsconfig.test.json",
+    "typecheck": "tsc -p tsconfig.test.json --noEmit && tsc -p tsconfig.ui.json --noEmit",
+    "test": "npm run build:test && node --test dist-test/test/*.test.js",
+    "dev:mcp": "node dist/mcp/server.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.25.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/ext-apps": "^2.0.4",
+    "@types/node": "^22.15.0",
+    "esbuild": "^0.28.2",
+    "preact": "^11.2.0",
+    "typescript": "^5.8.0"
+  }
+}

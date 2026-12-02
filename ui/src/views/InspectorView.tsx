@@ -1,0 +1,272 @@
+import { useEffect, useState } from "preact/hooks";
+import { callServer, copyToClipboard, tEnum, type TranslatorFn } from "../api/client.js";
+import { Icon } from "../components/Icon.js";
+import { fmtDate, type DashboardPayload, type SearchHitItem } from "../../ui-helpers.js";
+
+export function InspectorView(props: {
+  data: DashboardPayload;
+  t: TranslatorFn;
+  spaceFilter: string;
+  initialSimQuery?: string;
+  onRefresh: () => Promise<void>;
+  onToast: (msg: string, isError?: boolean) => void;
+}) {
+  const { data: d, t } = props;
+  const rq = (d.settings?.recallQuality ?? {}) as Record<string, unknown>;
+  const curPolicy = String(rq.policy || "strict-v1");
+
+  const [subTab, setSubTab] = useState<"projection" | "feed" | "inbox">("projection");
+  const [simQuery, setSimQuery] = useState(props.initialSimQuery || "");
+  const [simBudget, setSimBudget] = useState(d.projectionPreview?.charBudget || 6500);
+  const [simPromptMd, setSimPromptMd] = useState(d.projectionPreview?.renderedMarkdown || "");
+  const [simHits, setSimHits] = useState<SearchHitItem[]>([]);
+  const [simBusy, setSimBusy] = useState(false);
+
+  const [distillText, setDistillText] = useState("");
+  const [distillBusy, setDistillBusy] = useState(false);
+
+  const runInspector = async (queryText: string) => {
+    setSimBusy(true);
+    try {
+      const res = await callServer("memloom_app_inspector", {
+        project: props.spaceFilter || undefined,
+        query: queryText,
+        charBudget: simBudget,
+      });
+      setSimPromptMd(String((res.view as Record<string, unknown> | undefined)?.renderedMarkdown || ""));
+      setSimHits((res.searchHits as SearchHitItem[]) || []);
+    } catch (err) {
+      props.onToast(String(err), true);
+    } finally {
+      setSimBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    if (props.initialSimQuery) {
+      setSimQuery(props.initialSimQuery);
+      setSubTab("projection");
+      void runInspector(props.initialSimQuery);
+    }
+  }, [props.initialSimQuery]);
+
+  return (
+    <div>
+      <div class="page-head">
+        <div>
+          <h1>{t("inspectorTitle")}</h1>
+          <p>{t("inspectorSub")}</p>
+        </div>
+      </div>
+
+      <div class="sub-tabs">
+        <button type="button" class={`sub-tab ${subTab === "projection" ? "active" : ""}`} onClick={() => setSubTab("projection")}>
+          {t("subTabProjection")}
+        </button>
+        <button type="button" class={`sub-tab ${subTab === "feed" ? "active" : ""}`} onClick={() => setSubTab("feed")}>
+          {t("subTabTurnFeed")} ({d.turnAudit?.length ?? 0})
+        </button>
+        <button type="button" class={`sub-tab ${subTab === "inbox" ? "active" : ""}`} onClick={() => setSubTab("inbox")}>
+          {t("subTabGateInbox")} ({d.inbox.length})
+        </button>
+      </div>
+
+      {subTab === "projection" && (
+        <div>
+          <div class="panel">
+            <div class="row" style={{ gap: "8px", flexWrap: "wrap" }}>
+              <input
+                class="input"
+                style={{ flex: 1, minWidth: "220px" }}
+                value={simQuery}
+                placeholder={t("simQueryPlaceholder")}
+                onInput={(e) => setSimQuery((e.currentTarget as HTMLInputElement).value)}
+              />
+              <div class="row" style={{ gap: "6px" }}>
+                <span class="mono">{t("lblCharBudget")}</span>
+                <input
+                  type="number"
+                  class="input num"
+                  style={{ width: "94px" }}
+                  value={simBudget}
+                  onInput={(e) => setSimBudget(Number((e.currentTarget as HTMLInputElement).value) || 6500)}
+                />
+              </div>
+              <button
+                type="button"
+                class={`btn btn-primary ${simBusy ? "is-loading" : ""}`}
+                disabled={simBusy}
+                onClick={() => void runInspector(simQuery)}
+              >
+                <Icon name="radar" size={14} />
+                <span>{t("btnRunSim")}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head">
+                <h3 class="panel-title">{t("compiledPromptHeader")}</h3>
+                <div class="row">
+                  <span class="mono num">{simPromptMd.length} / {simBudget} {t("charsUnit")}</span>
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    onClick={async () => {
+                      await copyToClipboard(simPromptMd);
+                      props.onToast(t("copied"));
+                    }}
+                  >
+                    <Icon name="copy" size={12} />
+                    <span>{t("btnCopy")}</span>
+                  </button>
+                </div>
+              </div>
+              <pre class="prompt-box">{simPromptMd || t("emptyProjection")}</pre>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h3 class="panel-title">{t("recallBreakdownHeader")}</h3>
+                <span class="chip chip-indigo">{curPolicy === "strict-v1" ? "strict-v1" : "relaxed"}</span>
+              </div>
+              {simHits.length === 0 ? (
+                <div class="empty-box">{t("simEmptyHint")}</div>
+              ) : (
+                <div class="list-group">
+                  {simHits.map((h) => {
+                    const bd = h.scoreBreakdown ?? { lexical: 0, vector: 0, graph: 0, vitality: 0 };
+                    return (
+                      <div key={h.id} class="list-row">
+                        <div class="row" style={{ justifyContent: "space-between" }}>
+                          <strong style={{ fontSize: "13px" }}>{h.title}</strong>
+                          <span class="chip chip-brand num">{t("scoreLabel", { score: h.score.toFixed(3) })}</span>
+                        </div>
+                        <div class="mono" style={{ marginTop: "3px" }}>{h.kind} · {h.spaceId || h.project || "personal"}</div>
+                        <div class="score-grid">
+                          <div class="score-bar"><span>{t("scoreLex")} {bd.lexical.toFixed(2)}</span><div class="meter-track"><div class="meter-fill" style={{ width: `${Math.min(100, bd.lexical * 100)}%` }} /></div></div>
+                          <div class="score-bar"><span>{t("scoreVec")} {bd.vector.toFixed(2)}</span><div class="meter-track"><div class="meter-fill" style={{ width: `${Math.min(100, bd.vector * 100)}%` }} /></div></div>
+                          <div class="score-bar"><span>{t("scoreGraph")} {bd.graph.toFixed(2)}</span><div class="meter-track"><div class="meter-fill" style={{ width: `${Math.min(100, bd.graph * 100)}%` }} /></div></div>
+                          <div class="score-bar"><span>{t("scoreVit")} {bd.vitality.toFixed(2)}</span><div class="meter-track"><div class="meter-fill" style={{ width: `${Math.min(100, bd.vitality * 100)}%` }} /></div></div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {subTab === "feed" && (
+        <div class="panel">
+          <h3 class="panel-title" style={{ marginBottom: "10px" }}>{t("turnFeedTitle", { count: d.turnAudit?.length ?? 0 })}</h3>
+          {!d.turnAudit?.length ? (
+            <div class="empty-box">{t("turnFeedEmpty")}</div>
+          ) : (
+            <div class="list-group">
+              {d.turnAudit.map((ev) => (
+                <div key={ev.id} class="list-row">
+                  <div class="row" style={{ justifyContent: "space-between" }}>
+                    <div class="row">
+                      <span class="chip chip-brand">{ev.operation}</span>
+                      <span class="chip">{ev.targetSpace}</span>
+                      {ev.tier && <span class={`tier-pill ${ev.tier}`}>{ev.tier}</span>}
+                      {ev.hitCount ? <span class="chip chip-indigo num">{t("badgeHits", { count: ev.hitCount })}</span> : null}
+                      {ev.spilledCount ? <span class="chip chip-warn num">{t("badgeSpilled", { count: ev.spilledCount })}</span> : null}
+                      {ev.redactedCount ? <span class="chip chip-danger num">{t("badgeRedacted", { count: ev.redactedCount })}</span> : null}
+                    </div>
+                    <span class="mono num">{fmtDate(ev.timestamp)} · {ev.sourceAgent}</span>
+                  </div>
+                  <div style={{ fontSize: "12.5px", color: "var(--ink-2)", marginTop: "5px" }}>{ev.summary}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {subTab === "inbox" && (
+        <div class="stack">
+          <div class="panel">
+            <textarea
+              class="textarea"
+              value={distillText}
+              placeholder={t("distillPlaceholder")}
+              onInput={(e) => setDistillText((e.currentTarget as HTMLTextAreaElement).value)}
+            />
+            <div class="row" style={{ justifyContent: "flex-end", marginTop: "8px" }}>
+              <button
+                type="button"
+                class={`btn btn-primary ${distillBusy ? "is-loading" : ""}`}
+                disabled={distillBusy}
+                onClick={async () => {
+                  setDistillBusy(true);
+                  try {
+                    const rep = await callServer("memloom_distill", {
+                      text: distillText,
+                      domain: props.spaceFilter || "personal",
+                    });
+                    props.onToast(t("toastDistilled", { count: String(rep.queuedCount ?? 0) }));
+                    await props.onRefresh();
+                  } finally {
+                    setDistillBusy(false);
+                  }
+                }}
+              >
+                <Icon name="sparkles" size={14} />
+                <span>{t("btnDistillNow")}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="panel">
+            {d.inbox.length === 0 ? (
+              <div class="empty-box">{t("inboxEmpty")}</div>
+            ) : (
+              <div class="list-group">
+                {d.inbox.map((item) => (
+                  <div key={String(item.id)} class="list-row">
+                    <div class="row" style={{ justifyContent: "space-between" }}>
+                      <div class="row">
+                        <span class="chip chip-warn">{tEnum(t, "kind_", String(item.kind || "fact"))}</span>
+                        <span class="chip">{String(item.domain || "personal")}</span>
+                        <span class="mono">{String(item.reason || "")}</span>
+                      </div>
+                      <div class="row">
+                        <button
+                          type="button"
+                          class="btn btn-primary btn-sm"
+                          onClick={async () => {
+                            await callServer("memloom_app_inbox_action", { id: item.id, action: "accept" });
+                            await props.onRefresh();
+                          }}
+                        >
+                          <Icon name="check" size={12} />
+                          <span>{t("btnAccept")}</span>
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn-sm"
+                          onClick={async () => {
+                            await callServer("memloom_app_inbox_action", { id: item.id, action: "dismiss" });
+                            await props.onRefresh();
+                          }}
+                        >
+                          {t("btnDismiss")}
+                        </button>
+                      </div>
+                    </div>
+                    <div style={{ marginTop: "8px", whiteSpace: "pre-wrap", fontSize: "13px" }}>{String(item.content || "")}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

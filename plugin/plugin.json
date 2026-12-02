@@ -1,0 +1,12 @@
+{
+  "name": "memloom",
+  "displayName": "Memloom",
+  "version": "5.0.0",
+  "description": "Zero-SQLite Tiered Cognitive & Procedural Memory OS (100% dsh-mnemon compatible): Modular Preact Studio, Composable Memory Board, Skill Market 2.0, 12-Agent Switchboard & Browser Fallback, Anti-Rot 2.0, Auto-Update Center & 3-Way E2EE Cloud Sync.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Open Memloom Studio to review my memory inbox and active domains",
+    "Compile the latest context view and handoff for this project",
+    "Check my detected local agents and create a verified vault backup"
+  ]
+}

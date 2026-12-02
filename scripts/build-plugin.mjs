@@ -1,0 +1,471 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import * as esbuild from "esbuild";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, "..");
+const outDir = path.join(rootDir, "dist", "plugin-bundle");
+const binDir = path.join(outDir, "bin");
+const uiOutDir = path.join(outDir, "ui");
+
+function copyRecursive(src, dst) {
+  fs.mkdirSync(dst, { recursive: true });
+  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    const s = path.join(src, entry.name);
+    const d = path.join(dst, entry.name);
+    if (entry.isDirectory()) copyRecursive(s, d);
+    else fs.copyFileSync(s, d);
+  }
+}
+
+const ESM_CJS_BANNER = `import { createRequire as __memloomCreateRequire } from "node:module";
+const require = __memloomCreateRequire(import.meta.url);`;
+
+async function buildPluginBundle() {
+  fs.rmSync(outDir, { recursive: true, force: true });
+  fs.mkdirSync(binDir, { recursive: true });
+  fs.mkdirSync(uiOutDir, { recursive: true });
+
+  // 1. Copy static plugin metadata, logo, rules, skills
+  copyRecursive(path.join(rootDir, "plugin"), outDir);
+
+  // 2. Copy built single-file Workbench UI HTML
+  const builtHtml = path.join(rootDir, "dist", "ui", "workbench.html");
+  if (!fs.existsSync(builtHtml)) {
+    throw new Error(`Missing ${builtHtml}. Run build:ui first.`);
+  }
+  fs.copyFileSync(builtHtml, path.join(uiOutDir, "workbench.html"));
+
+  // 3. Bundle self-contained MCP server binary (zero node_modules required at runtime)
+  await esbuild.build({
+    entryPoints: [path.join(rootDir, "src", "mcp", "server.ts")],
+    bundle: true,
+    minify: true,
+    platform: "node",
+    format: "esm",
+    target: ["node20"],
+    charset: "utf8",
+    external: ["node:*"],
+    banner: { js: ESM_CJS_BANNER },
+    outfile: path.join(binDir, "memloom-mcp.mjs"),
+  });
+
+  // 4. Bundle lightweight self-contained Antigravity lifecycle hook runner
+  await esbuild.build({
+    entryPoints: [path.join(rootDir, "src", "hooks", "antigravity.ts")],
+    bundle: true,
+    minify: true,
+    platform: "node",
+    format: "esm",
+    target: ["node20"],
+    charset: "utf8",
+    external: ["node:*"],
+    banner: { js: ESM_CJS_BANNER },
+    outfile: path.join(binDir, "memloom-hook.mjs"),
+  });
+
+  // 5. Write portable, self-contained mcp_config.json and hooks.json using ${PLUGIN_ROOT} & relative paths
+  fs.writeFileSync(
+    path.join(outDir, "mcp_config.json"),
+    `${JSON.stringify(
+      {
+        mcpServers: {
+          memloom: {
+            command: "node",
+            args: ["${PLUGIN_ROOT}/bin/memloom-mcp.mjs"],
+          },
+        },
+      },
+      null,
+      2,
+    )}\n`,
+    "utf8",
+  );
+
+  fs.writeFileSync(
+    path.join(outDir, "hooks.json"),
+    `${JSON.stringify(
+      {
+        "memloom-lifecycle": {
+          enabled: true,
+          SessionStart: [
+            {
+              type: "command",
+              command: "node ./bin/memloom-hook.mjs SessionStart",
+              timeout: 15,
+            },
+          ],
+          Stop: [
+            {
+              type: "command",
+              command: "node ./bin/memloom-hook.mjs Stop",
+              timeout: 15,
+            },
+          ],
+        },
+      },
+      null,
+      2,
+    )}\n`,
+    "utf8",
+  );
+
+  const mcpKb = (fs.statSync(path.join(binDir, "memloom-mcp.mjs")).size / 1024).toFixed(1);
+  const hookKb = (fs.statSync(path.join(binDir, "memloom-hook.mjs")).size / 1024).toFixed(1);
+  console.log(`Built self-contained plugin bundle: ${outDir} (mcp=${mcpKb} KiB, hook=${hookKb} KiB)`);
+
+  const pkgJson = JSON.parse(fs.readFileSync(path.join(rootDir, "package.json"), "utf8"));
+  const version = pkgJson.version || "5.0.0";
+  const description =
+    pkgJson.description ||
+    "Zero-SQLite Cognitive & Procedural Memory OS with interactive workbench and multi-agent sync.";
+  const skillsSrc = path.join(rootDir, "plugin", "skills");
+
+  const writeJson = (filePath, value) => {
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`, "utf8");
+  };
+
+  const seedRuntimeAssets = (destDir, includeHook = false) => {
+    fs.rmSync(destDir, { recursive: true, force: true });
+    fs.mkdirSync(path.join(destDir, "bin"), { recursive: true });
+    fs.mkdirSync(path.join(destDir, "ui"), { recursive: true });
+    fs.copyFileSync(path.join(binDir, "memloom-mcp.mjs"), path.join(destDir, "bin", "memloom-mcp.mjs"));
+    if (includeHook) {
+      fs.copyFileSync(path.join(binDir, "memloom-hook.mjs"), path.join(destDir, "bin", "memloom-hook.mjs"));
+    }
+    fs.copyFileSync(builtHtml, path.join(destDir, "ui", "workbench.html"));
+    if (fs.existsSync(skillsSrc)) {
+      copyRecursive(skillsSrc, path.join(destDir, "skills"));
+    }
+  };
+
+  // 6. Emit ZCode native UI plugin bundle (.zcode-plugin/plugin.json + ui.surfaces)
+  const zcodeOutDir = path.join(rootDir, "dist", "zcode-plugin");
+  seedRuntimeAssets(zcodeOutDir, false);
+  writeJson(path.join(zcodeOutDir, ".zcode-plugin", "plugin.json"), {
+    name: "memloom",
+    displayName: "Memloom",
+    version,
+    description,
+    skills: "skills",
+    mcpServers: {
+      memloom: {
+        command: "node",
+        args: ["bin/memloom-mcp.mjs"],
+      },
+    },
+    ui: {
+      surfaces: {
+        workbench: {
+          title: "Memloom Studio",
+          server: "memloom",
+          resourceUri: "ui://memloom/workbench.html",
+        },
+      },
+    },
+  });
+  fs.writeFileSync(
+    path.join(zcodeOutDir, "README.md"),
+    `# Memloom ZCode Plugin\n\nSelf-contained ZCode UI + MCP plugin bundle.\n\nInstall via \`memloom install-zcode\` or \`configureAgent("zcode", "connect")\`.\n`,
+    "utf8",
+  );
+  console.log(`Built ZCode plugin bundle: ${zcodeOutDir}`);
+
+  // 7. Emit Claude Code plugin bundle (.claude-plugin/plugin.json + .mcp.json + hooks/hooks.json)
+  const claudeOutDir = path.join(rootDir, "dist", "claude-plugin");
+  seedRuntimeAssets(claudeOutDir, true);
+  writeJson(path.join(claudeOutDir, ".claude-plugin", "plugin.json"), {
+    name: "memloom",
+    version,
+    description,
+    skills: "skills",
+  });
+  writeJson(path.join(claudeOutDir, ".mcp.json"), {
+    mcpServers: {
+      memloom: {
+        command: "node",
+        args: ["${CLAUDE_PLUGIN_ROOT}/bin/memloom-mcp.mjs"],
+      },
+    },
+  });
+  writeJson(path.join(claudeOutDir, "hooks", "hooks.json"), {
+    hooks: {
+      SessionStart: [
+        {
+          hooks: [
+            {
+              type: "command",
+              command: 'node "${CLAUDE_PLUGIN_ROOT}/bin/memloom-hook.mjs" SessionStart --agent claude-code',
+              timeout: 15,
+            },
+          ],
+        },
+      ],
+      Stop: [
+        {
+          hooks: [
+            {
+              type: "command",
+              command: 'node "${CLAUDE_PLUGIN_ROOT}/bin/memloom-hook.mjs" Stop --agent claude-code',
+              timeout: 15,
+            },
+          ],
+        },
+      ],
+    },
+  });
+  console.log(`Built Claude Code plugin bundle: ${claudeOutDir}`);
+
+  // 8. Emit Codex plugin bundle (plugin.json + .codex-plugin/plugin.json + mcp.json)
+  const codexOutDir = path.join(rootDir, "dist", "codex-plugin");
+  seedRuntimeAssets(codexOutDir, false);
+  const codexManifest = {
+    name: "memloom",
+    version,
+    description,
+    skills: "skills",
+    mcp: "mcp.json",
+    extensions: {
+      "com.openai": {
+        displayName: "Memloom",
+        category: "memory",
+      },
+    },
+  };
+  writeJson(path.join(codexOutDir, "plugin.json"), codexManifest);
+  writeJson(path.join(codexOutDir, ".codex-plugin", "plugin.json"), codexManifest);
+  writeJson(path.join(codexOutDir, "mcp.json"), {
+    mcpServers: {
+      memloom: {
+        command: "node",
+        args: ["bin/memloom-mcp.mjs"],
+      },
+    },
+  });
+  console.log(`Built Codex plugin bundle: ${codexOutDir}`);
+
+  // 9. Emit CodeBuddy / WorkBuddy plugin bundle (.codebuddy-plugin/plugin.json + .mcp.json + hooks/hooks.json)
+  const codebuddyOutDir = path.join(rootDir, "dist", "codebuddy-plugin");
+  seedRuntimeAssets(codebuddyOutDir, true);
+  writeJson(path.join(codebuddyOutDir, ".codebuddy-plugin", "plugin.json"), {
+    name: "memloom",
+    version,
+    description,
+    skills: "./skills",
+    hooks: "./hooks/hooks.json",
+    mcpServers: "./.mcp.json",
+  });
+  writeJson(path.join(codebuddyOutDir, ".mcp.json"), {
+    mcpServers: {
+      memloom: {
+        command: "node",
+        args: ["bin/memloom-mcp.mjs"],
+      },
+    },
+  });
+  writeJson(path.join(codebuddyOutDir, "hooks", "hooks.json"), {
+    hooks: {
+      SessionStart: [
+        {
+          hooks: [
+            {
+              type: "command",
+              command: "node ./bin/memloom-hook.mjs SessionStart --agent codebuddy",
+              timeout: 15,
+            },
+          ],
+        },
+      ],
+      Stop: [
+        {
+          hooks: [
+            {
+              type: "command",
+              command: "node ./bin/memloom-hook.mjs Stop --agent codebuddy",
+              timeout: 15,
+            },
+          ],
+        },
+      ],
+    },
+  });
+  console.log(`Built CodeBuddy/WorkBuddy plugin bundle: ${codebuddyOutDir}`);
+
+  // 10. Emit DSH thin Cordis shell plugin bundle (dsh-memloom-bridge)
+  const dshOutDir = path.join(rootDir, "dist", "dsh-plugin");
+  fs.rmSync(dshOutDir, { recursive: true, force: true });
+  fs.mkdirSync(path.join(dshOutDir, "lib"), { recursive: true });
+  fs.mkdirSync(path.join(dshOutDir, "bin"), { recursive: true });
+  fs.mkdirSync(path.join(dshOutDir, "ui"), { recursive: true });
+
+  await esbuild.build({
+    entryPoints: [path.join(rootDir, "src", "dsh-bridge", "host.ts")],
+    bundle: true,
+    minify: true,
+    platform: "node",
+    format: "esm",
+    target: ["node20"],
+    charset: "utf8",
+    external: ["node:*", "@deepseek-ai/cordis"],
+    banner: { js: ESM_CJS_BANNER },
+    outfile: path.join(dshOutDir, "lib", "index.js"),
+  });
+  await esbuild.build({
+    entryPoints: [path.join(rootDir, "src", "dsh-bridge", "client.ts")],
+    bundle: true,
+    minify: true,
+    platform: "browser",
+    format: "esm",
+    target: ["es2022"],
+    charset: "utf8",
+    external: ["react", "react-dom"],
+    outfile: path.join(dshOutDir, "lib", "client.js"),
+  });
+  fs.copyFileSync(path.join(binDir, "memloom-mcp.mjs"), path.join(dshOutDir, "bin", "memloom-mcp.mjs"));
+  fs.copyFileSync(builtHtml, path.join(dshOutDir, "ui", "workbench.html"));
+  writeJson(path.join(dshOutDir, "package.json"), {
+    name: "dsh-memloom-bridge",
+    version,
+    description: "Thin Cordis sidebar shell & RPC bridge hosting Memloom Studio inside DeepSeek Harness.",
+    type: "module",
+    engines: {
+      node: ">=20",
+      dsh: ">=0.2.0-rc.2 <0.2.1-0 || >=0.2.1-rc.1 <0.3.0-0",
+    },
+    main: "lib/index.js",
+    exports: {
+      ".": "./lib/index.js",
+      "./client": "./lib/client.js",
+      "./package.json": "./package.json",
+    },
+    files: ["lib", "bin", "ui", "cordis.patch.yml", "README.md"],
+    dsh: {
+      bundle: {
+        patch: "./cordis.patch.yml",
+      },
+      client: {
+        inject: [
+          "@deepseek-ai/dsh-client-connection",
+          "@deepseek-ai/dsh-client-ui-layout",
+          "@deepseek-ai/dsh-client-ui-sidebar",
+        ],
+        platform: "web",
+      },
+    },
+    peerDependencies: {
+      "@deepseek-ai/cordis": "^4.0.4",
+      react: "^18.2.0",
+    },
+  });
+  fs.writeFileSync(
+    path.join(dshOutDir, "cordis.patch.yml"),
+    `- insert:\n    - id: memloom-bridge\n      name: dsh-memloom-bridge\n`,
+    "utf8",
+  );
+  fs.writeFileSync(
+    path.join(dshOutDir, "README.md"),
+    `# dsh-memloom-bridge\n\nThin Cordis UI shell for DeepSeek Harness that embeds Memloom Studio over \`/memloom-studio\` RPC without duplicating UI code.\n\nInstall into a DSH plugin directory with \`memloom install-plugin dsh\`.\n`,
+    "utf8",
+  );
+  console.log(`Built DSH Cordis shell bundle: ${dshOutDir}`);
+
+  // 11. Emit OpenCode ESM plugin bundle (tools + system.transform + session.idle)
+  const opencodeOutDir = path.join(rootDir, "dist", "opencode-plugin");
+  seedRuntimeAssets(opencodeOutDir, false);
+  await esbuild.build({
+    entryPoints: [path.join(rootDir, "src", "opencode-magpie", "plugin.ts")],
+    bundle: true,
+    minify: true,
+    platform: "node",
+    format: "esm",
+    target: ["node20"],
+    charset: "utf8",
+    external: ["node:*"],
+    banner: { js: ESM_CJS_BANNER },
+    outfile: path.join(opencodeOutDir, "index.mjs"),
+  });
+  writeJson(path.join(opencodeOutDir, "package.json"), {
+    name: "opencode-memloom",
+    version,
+    description,
+    type: "module",
+    main: "./index.mjs",
+    exports: {
+      ".": "./index.mjs",
+      "./package.json": "./package.json",
+    },
+    keywords: ["opencode", "opencode-plugin", "mcp", "memory", "memloom"],
+    engines: { node: ">=20" },
+  });
+  fs.writeFileSync(
+    path.join(opencodeOutDir, "README.md"),
+    `# opencode-memloom\n\nOpenCode plugin exposing Memloom tools, L0/L1 context injection, skills, and automatic Browser Studio fallback.\n\nInstall via \`memloom install-plugin opencode\`.\n`,
+    "utf8",
+  );
+  console.log(`Built OpenCode plugin bundle: ${opencodeOutDir}`);
+
+  // 12. Emit Magpie Page + Tools plugin bundle (magpie.page + magpie.hooks + shared tools entry)
+  const magpieOutDir = path.join(rootDir, "dist", "magpie-plugin");
+  seedRuntimeAssets(magpieOutDir, false);
+  fs.copyFileSync(path.join(opencodeOutDir, "index.mjs"), path.join(magpieOutDir, "index.mjs"));
+  await esbuild.build({
+    entryPoints: [path.join(rootDir, "src", "opencode-magpie", "magpie-hooks.ts")],
+    bundle: true,
+    minify: true,
+    platform: "node",
+    format: "esm",
+    target: ["node20"],
+    charset: "utf8",
+    external: ["node:*"],
+    banner: { js: ESM_CJS_BANNER },
+    outfile: path.join(magpieOutDir, "memloom.hooks.mjs"),
+  });
+  const magpiePageDir = path.join(magpieOutDir, "page");
+  fs.mkdirSync(magpiePageDir, { recursive: true });
+  fs.copyFileSync(path.join(rootDir, "ui", "magpie-page.html"), path.join(magpiePageDir, "index.html"));
+  fs.copyFileSync(path.join(rootDir, "ui", "magpie-icon.svg"), path.join(magpiePageDir, "icon.svg"));
+  fs.writeFileSync(path.join(magpiePageDir, "live.js"), "globalThis.MemloomMagpieLive = null;\n", "utf8");
+  writeJson(path.join(magpieOutDir, "package.json"), {
+    name: "magpie-memloom",
+    version,
+    description: "Memloom Cognitive & Procedural Memory page and shared tools plugin for Magpie.",
+    type: "module",
+    main: "./index.mjs",
+    files: ["index.mjs", "memloom.hooks.mjs", "page", "bin", "ui", "skills", "README.md"],
+    keywords: ["magpie", "magpie-plugin", "magpie-page", "magpie-tools", "opencode-plugin", "memloom"],
+    engines: {
+      magpie: ">=0.1.1318",
+      node: ">=20",
+    },
+    magpie: {
+      page: {
+        title: "Memloom Studio",
+        titles: {
+          zh: "Memloom 记忆台",
+          "zh-TW": "Memloom 記憶台",
+        },
+        file: "page/index.html",
+        icon: "page/icon.svg",
+      },
+      hooks: "./memloom.hooks.mjs",
+      permissions: [],
+      options: {
+        lang: "auto",
+        vaultHome: "",
+      },
+    },
+  });
+  fs.writeFileSync(
+    path.join(magpieOutDir, "README.md"),
+    `# magpie-memloom\n\nMagpie native dashboard page (\`magpie.page\` + \`magpie.hooks\`) + dual-compatible Memloom Tools plugin.\n\nInstall via \`memloom install-plugin magpie\`.\n`,
+    "utf8",
+  );
+  console.log(`Built Magpie plugin bundle: ${magpieOutDir}`);
+}
+
+buildPluginBundle().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
