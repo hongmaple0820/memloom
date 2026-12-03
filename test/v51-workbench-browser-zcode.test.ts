@@ -60,7 +60,7 @@ describe("Memloom v5.1: Multi-Agent Studio Fallback, Detached Singleton & ZCode 
         inProcess: true,
         openBrowser: false,
         tab: "skills",
-        idleTimeoutMs: 700,
+        idleTimeoutMs: 2000,
       });
       closeFn = first.closeInProcess;
 
@@ -94,7 +94,7 @@ describe("Memloom v5.1: Multi-Agent Studio Fallback, Detached Singleton & ZCode 
       engine.queue.stop();
 
       // Wait past idleTimeoutMs so background timer closes HTTP server & removes studio-session.json
-      await new Promise((r) => setTimeout(r, 1100));
+      await new Promise((r) => setTimeout(r, 2500));
       assert.equal(await probeStudioSession(first, 400), false);
       assert.equal(fs.existsSync(getStudioSessionPath(vault)), false);
       closeFn = undefined;

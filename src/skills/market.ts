@@ -2,9 +2,21 @@ import fs from "node:fs";
 import path from "node:path";
 import { atomicWriteJsonSync, nowIso, readJsonSafe, sha256, slugify } from "../config.js";
 import { MAX_SKILL_MD_BYTES, type SkillLedgerFile } from "./ledger.js";
+import { OFFICIAL_REGISTRY_URL, OFFICIAL_UPSTREAM_SKILLS } from "./official-catalog.js";
 
 export type MarketSourceKind = "curated" | "skills-sh" | "github" | "well-known" | "registry-json";
-export type MarketCategoryId = "development" | "debugging" | "design-ui" | "docs-writing" | "security" | "mcp";
+export type MarketCategoryId =
+  | "development"
+  | "debugging"
+  | "design-ui"
+  | "docs-writing"
+  | "content-creation"
+  | "devops"
+  | "research-analysis"
+  | "productivity"
+  | "marketing"
+  | "security"
+  | "mcp";
 export type MarketInstallState = "available" | "installed" | "update" | "modified" | "conflict";
 
 export const MARKET_CATEGORIES: MarketCategoryId[] = [
@@ -12,6 +24,11 @@ export const MARKET_CATEGORIES: MarketCategoryId[] = [
   "debugging",
   "design-ui",
   "docs-writing",
+  "content-creation",
+  "devops",
+  "research-analysis",
+  "productivity",
+  "marketing",
   "security",
   "mcp",
 ];
@@ -45,7 +62,10 @@ export interface MarketSkillItem {
   sourceKind: MarketSourceKind;
   repoOrUrl: string;
   repoFolder?: string;
+  repoRef?: string;
   skillMdUrl?: string;
+  skillsShId?: string;
+  origin?: string;
   sha256?: string;
   installs?: number;
   license?: string;
@@ -321,7 +341,12 @@ function normalizeCategory(raw?: string): MarketCategoryId | undefined {
   if ((MARKET_CATEGORIES as string[]).includes(lc)) return lc as MarketCategoryId;
   if (lc.includes("debug") || lc.includes("test")) return "debugging";
   if (lc.includes("design") || lc.includes("ui")) return "design-ui";
-  if (lc.includes("doc") || lc.includes("writ") || lc.includes("content")) return "docs-writing";
+  if (lc.includes("content")) return "content-creation";
+  if (lc.includes("devops") || lc.includes("deploy")) return "devops";
+  if (lc.includes("research") || lc.includes("analy")) return "research-analysis";
+  if (lc.includes("productiv")) return "productivity";
+  if (lc.includes("market")) return "marketing";
+  if (lc.includes("doc") || lc.includes("writ")) return "docs-writing";
   if (lc.includes("sec")) return "security";
   if (lc.includes("mcp")) return "mcp";
   return "development";
@@ -442,12 +467,124 @@ export class SkillMarketClient {
     return true;
   }
 
+  private parseRegistrySkills(raw: unknown, src: Pick<MarketSourceEntry, "id" | "location">): MarketSkillItem[] {
+    const data = raw as {
+      skills?: Array<{
+        name?: string;
+        slug?: string;
+        title?: unknown;
+        description?: unknown;
+        category?: string;
+        author?: string;
+        license?: string;
+        version?: string;
+        sha256?: string;
+        tags?: string[];
+        source?: { type?: string; repo?: string; path?: string; ref?: string; url?: string };
+      }>;
+    };
+    if (!Array.isArray(data?.skills)) return [];
+
+    const out: MarketSkillItem[] = [];
+    for (const s of data.skills.slice(0, 200)) {
+      const slug = slugify(String(s.slug || s.name || ""));
+      if (!slug) continue;
+      const tLoc = pickLocalizedText(s.title);
+      const dLoc = pickLocalizedText(s.description);
+      let repoOrUrl = src.location;
+      let repoFolder: string | undefined;
+      let repoRef: string | undefined;
+      let skillMdUrl: string | undefined;
+      if (s.source?.type === "github" && s.source.repo) {
+        repoRef = s.source.ref || "HEAD";
+        const rel = (s.source.path || `skills/${slug}`).replace(/^\/+|\/+$/g, "");
+        repoOrUrl = `https://github.com/${s.source.repo}`;
+        repoFolder = rel;
+        skillMdUrl = `https://raw.githubusercontent.com/${s.source.repo}/${repoRef}/${rel ? `${rel}/` : ""}SKILL.md`;
+      } else if (s.source?.url) {
+        skillMdUrl = s.source.url;
+        repoOrUrl = s.source.url;
+      }
+      out.push({
+        slug,
+        title: tLoc.en || String(s.name || slug),
+        titleZh: tLoc.zh,
+        description: dLoc.en || dLoc.zh || "",
+        descriptionZh: dLoc.zh,
+        category: normalizeCategory(s.category),
+        version: s.version,
+        author: s.author,
+        license: s.license,
+        sourceId: src.id,
+        sourceKind: s.source?.type === "github" ? "github" : "registry-json",
+        repoOrUrl,
+        repoFolder,
+        repoRef,
+        skillMdUrl,
+        sha256: s.sha256,
+        tags: Array.isArray(s.tags) ? s.tags.map(String) : s.category ? [s.category] : [],
+      });
+    }
+    return out;
+  }
+
+  private getCuratedSkills(): MarketSkillItem[] {
+    const cachePath = path.join(this.cacheDir, "official-catalog.json");
+    const cached = readJsonSafe<{ skills?: MarketSkillItem[] }>(cachePath, {});
+    const primary = Array.isArray(cached.skills) && cached.skills.length > 0 ? cached.skills : OFFICIAL_UPSTREAM_SKILLS;
+    const seen = new Set(primary.map((i) => i.slug));
+    const merged = [...primary];
+    for (const extra of BUNDLED_CURATED_SKILLS) {
+      if (!seen.has(extra.slug)) {
+        seen.add(extra.slug);
+        merged.push(extra);
+      }
+    }
+    return merged;
+  }
+
   refreshSource(id?: string): MarketSourceEntry[] {
     const reg = this.readRegistriesFile();
     const now = nowIso();
     const sources = reg.sources.map((s) => (!id || s.id === id ? { ...s, lastSyncedAt: now } : s));
     this.writeRegistriesFile({ version: 1, disabledBuiltins: reg.disabledBuiltins, sources });
     return this.listSources();
+  }
+
+  /**
+   * 同步刷新远端官方精选目录（离线时保留本地内置目录，不抛错）。
+   */
+  async refreshSourcesAsync(
+    id?: string,
+    fetcher: typeof fetch = fetch,
+  ): Promise<{ sources: MarketSourceEntry[]; officialCount: number; remoteSynced: boolean }> {
+    const sources = this.refreshSource(id);
+    let remoteSynced = false;
+    if (!id || id === "official") {
+      try {
+        const res = await fetcher(OFFICIAL_REGISTRY_URL, { signal: AbortSignal.timeout(10_000) });
+        if (res.ok) {
+          const parsed = this.parseRegistrySkills(await res.json(), {
+            id: "official",
+            location: OFFICIAL_REGISTRY_URL,
+          });
+          if (parsed.length > 0) {
+            atomicWriteJsonSync(path.join(this.cacheDir, "official-catalog.json"), {
+              syncedAt: nowIso(),
+              skills: parsed,
+            });
+            remoteSynced = true;
+          }
+        }
+      } catch {
+        // Offline / rate-limited fallback uses bundled OFFICIAL_UPSTREAM_SKILLS
+      }
+    }
+    return {
+      sources,
+      officialCount: this.getCuratedSkills().length,
+      remoteSynced,
+    };
   }
 
   async searchMarket(
@@ -464,13 +601,13 @@ export class SkillMarketClient {
     const matchesQueryAndCat = (item: MarketSkillItem): boolean => {
       if (catFilter && catFilter !== "all" && item.category !== catFilter) return false;
       if (!q) return true;
-      return `${item.slug} ${item.title} ${item.titleZh || ""} ${item.description} ${item.descriptionZh || ""} ${item.tags.join(" ")}`
+      return `${item.slug} ${item.title} ${item.titleZh || ""} ${item.description} ${item.descriptionZh || ""} ${item.author || ""} ${item.tags.join(" ")}`
         .toLowerCase()
         .includes(q);
     };
 
     if (sources.some((s) => s.id === "official")) {
-      for (const item of BUNDLED_CURATED_SKILLS) {
+      for (const item of this.getCuratedSkills()) {
         if (matchesQueryAndCat(item)) results.push(item);
       }
     }
@@ -494,12 +631,12 @@ export class SkillMarketClient {
       } else if (src.kind === "skills-sh" && q.length >= 2) {
         const shItems = await this.searchSkillsSh(q, fetcher);
         for (const item of shItems) {
-          if (!catFilter || catFilter === "all" || item.category === catFilter) results.push(item);
+          results.push(item);
         }
       }
     }
 
-    return results.slice(0, 60);
+    return results.slice(0, 120);
   }
 
   private async fetchRegistryJson(src: MarketSourceEntry, fetcher: typeof fetch): Promise<MarketSkillItem[]> {
@@ -515,62 +652,7 @@ export class SkillMarketClient {
         return [];
       }
 
-      const data = raw as {
-        skills?: Array<{
-          name?: string;
-          slug?: string;
-          title?: unknown;
-          description?: unknown;
-          category?: string;
-          author?: string;
-          license?: string;
-          version?: string;
-          sha256?: string;
-          tags?: string[];
-          source?: { type?: string; repo?: string; path?: string; ref?: string; url?: string };
-        }>;
-      };
-      if (!Array.isArray(data.skills)) return [];
-
-      const out: MarketSkillItem[] = [];
-      for (const s of data.skills.slice(0, 120)) {
-        const slug = slugify(String(s.slug || s.name || ""));
-        if (!slug) continue;
-        const tLoc = pickLocalizedText(s.title);
-        const dLoc = pickLocalizedText(s.description);
-        let repoOrUrl = src.location;
-        let repoFolder: string | undefined;
-        let skillMdUrl: string | undefined;
-        if (s.source?.type === "github" && s.source.repo) {
-          const ref = s.source.ref || "HEAD";
-          const rel = (s.source.path || `skills/${slug}`).replace(/^\/+|\/+$/g, "");
-          repoOrUrl = `https://github.com/${s.source.repo}`;
-          repoFolder = rel;
-          skillMdUrl = `https://raw.githubusercontent.com/${s.source.repo}/${ref}/${rel}/SKILL.md`;
-        } else if (s.source?.url) {
-          skillMdUrl = s.source.url;
-          repoOrUrl = s.source.url;
-        }
-        out.push({
-          slug,
-          title: tLoc.en || String(s.name || slug),
-          titleZh: tLoc.zh,
-          description: dLoc.en || dLoc.zh || "",
-          descriptionZh: dLoc.zh,
-          category: normalizeCategory(s.category),
-          version: s.version,
-          author: s.author,
-          license: s.license,
-          sourceId: src.id,
-          sourceKind: s.source?.type === "github" ? "github" : "registry-json",
-          repoOrUrl,
-          repoFolder,
-          skillMdUrl,
-          sha256: s.sha256,
-          tags: Array.isArray(s.tags) ? s.tags.map(String) : s.category ? [s.category] : [],
-        });
-      }
-      return out;
+      return this.parseRegistrySkills(raw, src);
     } catch {
       return [];
     }
@@ -671,12 +753,15 @@ export class SkillMarketClient {
 
   private async searchSkillsSh(query: string, fetcher: typeof fetch): Promise<MarketSkillItem[]> {
     try {
-      const res = await fetcher(`https://skills.sh/api/search?q=${encodeURIComponent(query)}&limit=15`, {
+      const res = await fetcher(`https://skills.sh/api/search?q=${encodeURIComponent(query)}&limit=30`, {
         signal: AbortSignal.timeout(8_000),
       });
       if (!res.ok) return [];
       const data = (await res.json()) as {
         skills?: Array<{
+          id?: string;
+          source?: string;
+          skillId?: string;
           name?: string;
           description?: string;
           repo?: string;
@@ -686,24 +771,68 @@ export class SkillMarketClient {
         }>;
       };
       if (!Array.isArray(data.skills)) return [];
-      return data.skills.map((s) => {
-        const slug = slugify(String(s.name || "skill"));
-        const repo = String(s.repo || "");
+      const parsed = data.skills.map((s) => {
+        const rawId = typeof s.id === "string" ? s.id.trim() : "";
+        const lastSlash = rawId.lastIndexOf("/");
+        const origin = String(s.source || s.repo || (lastSlash > 0 ? rawId.slice(0, lastSlash) : "")).trim();
+        const skillPart = String(s.skillId || (lastSlash > 0 ? rawId.slice(lastSlash + 1) : s.name || "")).trim();
+        const slug = slugify(String(s.name || skillPart || "skill"));
+        const isGithubOrigin = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(origin);
+        const repoOrUrl = origin
+          ? isGithubOrigin
+            ? `https://github.com/${origin}`
+            : `https://${origin}`
+          : "https://skills.sh";
+        const defaultGhSkillUrl = isGithubOrigin
+          ? `https://raw.githubusercontent.com/${origin}/HEAD/skills/${skillPart || slug}/SKILL.md`
+          : undefined;
         return {
           slug,
-          title: String(s.name || slug),
-          description: String(s.description || ""),
-          category: "development" as const,
+          title: String(s.name || skillPart || slug),
+          description: String(s.description || (origin ? `From ${origin}` : "Indexed on skills.sh")),
           sourceId: "skills-sh",
           sourceKind: "skills-sh" as const,
-          repoOrUrl: repo ? `https://github.com/${repo}` : "https://skills.sh",
-          repoFolder: repo ? `skills/${slug}` : undefined,
-          skillMdUrl: s.skillMdUrl || (repo ? `https://raw.githubusercontent.com/${repo}/HEAD/skills/${slug}/SKILL.md` : undefined),
-          installs: typeof s.installs === "number" ? s.installs : undefined,
+          repoOrUrl,
+          repoFolder: isGithubOrigin ? `skills/${skillPart || slug}` : undefined,
+          skillMdUrl: s.skillMdUrl || defaultGhSkillUrl,
+          skillsShId: rawId || undefined,
+          origin: origin || undefined,
+          author: origin ? origin.split("/")[0] : undefined,
+          installs: typeof s.installs === "number" && Number.isFinite(s.installs) ? Math.max(0, Math.round(s.installs)) : undefined,
           tags: ["skills.sh"],
           audits: Array.isArray(s.audits) ? s.audits : undefined,
-        };
+        } satisfies MarketSkillItem;
       });
+      return parsed.sort((a, b) => (b.installs ?? 0) - (a.installs ?? 0));
+    } catch {
+      return [];
+    }
+  }
+
+  private async fetchSkillsShAudits(idPath: string, fetcher: typeof fetch): Promise<MarketSecurityAudit[]> {
+    try {
+      const res = await fetcher(`https://skills.sh/api/v1/skills/audit/${idPath}`, {
+        signal: AbortSignal.timeout(6_000),
+      });
+      if (!res.ok) return [];
+      const data = (await res.json()) as {
+        audits?: Array<{ provider?: string; auditor?: string; status?: string; verdict?: string; summary?: string }>;
+      };
+      if (!Array.isArray(data.audits)) return [];
+      const out: MarketSecurityAudit[] = [];
+      for (const a of data.audits.slice(0, 6)) {
+        const rawVerdict = a.status || a.verdict;
+        const verdict =
+          rawVerdict === "pass" || rawVerdict === "warn" || rawVerdict === "fail" ? rawVerdict : undefined;
+        const auditor = String(a.provider || a.auditor || "").trim();
+        if (!verdict || !auditor) continue;
+        out.push({
+          auditor: auditor.slice(0, 80),
+          verdict,
+          summary: typeof a.summary === "string" && a.summary.trim() ? a.summary.trim().slice(0, 300) : undefined,
+        });
+      }
+      return out;
     } catch {
       return [];
     }
@@ -713,7 +842,9 @@ export class SkillMarketClient {
     const clean = item.repoOrUrl.replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/\/+$/, "");
     const [owner, repo] = clean.split("/");
     if (!owner || !repo || !item.repoFolder) return [];
-    const prefix = `${item.repoFolder.replace(/^\/+|\/+$/g, "")}/`;
+    const folder = item.repoFolder.replace(/^\/+|\/+$/g, "");
+    const prefix = folder ? `${folder}/` : "";
+    const ref = item.repoRef || "HEAD";
 
     const headers: Record<string, string> = {
       Accept: "application/vnd.github+json",
@@ -723,7 +854,7 @@ export class SkillMarketClient {
     if (token) headers.Authorization = `Bearer ${token}`;
 
     try {
-      const treeRes = await fetcher(`https://api.github.com/repos/${owner}/${repo}/git/trees/HEAD?recursive=1`, {
+      const treeRes = await fetcher(`https://api.github.com/repos/${owner}/${repo}/git/trees/${encodeURIComponent(ref)}?recursive=1`, {
         headers,
         signal: AbortSignal.timeout(8_000),
       });
@@ -734,14 +865,14 @@ export class SkillMarketClient {
       const companions: MarketCompanionFile[] = [];
       for (const node of treeData.tree) {
         if (companions.length >= MAX_COMPANION_FILES) break;
-        if (node.type !== "blob" || !node.path || !node.path.startsWith(prefix)) continue;
-        const relPath = node.path.slice(prefix.length);
+        if (node.type !== "blob" || !node.path || (prefix && !node.path.startsWith(prefix))) continue;
+        const relPath = prefix ? node.path.slice(prefix.length) : node.path;
         if (relPath === "SKILL.md" || !isSafeRelativeSkillPath(relPath)) continue;
         const ext = path.posix.extname(relPath).toLowerCase();
         if (!COMPANION_TEXT_EXTS.has(ext)) continue;
         if (typeof node.size === "number" && node.size > MAX_COMPANION_FILE_BYTES) continue;
 
-        const fileRes = await fetcher(`https://raw.githubusercontent.com/${owner}/${repo}/HEAD/${node.path}`, {
+        const fileRes = await fetcher(`https://raw.githubusercontent.com/${owner}/${repo}/${ref}/${node.path}`, {
           signal: AbortSignal.timeout(8_000),
         });
         if (!fileRes.ok) continue;
@@ -757,10 +888,114 @@ export class SkillMarketClient {
     }
   }
 
+  private async resolveSkillsShFallback(
+    item: MarketSkillItem,
+    fetcher: typeof fetch,
+  ): Promise<{ item: MarketSkillItem; text: string; extraFiles: MarketCompanionFile[] } | undefined> {
+    if (item.origin && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(item.origin)) {
+      const repoItems = await this.fetchGitHubRepoSkills(
+        { id: item.sourceId, kind: "github", label: item.origin, location: item.origin, enabled: true },
+        fetcher,
+      );
+      const hit =
+        repoItems.find((r) => r.slug === item.slug) ??
+        repoItems.find((r) => item.skillsShId && r.repoFolder?.endsWith(`/${item.skillsShId.split("/").pop()}`));
+      if (hit?.skillMdUrl) {
+        const res = await fetcher(hit.skillMdUrl, { signal: AbortSignal.timeout(12_000) });
+        if (res.ok) {
+          const text = await res.text();
+          const extraFiles = await this.fetchGitHubCompanionFiles(hit, fetcher);
+          return { item: { ...item, skillMdUrl: hit.skillMdUrl, repoFolder: hit.repoFolder }, text, extraFiles };
+        }
+      }
+    } else if (item.origin && item.origin.includes(".")) {
+      const wellKnown = await this.fetchWellKnownIndex(
+        { id: item.sourceId, kind: "well-known", label: item.origin, location: `https://${item.origin}`, enabled: true },
+        fetcher,
+      );
+      const hit = wellKnown.find((w) => w.slug === item.slug) ?? wellKnown.find((w) => w.slug.includes(item.slug));
+      if (hit?.skillMdUrl) {
+        const res = await fetcher(hit.skillMdUrl, { signal: AbortSignal.timeout(12_000) });
+        if (res.ok) {
+          return { item: { ...item, skillMdUrl: hit.skillMdUrl }, text: await res.text(), extraFiles: [] };
+        }
+      }
+    }
+    return undefined;
+  }
+
   /**
    * 下载、静态安全扫描并校验远程技能包的 `SKILL.md` 及伴随文本文件。
    */
   async previewAndVerify(item: MarketSkillItem, fetcher: typeof fetch = fetch): Promise<MarketSkillPreview> {
+    if (item.sourceKind === "skills-sh" && item.skillsShId) {
+      const idPath = item.skillsShId.split("/").map(encodeURIComponent).join("/");
+      const auditsPromise = this.fetchSkillsShAudits(idPath, fetcher);
+      let skillText: string | undefined;
+      let extraFiles: MarketCompanionFile[] = [];
+      let enrichedItem: MarketSkillItem = { ...item };
+
+      try {
+        const dlRes = await fetcher(`https://skills.sh/api/download/${idPath}`, { signal: AbortSignal.timeout(12_000) });
+        if (dlRes.ok) {
+          const payload = (await dlRes.json()) as { files?: Array<{ path?: string; contents?: string }> };
+          const files = Array.isArray(payload.files) ? payload.files : [];
+          const mainFile = files.find((f) => f.path?.replace(/^\/+/, "") === "SKILL.md");
+          if (typeof mainFile?.contents === "string") {
+            skillText = mainFile.contents;
+            for (const f of files) {
+              if (extraFiles.length >= MAX_COMPANION_FILES) break;
+              const rel = String(f.path || "").replace(/^\/+/, "");
+              if (!rel || rel === "SKILL.md" || !isSafeRelativeSkillPath(rel) || typeof f.contents !== "string") continue;
+              const sizeBytes = Buffer.byteLength(f.contents, "utf8");
+              if (sizeBytes <= MAX_COMPANION_FILE_BYTES) {
+                extraFiles.push({ relPath: rel, content: f.contents, sizeBytes });
+              }
+            }
+          }
+        }
+      } catch {
+        // Fallback below
+      }
+
+      if (skillText === undefined) {
+        const fb = await this.resolveSkillsShFallback(enrichedItem, fetcher);
+        if (fb) {
+          enrichedItem = fb.item;
+          skillText = fb.text;
+          extraFiles = fb.extraFiles;
+        }
+      }
+
+      const remoteAudits = await auditsPromise;
+      if (remoteAudits.length > 0) {
+        enrichedItem = { ...enrichedItem, audits: remoteAudits };
+      }
+
+      if (skillText !== undefined) {
+        const sizeBytes = Buffer.byteLength(skillText, "utf8");
+        if (sizeBytes > MAX_SKILL_MD_BYTES) {
+          throw new Error(`Remote SKILL.md exceeds 64 KiB safety limit (${sizeBytes} bytes)`);
+        }
+        const actualHash = sha256(skillText);
+        if (enrichedItem.sha256 && actualHash.toLowerCase() !== enrichedItem.sha256.toLowerCase()) {
+          throw new Error(
+            `SHA-256 integrity mismatch for '${enrichedItem.slug}': expected ${enrichedItem.sha256}, got ${actualHash}`,
+          );
+        }
+        return {
+          item: enrichedItem,
+          skillMarkdown: skillText,
+          verifiedSha256: actualHash,
+          sizeBytes,
+          extraFiles,
+          staticAudit: runStaticSecurityAudit(skillText, extraFiles),
+          installState: enrichedItem.installState ?? "available",
+        };
+      }
+      item = enrichedItem;
+    }
+
     if (!item.skillMdUrl) {
       const md = `---\nname: ${item.slug}\ndescription: ${item.description}\n---\n\n# ${item.title}\n\n${item.description}\n${item.descriptionZh ? `\n${item.descriptionZh}\n` : ""}`;
       return {

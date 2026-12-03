@@ -15,8 +15,15 @@ interface MarketItem {
   version?: string;
   author?: string;
   sourceId: string;
+  sourceKind?: string;
   repoOrUrl: string;
+  repoFolder?: string;
+  repoRef?: string;
+  skillsShId?: string;
+  origin?: string;
+  installs?: number;
   sha256?: string;
+  audits?: Array<{ auditor: string; verdict: "pass" | "warn" | "fail"; summary?: string }>;
   installState?: "available" | "installed" | "update" | "modified" | "conflict";
 }
 
@@ -36,9 +43,45 @@ const CAT_LIST = [
   ["debugging", "catDebugging"],
   ["design-ui", "catDesignUi"],
   ["docs-writing", "catDocsWriting"],
+  ["content-creation", "catContentCreation"],
+  ["devops", "catDevops"],
+  ["research-analysis", "catResearchAnalysis"],
+  ["productivity", "catProductivity"],
+  ["marketing", "catMarketing"],
   ["security", "catSecurity"],
   ["mcp", "catMcp"],
 ] as const;
+
+function fmtInstalls(count?: number): string {
+  if (typeof count !== "number" || !Number.isFinite(count) || count <= 0) return "";
+  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`;
+  if (count >= 1_000) return `${(count / 1_000).toFixed(1)}K`;
+  return String(count);
+}
+
+function detectPastedSource(
+  raw: string,
+  existingSources: Array<{ location: string }>,
+): { label: string; location: string } | null {
+  const clean = raw.trim().replace(/\/+$/, "");
+  if (!clean) return null;
+  const ghMatch = clean.match(/^(?:https?:\/\/github\.com\/)?([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)(?:\/.*)?$/);
+  let location: string | null = null;
+  let label = clean;
+  if (ghMatch && clean.includes("/")) {
+    location = ghMatch[1]!;
+    label = ghMatch[1]!;
+  } else if (/^https?:\/\/.+/i.test(clean)) {
+    location = clean;
+    label = clean.replace(/^https?:\/\//i, "");
+  }
+  if (!location) return null;
+  const normLoc = location.toLowerCase();
+  if (existingSources.some((s) => s.location.toLowerCase().replace(/\/+$/, "") === normLoc)) {
+    return null;
+  }
+  return { label, location };
+}
 
 export function SkillMarketTab(props: {
   data: DashboardPayload;
@@ -147,6 +190,74 @@ export function SkillMarketTab(props: {
     return <span class="chip">{t("stateAvailable")}</span>;
   };
 
+  const refreshCatalog = async () => {
+    setSearching(true);
+    try {
+      const ref = await callServer("memloom_app_skill_action", { op: "market_refresh" });
+      if (!mountedRef.current) return;
+      if (Array.isArray(ref.sources)) setSources(ref.sources as typeof sources);
+      const count = typeof ref.officialCount === "number" ? ref.officialCount : 0;
+      if (count > 0) {
+        props.onToast(t("toastMarketRefreshed", { count }));
+      }
+      await runSearch(query, category);
+    } catch (err) {
+      if (mountedRef.current) {
+        props.onToast(String(err), true);
+        setSearching(false);
+      }
+    }
+  };
+
+  const detectedSource = detectPastedSource(query, sources);
+  const listedItems = items.filter((it) => it.sourceId !== "skills-sh");
+  const skillsShItems = items.filter((it) => it.sourceId === "skills-sh");
+
+  const renderCard = (it: MarketItem) => {
+    const displayTitle = locale === "zh-CN" && it.titleZh ? it.titleZh : it.title || it.slug;
+    const displayDesc = locale === "zh-CN" && it.descriptionZh ? it.descriptionZh : it.description;
+    const installsBadge = fmtInstalls(it.installs);
+    return (
+      <div key={`${it.sourceId}:${it.origin || ""}:${it.slug}`} class="market-card">
+        <div class="row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
+          <div style={{ minWidth: 0 }}>
+            <div class="domain-name">{displayTitle}</div>
+            <div class="mono" style={{ marginTop: "2px" }}>
+              {it.origin ? it.origin : it.author ? `${it.author} · ${it.slug}` : it.slug}
+              {it.version ? ` · v${it.version}` : ""}
+            </div>
+          </div>
+          <div class="row" style={{ flexShrink: 0, flexWrap: "wrap", justifyContent: "flex-end" }}>
+            {stateBadge(it.installState)}
+            <span class="chip chip-brand">{it.sourceId}</span>
+          </div>
+        </div>
+
+        <div style={{ fontSize: "12px", color: "var(--ink-2)", lineHeight: 1.5, flex: 1 }}>
+          {displayDesc}
+        </div>
+
+        <div class="row" style={{ justifyContent: "space-between", marginTop: "4px" }}>
+          <span class="mono">
+            {installsBadge
+              ? t("marketInstalls", { count: installsBadge })
+              : it.sha256
+                ? `SHA256:${it.sha256.slice(0, 10)}`
+                : t("verifiedOnInstall")}
+          </span>
+          <button
+            type="button"
+            class={`btn btn-sm ${it.installState === "update" ? "btn-primary" : it.installState === "installed" ? "btn-soft" : "btn-primary"}`}
+            onClick={() => void openPreview(it)}
+          >
+            <Icon name={it.installState === "update" ? "refresh" : "download"} size={12} />
+            <span>{it.installState === "update" ? t("btnUpdateSkill") : t("btnPreviewInstall")}</span>
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div class="panel">
       <div class="row" style={{ gap: "8px", marginBottom: "10px", flexWrap: "wrap" }}>
@@ -157,7 +268,7 @@ export function SkillMarketTab(props: {
           placeholder={t("phMarketSearch")}
           onInput={(e) => setQuery((e.currentTarget as HTMLInputElement).value)}
         />
-        <button type="button" class={`btn btn-sm ${searching ? "is-loading" : ""}`} onClick={() => void runSearch(query, category)}>
+        <button type="button" class={`btn btn-sm ${searching ? "is-loading" : ""}`} onClick={() => void refreshCatalog()}>
           <Icon name="refresh" size={13} />
           <span>{t("btnRefreshMarket")}</span>
         </button>
@@ -166,6 +277,40 @@ export function SkillMarketTab(props: {
           <span>{t("btnManageSources", { count: sources.filter((s) => s.enabled).length })}</span>
         </button>
       </div>
+
+      {detectedSource && (
+        <div
+          class="inset-box row"
+          style={{ justifyContent: "space-between", marginBottom: "10px", padding: "8px 12px", gap: "8px" }}
+        >
+          <span class="mono" style={{ fontSize: "12px" }}>
+            {t("marketDetectSource", { label: detectedSource.label })}
+          </span>
+          <button
+            type="button"
+            class={`btn btn-primary btn-sm ${addingSource ? "is-loading" : ""}`}
+            disabled={addingSource}
+            onClick={async () => {
+              setAddingSource(true);
+              try {
+                const res = await callServer("memloom_app_skill_action", {
+                  op: "market_add_source",
+                  location: detectedSource.location,
+                });
+                if (Array.isArray(res.sources)) setSources(res.sources as typeof sources);
+                setQuery("");
+                props.onToast(t("toastMarketSourceAdded"));
+              } catch (err) {
+                props.onToast(String(err), true);
+              } finally {
+                setAddingSource(false);
+              }
+            }}
+          >
+            {t("btnAddDetectedSource")}
+          </button>
+        </div>
+      )}
 
       <div class="cat-pills">
         {CAT_LIST.map(([catId, lblKey]) => (
@@ -182,45 +327,25 @@ export function SkillMarketTab(props: {
 
       {items.length === 0 ? (
         <div class="empty-box">{searching ? t("loading") : t("marketEmpty")}</div>
-      ) : (
-        <div class="domain-grid">
-          {items.map((it) => {
-            const displayTitle = locale === "zh-CN" && it.titleZh ? it.titleZh : it.title || it.slug;
-            const displayDesc = locale === "zh-CN" && it.descriptionZh ? it.descriptionZh : it.description;
-            return (
-              <div key={`${it.sourceId}:${it.slug}`} class="market-card">
-                <div class="row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
-                  <div style={{ minWidth: 0 }}>
-                    <div class="domain-name">{displayTitle}</div>
-                    <div class="mono" style={{ marginTop: "2px" }}>{it.slug}{it.version ? ` · v${it.version}` : ""}</div>
-                  </div>
-                  <div class="row" style={{ flexShrink: 0 }}>
-                    {stateBadge(it.installState)}
-                    <span class="chip chip-brand">{it.sourceId}</span>
-                  </div>
-                </div>
-
-                <div style={{ fontSize: "12px", color: "var(--ink-2)", lineHeight: 1.5, flex: 1 }}>
-                  {displayDesc}
-                </div>
-
-                <div class="row" style={{ justifyContent: "space-between", marginTop: "4px" }}>
-                  <span class="mono">
-                    {it.sha256 ? `SHA256:${it.sha256.slice(0, 10)}` : t("verifiedOnInstall")}
-                  </span>
-                  <button
-                    type="button"
-                    class={`btn btn-sm ${it.installState === "update" ? "btn-primary" : it.installState === "installed" ? "btn-soft" : "btn-primary"}`}
-                    onClick={() => void openPreview(it)}
-                  >
-                    <Icon name={it.installState === "update" ? "refresh" : "download"} size={12} />
-                    <span>{it.installState === "update" ? t("btnUpdateSkill") : t("btnPreviewInstall")}</span>
-                  </button>
-                </div>
+      ) : skillsShItems.length > 0 ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+          {listedItems.length > 0 && (
+            <div>
+              <div class="mono" style={{ fontSize: "11px", color: "var(--ink-3)", marginBottom: "8px" }}>
+                {t("marketSectionListed", { count: listedItems.length })}
               </div>
-            );
-          })}
+              <div class="domain-grid">{listedItems.map(renderCard)}</div>
+            </div>
+          )}
+          <div>
+            <div class="mono" style={{ fontSize: "11px", color: "var(--ink-3)", marginBottom: "8px" }}>
+              {t("marketSectionSkillsSh", { count: skillsShItems.length })}
+            </div>
+            <div class="domain-grid">{skillsShItems.map(renderCard)}</div>
+          </div>
         </div>
+      ) : (
+        <div class="domain-grid">{listedItems.map(renderCard)}</div>
       )}
 
       <Drawer
@@ -242,10 +367,30 @@ export function SkillMarketTab(props: {
               ))}
             </div>
 
-            <div class="row" style={{ marginBottom: "10px", flexWrap: "wrap" }}>
+            <div class="row" style={{ marginBottom: "10px", flexWrap: "wrap", gap: "8px" }}>
               {stateBadge(preview.item.installState)}
               <span class="mono num">{fmtBytes(preview.sizeBytes)} · SHA256:{preview.verifiedSha256.slice(0, 12)}</span>
+              {preview.item.origin && <span class="chip mono">{preview.item.origin}</span>}
+              {fmtInstalls(preview.item.installs) && (
+                <span class="chip mono">{t("marketInstalls", { count: fmtInstalls(preview.item.installs) })}</span>
+              )}
             </div>
+
+            {preview.item.audits && preview.item.audits.length > 0 && (
+              <div class="inset-box" style={{ marginBottom: "12px" }}>
+                <div class="mono" style={{ marginBottom: "6px" }}>{t("marketRemoteAudits")}</div>
+                <div class="row" style={{ flexWrap: "wrap", gap: "6px" }}>
+                  {preview.item.audits.map((a) => (
+                    <span
+                      key={a.auditor}
+                      class={`chip ${a.verdict === "pass" ? "chip-ok" : a.verdict === "warn" ? "chip-warn" : "chip-danger"}`}
+                    >
+                      {a.auditor}: {a.verdict}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {preview.extraFiles.length > 0 && (
               <div class="inset-box" style={{ marginBottom: "12px" }}>

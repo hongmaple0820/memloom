@@ -1390,8 +1390,10 @@ export function createMemloomDispatcher(options?: {
               return asStructured("Removed market source", { removed, sources: engine.skills.market.listSources() });
             }
             if (op === "market_refresh") {
-              const sources = engine.skills.market.refreshSource(typeof args.id === "string" ? args.id : undefined);
-              return asStructured("Refreshed market sources", { refreshed: true, sources });
+              const refreshed = await engine.skills.market.refreshSourcesAsync(
+                typeof args.id === "string" ? args.id : undefined,
+              );
+              return asStructured("Refreshed market sources", { refreshed: true, ...refreshed });
             }
             if (op === "market_install") {
               const targets = Array.isArray(args.targets)
