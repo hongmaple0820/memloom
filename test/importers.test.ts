@@ -5,6 +5,7 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import zlib from "node:zlib";
 import { decompressMultiFrameZstd, MemloomEngine } from "../src/index.js";
+import { normalizeProjectKey } from "../src/config.js";
 
 describe("Memloom importers (dsh-mnemon & DeepSeek Harness)", () => {
   it("imports mock dsh-mnemon runtime & documents idempotently without modifying source", () => {
@@ -167,5 +168,12 @@ Drain active jobs before switching symlinks.
     } finally {
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
+  });
+
+  it("normalizes Windows and POSIX workspace paths consistently across OSes", () => {
+    assert.equal(normalizeProjectKey("F:\\projects\\demo-api"), "demo-api");
+    assert.equal(normalizeProjectKey("F:\\projects\\demo-api\\"), "demo-api");
+    assert.equal(normalizeProjectKey("/Users/dev/demo-api/"), "demo-api");
+    assert.equal(normalizeProjectKey("C:\\"), "personal");
   });
 });

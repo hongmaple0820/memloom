@@ -84,6 +84,7 @@ export function parseArgs(argv = []) {
     allowDirty: false,
     keepDist: false,
     otp: "",
+    proxy: "",
     registry: DEFAULT_REGISTRY,
     help: false,
   };
@@ -113,6 +114,8 @@ export function parseArgs(argv = []) {
     else if (a === "--keep-dist") opts.keepDist = true;
     else if (a === "--otp") opts.otp = nextVal();
     else if (a.startsWith("--otp=")) opts.otp = a.slice(6);
+    else if (a === "--proxy") opts.proxy = nextVal();
+    else if (a.startsWith("--proxy=")) opts.proxy = a.slice(8);
     else if (a === "--registry") opts.registry = nextVal();
     else if (a.startsWith("--registry=")) opts.registry = a.slice(11);
     else throw new Error(`未知参数: ${a}`);
@@ -283,6 +286,98 @@ function listTarEntries(tgzPath) {
   return raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 }
 
+function normalizeProxyUrl(rawVal, defaultScheme = "http") {
+  const val = String(rawVal || "").trim();
+  if (!val) return "";
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(val)) return val;
+  return `${defaultScheme}://${val}`;
+}
+
+export function parseWindowsProxyServer(raw) {
+  const trimmed = String(raw || "").trim();
+  if (!trimmed) return { http: "", https: "" };
+  if (trimmed.includes("=")) {
+    const map = {};
+    for (const part of trimmed.split(";")) {
+      const eq = part.indexOf("=");
+      if (eq <= 0) continue;
+      const k = part.slice(0, eq).trim().toLowerCase();
+      const v = part.slice(eq + 1).trim();
+      if (k && v) map[k] = v;
+    }
+    const http = normalizeProxyUrl(map.http || "", "http");
+    const https = normalizeProxyUrl(map.https || "", "http");
+    const socks = normalizeProxyUrl(map.socks || "", "socks5");
+    const fallback = https || http || socks;
+    return {
+      http: http || fallback,
+      https: https || fallback,
+    };
+  }
+  const url = normalizeProxyUrl(trimmed, "http");
+  return { http: url, https: url };
+}
+
+let cachedAutoNetworkEnv;
+
+export function resolveNetworkEnv(baseEnv = process.env, explicitProxy = "") {
+  const cleanExplicit = String(explicitProxy || "").trim();
+  if (cleanExplicit) {
+    const parsed = parseWindowsProxyServer(cleanExplicit);
+    const http = parsed.http || parsed.https;
+    const https = parsed.https || parsed.http;
+    return https || http
+      ? { ...baseEnv, HTTP_PROXY: http, HTTPS_PROXY: https, http_proxy: http, https_proxy: https }
+      : baseEnv;
+  }
+
+  if (baseEnv.HTTPS_PROXY || baseEnv.https_proxy || baseEnv.HTTP_PROXY || baseEnv.http_proxy) {
+    return baseEnv;
+  }
+
+  const isDefaultEnv = baseEnv === process.env;
+  if (isDefaultEnv && cachedAutoNetworkEnv) {
+    return cachedAutoNetworkEnv;
+  }
+
+  let resolved = baseEnv;
+  if (process.platform === "win32") {
+    const reg = spawnSync(
+      "reg",
+      ["query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings"],
+      { encoding: "utf8", windowsHide: true },
+    );
+    if (reg.status === 0 && reg.stdout) {
+      const enabled = /ProxyEnable\s+REG_DWORD\s+0x1\b/i.test(reg.stdout);
+      const serverMatch = /ProxyServer\s+REG_SZ\s+(.+)/i.exec(reg.stdout);
+      if (enabled && serverMatch?.[1]) {
+        const parsed = parseWindowsProxyServer(serverMatch[1]);
+        const http = parsed.http || parsed.https;
+        const https = parsed.https || parsed.http;
+        if (http || https) {
+          console.log(`✓ 自动继承 Windows 系统代理: ${https || http}`);
+          resolved = {
+            ...baseEnv,
+            HTTP_PROXY: http,
+            HTTPS_PROXY: https,
+            http_proxy: http,
+            https_proxy: https,
+          };
+        }
+      }
+    }
+  }
+
+  if (isDefaultEnv) {
+    cachedAutoNetworkEnv = resolved;
+  }
+  return resolved;
+}
+
+function sleep(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
 function runCmd(cmd, args, { cwd = REPO_ROOT, env = process.env, inherit = true, shell = false, allowFail = false } = {}) {
   const res = spawnSync(cmd, args, {
     cwd,
@@ -442,18 +537,18 @@ async function publishTarball(pkgName, version, tgzPath, opts) {
   return { published: true };
 }
 
-function ensureGhAuth() {
-  const ghCheck = runCmd("gh", ["--version"], { inherit: false, allowFail: true });
+function ensureGhAuth(netEnv = process.env) {
+  const ghCheck = runCmd("gh", ["--version"], { env: netEnv, inherit: false, allowFail: true });
   if (ghCheck.status !== 0) {
     throw new Error("未检测到 gh CLI（GitHub CLI），请先安装 gh 或移除 --direct-gh 改由 GitHub Actions 自动发版。");
   }
-  const status = runCmd("gh", ["auth", "status"], { inherit: false, allowFail: true });
+  const status = runCmd("gh", ["auth", "status"], { env: netEnv, inherit: false, allowFail: true });
   if (status.status === 0) return;
   if (!process.stdin.isTTY || !process.stdout.isTTY) {
     throw new Error("gh CLI 尚未登录且当前为非交互终端，请先在本机运行 `gh auth login --web`。");
   }
   console.log("当前 gh CLI 未登录，即将启动浏览器授权登录...");
-  runCmd("gh", ["auth", "login", "--web"], { inherit: true });
+  runCmd("gh", ["auth", "login", "--web"], { env: netEnv, inherit: true });
 }
 
 function getCommitSha(ref, root = REPO_ROOT) {
@@ -465,11 +560,12 @@ function getCommitSha(ref, root = REPO_ROOT) {
   return res.status === 0 ? String(res.stdout || "").trim() : "";
 }
 
-async function triggerGithubRelease(tag, opts, releaseAssets = [], root = REPO_ROOT) {
+async function triggerGithubRelease(tag, opts, releaseAssets = [], root = REPO_ROOT, netEnv = process.env) {
   const headSha = getCommitSha("HEAD", root);
   const localTagSha = getCommitSha(`refs/tags/${tag}^{commit}`, root);
   const remoteOut = runCmd("git", ["ls-remote", "--tags", "origin", `refs/tags/${tag}`, `refs/tags/${tag}^{}`], {
     cwd: root,
+    env: netEnv,
     inherit: false,
     allowFail: true,
   });
@@ -505,52 +601,68 @@ async function triggerGithubRelease(tag, opts, releaseAssets = [], root = REPO_R
   }
 
   console.log(`\n==> [GitHub 轨] 推送 main 与标签 ${tag}...`);
-  runCmd("git", ["push", "origin", "main"], { cwd: root });
+  runCmd("git", ["push", "origin", "main"], { cwd: root, env: netEnv });
 
   if (opts.retag) {
     if (localTagSha) runCmd("git", ["tag", "-d", tag], { cwd: root, allowFail: true });
-    if (remoteTagSha) runCmd("git", ["push", "origin", `:refs/tags/${tag}`], { cwd: root, allowFail: true });
+    if (remoteTagSha) runCmd("git", ["push", "origin", `:refs/tags/${tag}`], { cwd: root, env: netEnv, allowFail: true });
     runCmd("git", ["tag", tag], { cwd: root });
-    runCmd("git", ["push", "origin", tag], { cwd: root });
+    runCmd("git", ["push", "origin", tag], { cwd: root, env: netEnv });
   } else {
     if (!localTagSha) runCmd("git", ["tag", tag], { cwd: root });
-    if (remoteTagSha !== headSha) runCmd("git", ["push", "origin", tag], { cwd: root });
+    if (remoteTagSha !== headSha) runCmd("git", ["push", "origin", tag], { cwd: root, env: netEnv });
   }
 
   console.log(`✓ GitHub Actions 工作流: https://github.com/${GITHUB_REPO}/actions/workflows/release.yml`);
   console.log(`  Release 页面: https://github.com/${GITHUB_REPO}/releases/tag/${tag}`);
 
   if (opts.directGh) {
-    ensureGhAuth();
-    const existing = runCmd("gh", ["release", "view", tag], { cwd: root, inherit: false, allowFail: true });
-    if (existing.status === 0) {
-      console.log(`==> [gh] 更新已有 Release ${tag} 资产...`);
-      runCmd("gh", ["release", "upload", tag, ...releaseAssets, "--clobber"], { cwd: root });
-    } else {
-      console.log(`==> [gh] 创建 Release ${tag} 并上传 ${releaseAssets.length} 个离线资产...`);
-      runCmd("gh", ["release", "create", tag, ...releaseAssets, "--title", `Memloom ${tag}`, "--generate-notes"], {
-        cwd: root,
-      });
+    ensureGhAuth(netEnv);
+    const maxAttempts = 3;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        const existing = runCmd("gh", ["release", "view", tag], {
+          cwd: root,
+          env: netEnv,
+          inherit: false,
+          allowFail: true,
+        });
+        if (existing.status === 0) {
+          console.log(`==> [gh] 更新已有 Release ${tag} 资产...`);
+          runCmd("gh", ["release", "upload", tag, ...releaseAssets, "--clobber"], { cwd: root, env: netEnv });
+        } else {
+          console.log(`==> [gh] 创建 Release ${tag} 并上传 ${releaseAssets.length} 个离线资产...`);
+          runCmd("gh", ["release", "create", tag, ...releaseAssets, "--title", `Memloom ${tag}`, "--generate-notes"], {
+            cwd: root,
+            env: netEnv,
+          });
+        }
+        console.log(`✓ GitHub Release ${tag} 资产已就绪！`);
+        return;
+      } catch (err) {
+        if (attempt >= maxAttempts) throw err;
+        const waitMs = 2500 * attempt;
+        console.warn(`⚠ gh release 第 ${attempt}/${maxAttempts} 次失败，${waitMs / 1000}s 后重试: ${err.message}`);
+        await sleep(waitMs);
+      }
     }
-    console.log(`✓ GitHub Release ${tag} 资产已就绪！`);
-    return;
   }
 
   if (opts.waitCi) {
-    const ghCheck = runCmd("gh", ["--version"], { inherit: false, allowFail: true });
+    const ghCheck = runCmd("gh", ["--version"], { env: netEnv, inherit: false, allowFail: true });
     if (ghCheck.status === 0) {
-      await new Promise((r) => setTimeout(r, 3000));
+      await sleep(3000);
       const listRes = runCmd(
         "gh",
         ["run", "list", "--workflow=release.yml", "--limit=5", "--json", "databaseId,headBranch,url"],
-        { cwd: root, inherit: false, allowFail: true },
+        { cwd: root, env: netEnv, inherit: false, allowFail: true },
       );
       if (listRes.status === 0 && listRes.stdout) {
         const runs = JSON.parse(listRes.stdout);
         const match = runs.find((r) => r.headBranch === tag) || runs[0];
         if (match?.databaseId) {
           console.log(`==> [CI] 等待 Release 工作流完成 (#${match.databaseId}): ${match.url}`);
-          runCmd("gh", ["run", "watch", String(match.databaseId), "--exit-status"], { cwd: root });
+          runCmd("gh", ["run", "watch", String(match.databaseId), "--exit-status"], { cwd: root, env: netEnv });
         }
       }
     } else {
@@ -587,7 +699,8 @@ async function runCheckMode(root = REPO_ROOT, opts) {
       : "⚠ 未登录（运行 release.ps1 / release.cmd 时将自动拉起浏览器授权）",
   );
 
-  const ghCheck = runCmd("gh", ["auth", "status"], { inherit: false, allowFail: true });
+  const netEnv = resolveNetworkEnv(process.env, opts.proxy);
+  const ghCheck = runCmd("gh", ["auth", "status"], { env: netEnv, inherit: false, allowFail: true });
   console.log("GitHub CLI:", ghCheck.status === 0 ? "✓ 已授权" : "⚠ 未授权或未安装（仅 --direct-gh / --wait-ci 需要）");
 
   const already = await isAlreadyOnNpm(PKG_NAME, versions.root, opts.registry);
@@ -627,6 +740,7 @@ Memloom 双轨发版与多平台离线分发工具（支持任意路径 / 绝对
   --allow-dirty                      允许工作区存在未提交改动
   --keep-dist                        保留临时 dist/release-npm/ 目录
   --otp <code6>                      npm 2FA 验证码（非交互终端备用；本机终端留空自动弹浏览器）
+  --proxy <url>                      显式指定 HTTP/HTTPS 代理（未指定时在 Windows 自动继承系统代理）
   --registry <url>                   npm 发布仓库（默认 ${DEFAULT_REGISTRY}）
 `.trim());
 }
@@ -706,7 +820,8 @@ export async function runRelease(argv = process.argv.slice(2), root = REPO_ROOT)
   }
 
   if ((opts.mode === "split" || opts.mode === "github") && !opts.skipGit) {
-    await triggerGithubRelease(tag, opts, releaseAssets, root);
+    const netEnv = resolveNetworkEnv(process.env, opts.proxy);
+    await triggerGithubRelease(tag, opts, releaseAssets, root, netEnv);
   }
 
   if (opts.mode !== "pack" && !opts.keepDist && !opts.dryRun) {

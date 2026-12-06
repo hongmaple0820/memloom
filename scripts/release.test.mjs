@@ -8,6 +8,7 @@ import {
   DEFAULT_REGISTRY,
   inspectMemloomTarball,
   parseArgs,
+  parseWindowsProxyServer,
   readRepoVersions,
   runRelease,
   syncRepoVersions,
@@ -53,6 +54,8 @@ test("parseArgs handles release modes, aliases, semver bumps, and rejects invali
 
   assert.equal(parseArgs(["--version", "patch"]).version, "patch");
   assert.equal(parseArgs(["--skip-tests"]).testScope, "none");
+  assert.equal(parseArgs(["--proxy", "127.0.0.1:7897"]).proxy, "127.0.0.1:7897");
+  assert.equal(parseArgs(["--proxy=http://127.0.0.1:7897"]).proxy, "http://127.0.0.1:7897");
 
   assert.throws(() => parseArgs(["--mode", "invalid"]));
   assert.throws(() => parseArgs(["--test-scope", "nope"]));
@@ -136,4 +139,20 @@ test("runRelease --help returns cleanly", async () => {
   const res = await runRelease(["--help"]);
   assert.equal(res.ok, true);
   assert.equal(res.help, true);
+});
+
+test("parseWindowsProxyServer normalizes plain, URL, and multi-scheme Windows proxy strings", () => {
+  assert.deepEqual(parseWindowsProxyServer("127.0.0.1:7897"), {
+    http: "http://127.0.0.1:7897",
+    https: "http://127.0.0.1:7897",
+  });
+  assert.deepEqual(parseWindowsProxyServer("http://127.0.0.1:7897"), {
+    http: "http://127.0.0.1:7897",
+    https: "http://127.0.0.1:7897",
+  });
+  assert.deepEqual(parseWindowsProxyServer("http=127.0.0.1:7897;https=127.0.0.1:7898"), {
+    http: "http://127.0.0.1:7897",
+    https: "http://127.0.0.1:7898",
+  });
+  assert.deepEqual(parseWindowsProxyServer(""), { http: "", https: "" });
 });

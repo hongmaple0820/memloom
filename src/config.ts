@@ -182,10 +182,11 @@ export function normalizeProjectKey(workspaceOrProject?: string): string {
     return inner.toLowerCase();
   }
 
-  // If it looks like a file path, take the basename
+  // If it looks like a file path, take the basename (cross-platform for Windows & POSIX paths)
   if (trimmed.includes("/") || trimmed.includes("\\") || /^[a-zA-Z]:/.test(trimmed)) {
-    const cleaned = trimmed.replace(/[\\/]+$/, "");
-    const base = path.basename(cleaned);
+    const cleaned = trimmed.replace(/\\/g, "/").replace(/\/+$/, "");
+    if (!cleaned || /^[a-zA-Z]:$/.test(cleaned)) return "personal";
+    const base = path.posix.basename(cleaned);
     return (base || "personal").toLowerCase();
   }
 
