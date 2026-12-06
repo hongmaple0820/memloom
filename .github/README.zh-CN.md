@@ -1,46 +1,42 @@
 # Memloom v5.0
 
-[English](./README.md) | 简体中文
+[English](README.md) | 简体中文
 
-**零 SQLite 纯文件分层认知与过程记忆操作系统 —— 本地优先、100% 双向兼容 `dsh-mnemon`、模块化 Preact Studio、12 大 AI Agent 接入矩阵与 8 平台独立插件包（`Node >= 20`）。**
-
-代码仓库：[github.com/hongmaple0820/memloom](https://github.com/hongmaple0820/memloom)
-
-Memloom 将 **陈述性记忆（`L0–L3` 纯文件事实与 Markdown 档案 + `.mnemon/team/` 团队共享记忆包）**、**情景记忆（任务、时间线与会话交接）** 与 **过程性记忆（跨平台技能中枢与非退步评测自进化）** 统一于零原生依赖、零 SQLite 的纯文件库中，并提供完整的跨 Agent 生命周期治理与可视化交互界面。
-
----
+> **作者：** 鸿枫 / [hongmaple](https://scale-os.hongmaple.top/) · **上游仓库：** [github.com/hongmaple0820/memloom](https://github.com/hongmaple0820/memloom)
+> **许可证：** [Memloom 社区许可协议 v1.0](../LICENSE)（非商业用途免费；商业用途须付费授权）
+> **官网 / 文档：** <https://hongmaple0820.github.io/memloom/> · **问题反馈：** <https://github.com/hongmaple0820/memloom/issues> · **商业授权：** 2496155694@qq.com
 
 ## Memloom Studio v5.0 核心界面一览
 
 ### 1. 可组合记忆系统面板（Composable Memory Board）
 像搭积木一样热切换 **L0–L3 分层记忆策略** 与 **通用按需策略**（切换无需迁移数据）。可独立开关 **5 类记忆与技能来源**（`运行时工作记忆`、`结构化知识档案`、`记忆空间`、`技能中枢 (SKILL.md)`、`团队只读记忆包 (.mnemon/team/)`）、**7 项可选能力增强**（`会话快照冻结`、`Git 分支隔离感知`、`回合自动提炼捕获`、`子代理隐私隔离`、`可选稠密向量增强`、`可选后台小模型工作流`、`对话技能自进化`），并支持 `+ 添加自定义扩展`，通过右侧抽屉配置即时生效。
 
-![可组合记忆系统面板](./docs/screenshots/01-composable-board.jpg)
+![可组合记忆系统面板](../docs/screenshots/01-composable-board.jpg)
 
 ### 2. L0–L3 四级分层记忆引擎
 按字节预算精确治理上下文水位：**L0 · 核心画像与约束红线**（始终优先置顶注入）、**L1 · 常驻热工作记忆**（超预算自动下沉至 L2，高频命中自动回升）、**L2 · 温层语义记忆库**（四路混合按需召回）以及 **L3 · 冷归档与演进历史**（零上下文占用）。每条记忆支持代码路径锚点、置顶 / 升层 / 降层、双时态演进修订与词级演进对比。
 
-![L0-L3 四级分层记忆引擎](./docs/screenshots/02-tiered-memory.jpg)
+![L0-L3 四级分层记忆引擎](../docs/screenshots/02-tiered-memory.jpg)
 
 ### 3. 记忆空间、项目冷启动建库与认知星图
 为每个项目或主题配置独立的召回开关与写入水位策略，隔离旧版导入数据防止污染；支持 **一键扫描工作区冷启动建库**、**空间目录**、**实体图谱**，并提供支持拖拽与滚轮缩放的交互式 **认知星图**（高亮一跳关联 **记忆空间**、**知识档案**、**原子记忆** 与 **关联任务**）。
 
-![记忆空间与认知星图](./docs/screenshots/03-spaces-starmap.jpg)
+![记忆空间与认知星图](../docs/screenshots/03-spaces-starmap.jpg)
 
 ### 4. 结构化知识档案库
 纯文本 Markdown 知识档案，原生支持 `[[双向链接]]`、双向反链追踪、代码路径锚点、修订版本与 SHA-256 内容校验，并支持 **L2 活跃档案** 与 **L3 冷归档** 之间的无损切换。
 
-![结构化知识档案库](./docs/screenshots/04-knowledge-vault.jpg)
+![结构化知识档案库](../docs/screenshots/04-knowledge-vault.jpg)
 
 ### 5. 跨平台技能中枢与自进化
 统一管理本机多套 AI 平台技能目录（`antigravity`、`agents`、`codex`、`claude`、`dsh`），清晰区分本地可写与只读软链接状态，支持 **一键分发到所选平台**；内置 **记忆结晶与进化回测**、**对话证据**、**评测用例**（`must` 2x / `should` 1x 非退步门控）、**开放技能市场**（SHA-256 校验安装）与 **技能回收站**。
 
-![跨平台技能中枢与自进化](./docs/screenshots/05-skills-hub.jpg)
+![跨平台技能中枢与自进化](../docs/screenshots/05-skills-hub.jpg)
 
 ### 6. 12 大 AI Agent 接入矩阵与四协议端到端加密云同步
 一键接入或断开 **12 大 AI Agent**，自动识别各宿主 UI 形态（内置面板 / DSH 侧边栏 / Magpie 内置页 / 浏览器面板降级）；内置 **一键导入**（`Mnemon`、`Claude`、`Codex`、`DSH`）以及 **四协议云同步**（`S3 兼容存储 (R2 / AWS / MinIO / OSS / COS)`、`WebDAV`、`Git`、`本地同步文件夹`），支持 `scrypt + AES-256-GCM` 客户端端到端加密、三路差异预览、双向合并与本地校验快照。
 
-![12 大 AI Agent 接入矩阵与四协议云同步](./docs/screenshots/06-agents-sync.jpg)
+![12 大 AI Agent 接入矩阵与四协议云同步](../docs/screenshots/06-agents-sync.jpg)
 
 ---
 
@@ -169,10 +165,45 @@ node dist/cli.js bench
 - `src/` — 核心纯文件记忆引擎、三层混合召回、Anti-Rot 2.0、MCP 服务与分发器、通用 Hooks、独立 Web Studio 服务与守护拉起、DSH Cordis 桥接、OpenCode/Magpie 插件、生命周期与自动更新模块。
 - `ui/` — 模块化 Preact Studio 源码（`ui/src/**`）、中英双语词典（`ui/i18n.ts`）以及 Magpie 原生页面静态资源（`ui/magpie-page.html`、`ui/magpie-icon.svg`）。
 - `plugin/` — Antigravity / 通用插件清单、常驻规则（`AGENTS.md`）与工作流技能（`SKILL.md`）。
-- `docs/` — Studio 界面截图与说明文档资源。
+- `docs/` — Studio 界面截图、零构建中英双语静态官网（GitHub Pages）与文档资源。
 - `scripts/` — 单文件 UI 打包脚本（`build-ui.mjs`）与 8 平台插件打包脚本（`build-plugin.mjs`）。
-- `test/` — 覆盖 v1–v5.4 全链路能力的 Node 自动化测试套件。
+- `test/` — 覆盖 v1–v5.6 全链路能力的 Node 自动化测试套件。
 
 ## 开源协议
 
-MIT
+本项目依据 **[Memloom 社区许可协议 v1.0](../LICENSE)** 授权：
+
+- **非商业用途免费** —— 学习、研究、个人项目、教学、非营利组织与不盈利的公开演示。
+- **强制署名** —— 保留 `LICENSE` 文件，并在至少两处显著位置注明原作者与上游仓库。
+- **商业用途须付费授权** —— 任何商业部署前请先联系作者。
+
+版权所有 (c) 2026 鸿枫 (hongmaple)。第三方组件见 [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md)。
+
+---
+
+## 参与共建
+
+欢迎参与贡献。提交 Issue 或 Pull Request 前，请先阅读 [CONTRIBUTING.zh-CN.md](../CONTRIBUTING.zh-CN.md)（中文）与
+[CONTRIBUTING.md](../CONTRIBUTING.md)（English）。参与即表示你同意本项目许可证中的署名条款。
+
+---
+
+## 自愿赞赏
+
+赞赏**完全自愿**，且**不影响**你在非商业许可下享有的任何权利。
+
+<p>
+  <img src="../docs/assets/wxPay.jpg" alt="微信支付" width="180" />
+  <img src="../docs/assets/zfb.jpg" alt="支付宝" width="180" />
+</p>
+
+- ☕ 微信支付 / 支付宝：扫描上方二维码
+- ✉️ 商业授权与合作：**2496155694@qq.com**
+- 🌐 作者官网：<https://scale-os.hongmaple.top/>
+- 💬 QQ 群：**628043364**（仅限技术交流；商业授权请走邮箱或官网）
+
+---
+
+<p align="center">
+  <sub>Memloom · 由 鸿枫 (hongmaple) 构建 · <a href="https://github.com/hongmaple0820/memloom">GitHub</a> · <a href="https://hongmaple0820.github.io/memloom/">官网</a></sub>
+</p>

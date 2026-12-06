@@ -3,11 +3,16 @@
   "version": "5.0.0",
   "description": "Zero-SQLite Tiered Cognitive & Procedural Memory OS (100% dsh-mnemon compatible): Modular Preact Studio, Composable Memory Board, Skill Market 2.0, 12-Agent Switchboard & 8 Platform Plugins, Browser Studio Fallback, Anti-Rot 2.0, Background LLM Worker & Auto-Update Center",
   "type": "module",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
+  "author": {
+    "name": "鸿枫 (hongmaple)",
+    "email": "2496155694@qq.com",
+    "url": "https://scale-os.hongmaple.top/"
+  },
   "publishConfig": {
     "access": "public"
   },
-  "homepage": "https://github.com/hongmaple0820/memloom#readme",
+  "homepage": "https://hongmaple0820.github.io/memloom/",
   "repository": {
     "type": "git",
     "url": "https://github.com/hongmaple0820/memloom.git"
@@ -48,8 +53,8 @@
     "!dist/release",
     "plugin",
     "README.md",
-    "README.zh-CN.md",
-    "LICENSE"
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/build-ui.mjs && node scripts/build-plugin.mjs",

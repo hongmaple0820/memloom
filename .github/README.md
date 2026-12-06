@@ -1,0 +1,210 @@
+# Memloom v5.0
+
+English | [简体中文](README.zh-CN.md)
+
+> **Author:** 鸿枫 / [hongmaple](https://scale-os.hongmaple.top/) · **Upstream:** [github.com/hongmaple0820/memloom](https://github.com/hongmaple0820/memloom)
+> **License:** [Memloom Community License v1.0](../LICENSE) (noncommercial use is free; commercial use requires a paid license)
+> **Website / Docs:** <https://hongmaple0820.github.io/memloom/> · **Issues:** <https://github.com/hongmaple0820/memloom/issues> · **Commercial licensing:** 2496155694@qq.com
+
+## Visual Tour of Memloom Studio v5.0
+
+### 1. Composable Memory Board
+Hot-switch between **L0–L3 Tiered Memory** and **General On-Demand** main context strategies without migrating data. Independently toggle **5 memory & skill sources** (`Runtime Working Memory`, `Structured Knowledge Vault`, `Memory Spaces`, `Skills Hub (SKILL.md)`, `Team Read-Only Pack (.mnemon/team/)`), **7 capability enhancements** (`Session Snapshot Freeze`, `Git Branch Isolation`, `Turn Auto-Capture`, `Subagent Privacy Isolation`, `Optional Dense Vector Boost`, `Optional Background Small-LLM Worker`, `Conversation Skill Self-Evolution`), or add **Custom Extensions** with instant drawer-based configuration.
+
+![Composable Memory Board](../docs/screenshots/01-composable-board.jpg)
+
+### 2. L0–L3 Tiered Memory Engine
+Live byte-budget governance across four cognitive tiers: **L0 Core Persona & Guardrails** (always pinned), **L1 Resident Hot Working Memory** (auto-overflow demotion to L2 and high-hit promotion), **L2 Warm Semantic Vault** (4-signal hybrid recall), and **L3 Cold Archive & Evolution History** (zero context overhead). Every card supports workspace code anchors, pin/promote/demote, bi-temporal supersede, and word-level lineage diff.
+
+![L0-L3 Tiered Memory Engine](../docs/screenshots/02-tiered-memory.jpg)
+
+### 3. Memory Spaces, Cold-Start Bootstrap & Knowledge Star Map
+Configure per-space recall & write-gate policies, isolate legacy-imported data from polluting active contexts, trigger **1-click Workspace Cold-Start Bootstrap**, inspect **Space Directory** and **Entity Graph**, and explore cross-linked **Memory Spaces**, **Knowledge Docs**, **Atomic Facts**, and **Tasks** on an interactive drag-and-zoom **Knowledge Star Map**.
+
+![Memory Spaces & Knowledge Star Map](../docs/screenshots/03-spaces-starmap.jpg)
+
+### 4. Structured Knowledge Vault
+Pure-text Markdown knowledge documents supporting `[[wikilinks]]`, bidirectional backlink resolution, workspace code anchors, revision tracking, and SHA-256 integrity checks—with lossless movement between **L2 Active Docs** and **L3 Cold Archive**.
+
+![Structured Knowledge Vault](../docs/screenshots/04-knowledge-vault.jpg)
+
+### 5. Cross-Platform Skills Hub & Self-Evolution
+Manage local `SKILL.md` skills across AI agent ecosystems (`antigravity`, `agents`, `codex`, `claude`, `dsh`) with writable vs. read-only symlink awareness and 1-click multi-platform distribution. Includes **Memory Crystallization & Evolution Backtesting**, **Conversation Evidence**, **Eval Cases** (`must` 2x / `should` 1x non-regression gate), **Open Skill Market** (SHA-256 verified installs), and **Skill Trash**.
+
+![Cross-Platform Skills Hub](../docs/screenshots/05-skills-hub.jpg)
+
+### 6. 12-Agent Switchboard & 4-Protocol E2EE Cloud Sync
+Non-destructively connect or disconnect all **12 AI Coding Agents** in one click with clear native panel vs. browser Studio fallback indicators, **1-click importers** (`Mnemon`, `Claude`, `Codex`, `DSH`), and **4-protocol Cloud Sync** (`S3 Compatible (R2 / AWS / MinIO / OSS / COS)`, `WebDAV`, `Git`, `Local Folder`) featuring `scrypt + AES-256-GCM` client-side E2EE, 3-way diff preview, bidirectional sync, and verified local snapshots.
+
+![12-Agent Switchboard & E2EE Cloud Sync](../docs/screenshots/06-agents-sync.jpg)
+
+---
+
+## Core Architecture (v5.0)
+
+1. **Zero-SQLite Pure-File Storage & 1-Click Scope Switching (`Node >= 20`)**:
+   - **Auto-Detect & Non-Destructive Scope Switch (`~/.memloom-root.json`)**: Automatically mounts `~/.mnemon` when present (otherwise `~/.memloom`), and switches cleanly across `auto`, `global-mnemon`, `global-memloom`, `workspace` (`.mnemon`), `workspaces` (`workspaces/<hash>`), and `custom`.
+   - **100% `dsh-mnemon` Coexistence**: Reads and writes strict v1 `runtime/memories.json`, `USER.md` / `MEMORY.md` (`\n§\n`), `documents/index.json` + 9-field YAML frontmatter `.md`, and `data/.dsh-memory-bodies.json`, while keeping lineage, vitality, and governance state under `state/memloom/`.
+2. **3-Tier Hybrid Recall (`strict-v1` Quality Gate) & Anti-Rot 2.0**:
+   - **Level 1 (Zero-Key Local)**: Pure-JS incremental Okapi BM25 + NFKC CJK character bigrams + 256-dim local semantic vectors + 1-hop `[[wikilink]]` graph spreading activation + negative-feedback-aware Ebbinghaus vitality.
+   - **Level 2 (Optional Dense Vectors)**: Local **Ollama** (`/api/embed`) or **OpenAI-compatible** (`/v1/embeddings`) background embedding backfill (`state/memloom/embeddings/`).
+   - **Level 3 (Optional Remote Providers)**: Pluggable HTTP adapters for `mem0`, `openviking`, `hindsight`, and `supermemory`.
+   - **Anti-Rot 2.0**: Verifies file paths, `#SymbolName` anchors, and Git churn against live workspaces; pauses stale `L1` projections and provides 1-click anchor self-healing.
+3. **Modular Preact Studio & Cross-Agent Visualization Fallback**:
+   - **Single-File CSP-Clean Studio (`dist/ui/workbench.html`)**: Modular Preact UI (`ui/src/**`) with live SSE Turn Feed, bilingual i18n (`zh-CN` / `en`), and light/dark/system themes.
+   - **Automatic Detached Browser Fallback**: Detects host UI capability (`detectHostUiSupport`). Hosts without embedded panel support automatically launch a detached singleton loopback Web Studio (`--studio-daemon`, idle auto-shutdown, `#tab` deep-links) and return an actionable browser URL.
+4. **Skill Market 2.0 & Non-Regression Eval Gate**:
+   - Full `skills/` ledger (`ledger.json`, `evals.json`, 30-snapshot `versions/`, `trash/`), evidence pinning, `must` (2x) / `should` (1x) non-regression backtest gate, and **Open Skill Market** (`skills.sh`, GitHub, `/.well-known/agent-skills/index.json`) with SHA-256 verification.
+5. **Optional Background Small-LLM Worker, `.mnemon/team/` Packs & 3-Way E2EE Cloud Sync**:
+   - **Background Small-LLM Worker**: Zero-key local Ollama or OpenAI-compatible `/chat/completions` for semantic distill, contradiction checks into Review Ledger, Sleep Markdown synthesis, and skill auto-draft/judge (with automatic rule-based fallback).
+   - **Read-Only Team Packs (`.mnemon/team/`)**: Share repository-level memory rules via Git without polluting personal vaults.
+   - **`Mnemon Pack (.zip)` & Base-Ancestor 3-Way Sync**: Pure-TypeScript ZIP packager (`mnemonpack` v1 with Zip-Slip & bomb protection) + true 3-way merge (`state/sync/base.json`).
+6. **Standard Lifecycle & Auto-Update Center**:
+   - Unified install, Windows-safe in-place upgrade, single-platform uninstall, and safe full uninstall (preserves user memory vault data by default unless `--purge-data --yes` is explicitly passed).
+   - Configurable **Auto-Update Center** (`autoCheck`, `autoSyncRuntime`, `checkIntervalHours`, `channel`, `skippedVersion`) with a 4-tab Studio governance dialog (Overview / Platform Plugins / Auto-Update Policy / Safe Uninstall).
+
+---
+
+## 12-Agent Ecosystem & 8 Platform Plugin Bundles
+
+Running `npm run build` produces **8 self-contained platform plugin bundles** under `dist/` alongside 1-click MCP/Hook wiring across all **12 AI coding agents**:
+
+| Agent / Host | Bundle / Integration | UI Surface & Capabilities |
+| :--- | :--- | :--- |
+| **Google Antigravity** | `dist/plugin-bundle` | Native MCP Apps embedded Studio + MCP + Hook loop + Rules + Skill |
+| **ZCode (Z.ai)** | `dist/zcode-plugin` | Native `.zcode-plugin/plugin.json` (`ui.surfaces`) + MCP + Hooks |
+| **DeepSeek Harness (DSH)** | `dist/dsh-plugin` | DSH Sidebar Cordis Bridge (`/memloom-studio`) + `srcDoc` iframe `postMessage` transport |
+| **Magpie** | `dist/magpie-plugin` | Magpie Native Offline Page (`magpie-page.html` + `live.js`) + Tools ESM Plugin + `library.json` MCP |
+| **Claude Code** | `dist/claude-plugin` | `.claude-plugin` + Hooks + MCP + detached browser Studio fallback |
+| **OpenAI Codex** | `dist/codex-plugin` | MCP + Hooks + detached browser Studio fallback |
+| **OpenCode** | `dist/opencode-plugin` | ESM Tools & lifecycle plugin + MCP + detached browser Studio fallback |
+| **CodeBuddy** | `dist/codebuddy-plugin` | Hooks + MCP + detached browser Studio fallback |
+| **WorkBuddy** | `dist/codebuddy-plugin` | Hooks + MCP + detached browser Studio fallback |
+| **Gemini CLI** | 1-click Agent Switchboard | Automated MCP & Hook configuration + detached browser Studio fallback |
+| **Cursor** | 1-click Agent Switchboard | Automated MCP & Hook configuration + detached browser Studio fallback |
+| **Trae** | 1-click Agent Switchboard | Automated MCP configuration + detached browser Studio fallback |
+
+---
+
+## Native Plugin Installation (Zero-Clone)
+
+Install self-contained native Memloom plugins (`Node >= 20` only, no `git clone` or local build required):
+
+### Option 1: One-Line Native Installer (GitHub Releases, Prebuilt + SHA-256 Verified)
+Downloads the official prebuilt bundle for your agent from [GitHub Releases](https://github.com/hongmaple0820/memloom/releases), verifies `SHA256SUMS.txt`, and installs into the native plugin directory:
+
+**Windows (PowerShell):**
+```powershell
+# Install for a specific platform: antigravity | zcode | dsh | claude-code | codex | codebuddy | workbuddy | opencode | magpie | all
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.ps1))) -Platform all
+```
+
+**macOS / Linux (Bash):**
+```bash
+# Replace `all` with any platform: antigravity | zcode | dsh | claude-code | codex | codebuddy | workbuddy | opencode | magpie | all
+curl -fsSL https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.sh | bash -s -- all
+```
+
+### Option 2: Native Plugin Source & npm (`@hongmaple0820/memloom`)
+Root-level native manifests (`.claude-plugin/marketplace.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `.zcode-plugin/plugin.json`, `.codebuddy-plugin/plugin.json`, `.mcp.json`, `hooks/hooks.json`) work directly with GitHub repository sources and `npx`:
+
+```bash
+# Claude Code — add this GitHub repository as a native plugin marketplace
+/plugin marketplace add hongmaple0820/memloom
+
+# Any OS — install native plugin via npx (once published to npm)
+npx -y @hongmaple0820/memloom install-plugin <antigravity|zcode|dsh|claude-code|codex|codebuddy|workbuddy|opencode|magpie>
+
+# Global CLI install (used automatically by the Studio Auto-Update Center)
+npm install -g @hongmaple0820/memloom
+```
+
+---
+
+## Quick Start & CLI Reference (Build from Source)
+
+```bash
+# 1. Install dependencies, build (server + Preact Studio + 8 plugin bundles), and run tests
+npm install
+npm run build
+npm test
+
+# 2. One-click onboarding & agent connection
+node dist/cli.js setup
+
+# 3. Install / upgrade / uninstall platform plugins
+node dist/cli.js install-plugin <antigravity|zcode|claude-code|codex|codebuddy|workbuddy|dsh|opencode|magpie>
+node dist/cli.js uninstall-plugin <platform>
+
+# 4. Version diagnostics, runtime sync & auto-update cycle
+node dist/cli.js version --remote
+node dist/cli.js update
+node dist/cli.js update --auto
+
+# 5. Safe full uninstall (preview with --dry-run; preserves user memory vault by default)
+node dist/cli.js uninstall --dry-run
+node dist/cli.js uninstall
+
+# 6. Launch standalone Web Studio with live SSE Turn Feed
+node dist/cli.js studio --no-open
+
+# 7. Storage scope, Mnemon Pack (.zip), Anti-Rot 2.0, Team Pack & Benchmarks
+node dist/cli.js scope
+node dist/cli.js scope global-mnemon
+node dist/cli.js pack-export --out ./my-vault.zip --scope full
+node dist/cli.js pack-import ./my-vault.zip
+node dist/cli.js anti-rot .
+node dist/cli.js team-init .
+node dist/cli.js bench
+```
+
+---
+
+## Project Structure
+
+- `src/` — Core pure-file vault engine, 3-tier hybrid recall, Anti-Rot 2.0, MCP server/dispatcher, Universal Hooks, detached Web Studio server/launcher, DSH Cordis bridge, OpenCode/Magpie plugins, lifecycle & auto-update engine.
+- `ui/` — Modular Preact Studio source (`ui/src/**`), bilingual i18n (`ui/i18n.ts`), and Magpie native page assets (`ui/magpie-page.html`, `ui/magpie-icon.svg`).
+- `plugin/` — Source manifests, rules (`AGENTS.md`), and workflow skill (`SKILL.md`).
+- `docs/` — Studio screenshots plus the zero-build bilingual static site (GitHub Pages).
+- `scripts/` — Single-file UI bundler (`build-ui.mjs`) and 8-platform plugin bundler (`build-plugin.mjs`).
+- `test/` — Automated Node test suites covering v1–v5.6.
+
+## License
+
+Licensed under the **[Memloom Community License v1.0](../LICENSE)**:
+
+- **Free for noncommercial use** — study, research, personal projects, teaching, nonprofit organizations, and non-profit public demos.
+- **Mandatory attribution** — keep the `LICENSE` file and credit the original author and upstream repository in at least two prominent places.
+- **Commercial use requires a paid license** — contact the author before any commercial deployment.
+
+Copyright (c) 2026 鸿枫 (hongmaple). Third-party components are listed in [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
+
+---
+
+## Contributing
+
+Contributions are welcome. Please read [CONTRIBUTING.md](../CONTRIBUTING.md) and
+[CONTRIBUTING.zh-CN.md](../CONTRIBUTING.zh-CN.md) before opening an issue or pull request.
+By participating you agree to the attribution terms of the project license.
+
+---
+
+## Support the Project
+
+Sponsorship is **completely voluntary** and does **not** affect your rights under the noncommercial license.
+
+<p>
+  <img src="../docs/assets/wxPay.jpg" alt="WeChat Pay" width="180" />
+  <img src="../docs/assets/zfb.jpg" alt="Alipay" width="180" />
+</p>
+
+- ☕ WeChat Pay / Alipay: scan the QR codes above
+- ✉️ Commercial licensing & partnerships: **2496155694@qq.com**
+- 🌐 Author website: <https://scale-os.hongmaple.top/>
+- 💬 QQ group: **628043364** (technical discussion only; commercial licensing via email or website)
+
+---
+
+<p align="center">
+  <sub>Memloom · built by 鸿枫 (hongmaple) · <a href="https://github.com/hongmaple0820/memloom">GitHub</a> · <a href="https://hongmaple0820.github.io/memloom/">Website</a></sub>
+</p>

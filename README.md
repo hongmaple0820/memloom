@@ -1,158 +1,154 @@
 # Memloom v5.0
 
-English | [简体中文](./README.zh-CN.md)
+[English](.github/README.md) | 简体中文
 
-**Zero-SQLite Tiered Cognitive & Procedural Memory OS — Local-first, 100% `dsh-mnemon` compatible, Modular Preact Studio, 12-Agent Switchboard & 8 Platform Plugin Bundles (`Node >= 20`).**
+> **作者：** 鸿枫 / [hongmaple](https://scale-os.hongmaple.top/) · **上游仓库：** [github.com/hongmaple0820/memloom](https://github.com/hongmaple0820/memloom)
+> **许可证：** [Memloom 社区许可协议 v1.0](LICENSE)（非商业用途免费；商业用途须付费授权）
+> **官网 / 文档：** <https://hongmaple0820.github.io/memloom/> · **问题反馈：** <https://github.com/hongmaple0820/memloom/issues> · **商业授权：** 2496155694@qq.com
 
-Repository: [github.com/hongmaple0820/memloom](https://github.com/hongmaple0820/memloom)
+## Memloom Studio v5.0 核心界面一览
 
-Memloom unifies **Declarative Memory (`L0–L3` Pure-File Facts & Notes + `.mnemon/team/` Shared Packs)**, **Episodic Memory (Tasks, Timeline & Handoffs)**, and **Procedural Memory (Skill Market 2.0 & Eval-Gated `SKILL.md` Evolution)** in a zero-SQLite, pure-file vault with full cross-agent lifecycle management and visual governance.
+### 1. 可组合记忆系统面板（Composable Memory Board）
+像搭积木一样热切换 **L0–L3 分层记忆策略** 与 **通用按需策略**（切换无需迁移数据）。可独立开关 **5 类记忆与技能来源**（`运行时工作记忆`、`结构化知识档案`、`记忆空间`、`技能中枢 (SKILL.md)`、`团队只读记忆包 (.mnemon/team/)`）、**7 项可选能力增强**（`会话快照冻结`、`Git 分支隔离感知`、`回合自动提炼捕获`、`子代理隐私隔离`、`可选稠密向量增强`、`可选后台小模型工作流`、`对话技能自进化`），并支持 `+ 添加自定义扩展`，通过右侧抽屉配置即时生效。
 
----
+![可组合记忆系统面板](./docs/screenshots/01-composable-board.jpg)
 
-## Visual Tour of Memloom Studio v5.0
+### 2. L0–L3 四级分层记忆引擎
+按字节预算精确治理上下文水位：**L0 · 核心画像与约束红线**（始终优先置顶注入）、**L1 · 常驻热工作记忆**（超预算自动下沉至 L2，高频命中自动回升）、**L2 · 温层语义记忆库**（四路混合按需召回）以及 **L3 · 冷归档与演进历史**（零上下文占用）。每条记忆支持代码路径锚点、置顶 / 升层 / 降层、双时态演进修订与词级演进对比。
 
-### 1. Composable Memory Board
-Hot-switch between **L0–L3 Tiered Memory** and **General On-Demand** main context strategies without migrating data. Independently toggle **5 memory & skill sources** (`Runtime Working Memory`, `Structured Knowledge Vault`, `Memory Spaces`, `Skills Hub (SKILL.md)`, `Team Read-Only Pack (.mnemon/team/)`), **7 capability enhancements** (`Session Snapshot Freeze`, `Git Branch Isolation`, `Turn Auto-Capture`, `Subagent Privacy Isolation`, `Optional Dense Vector Boost`, `Optional Background Small-LLM Worker`, `Conversation Skill Self-Evolution`), or add **Custom Extensions** with instant drawer-based configuration.
+![L0-L3 四级分层记忆引擎](./docs/screenshots/02-tiered-memory.jpg)
 
-![Composable Memory Board](./docs/screenshots/01-composable-board.jpg)
+### 3. 记忆空间、项目冷启动建库与认知星图
+为每个项目或主题配置独立的召回开关与写入水位策略，隔离旧版导入数据防止污染；支持 **一键扫描工作区冷启动建库**、**空间目录**、**实体图谱**，并提供支持拖拽与滚轮缩放的交互式 **认知星图**（高亮一跳关联 **记忆空间**、**知识档案**、**原子记忆** 与 **关联任务**）。
 
-### 2. L0–L3 Tiered Memory Engine
-Live byte-budget governance across four cognitive tiers: **L0 Core Persona & Guardrails** (always pinned), **L1 Resident Hot Working Memory** (auto-overflow demotion to L2 and high-hit promotion), **L2 Warm Semantic Vault** (4-signal hybrid recall), and **L3 Cold Archive & Evolution History** (zero context overhead). Every card supports workspace code anchors, pin/promote/demote, bi-temporal supersede, and word-level lineage diff.
+![记忆空间与认知星图](./docs/screenshots/03-spaces-starmap.jpg)
 
-![L0-L3 Tiered Memory Engine](./docs/screenshots/02-tiered-memory.jpg)
+### 4. 结构化知识档案库
+纯文本 Markdown 知识档案，原生支持 `[[双向链接]]`、双向反链追踪、代码路径锚点、修订版本与 SHA-256 内容校验，并支持 **L2 活跃档案** 与 **L3 冷归档** 之间的无损切换。
 
-### 3. Memory Spaces, Cold-Start Bootstrap & Knowledge Star Map
-Configure per-space recall & write-gate policies, isolate legacy-imported data from polluting active contexts, trigger **1-click Workspace Cold-Start Bootstrap**, inspect **Space Directory** and **Entity Graph**, and explore cross-linked **Memory Spaces**, **Knowledge Docs**, **Atomic Facts**, and **Tasks** on an interactive drag-and-zoom **Knowledge Star Map**.
+![结构化知识档案库](./docs/screenshots/04-knowledge-vault.jpg)
 
-![Memory Spaces & Knowledge Star Map](./docs/screenshots/03-spaces-starmap.jpg)
+### 5. 跨平台技能中枢与自进化
+统一管理本机多套 AI 平台技能目录（`antigravity`、`agents`、`codex`、`claude`、`dsh`），清晰区分本地可写与只读软链接状态，支持 **一键分发到所选平台**；内置 **记忆结晶与进化回测**、**对话证据**、**评测用例**（`must` 2x / `should` 1x 非退步门控）、**开放技能市场**（SHA-256 校验安装）与 **技能回收站**。
 
-### 4. Structured Knowledge Vault
-Pure-text Markdown knowledge documents supporting `[[wikilinks]]`, bidirectional backlink resolution, workspace code anchors, revision tracking, and SHA-256 integrity checks—with lossless movement between **L2 Active Docs** and **L3 Cold Archive**.
+![跨平台技能中枢与自进化](./docs/screenshots/05-skills-hub.jpg)
 
-![Structured Knowledge Vault](./docs/screenshots/04-knowledge-vault.jpg)
+### 6. 12 大 AI Agent 接入矩阵与四协议端到端加密云同步
+一键接入或断开 **12 大 AI Agent**，自动识别各宿主 UI 形态（内置面板 / DSH 侧边栏 / Magpie 内置页 / 浏览器面板降级）；内置 **一键导入**（`Mnemon`、`Claude`、`Codex`、`DSH`）以及 **四协议云同步**（`S3 兼容存储 (R2 / AWS / MinIO / OSS / COS)`、`WebDAV`、`Git`、`本地同步文件夹`），支持 `scrypt + AES-256-GCM` 客户端端到端加密、三路差异预览、双向合并与本地校验快照。
 
-### 5. Cross-Platform Skills Hub & Self-Evolution
-Manage local `SKILL.md` skills across AI agent ecosystems (`antigravity`, `agents`, `codex`, `claude`, `dsh`) with writable vs. read-only symlink awareness and 1-click multi-platform distribution. Includes **Memory Crystallization & Evolution Backtesting**, **Conversation Evidence**, **Eval Cases** (`must` 2x / `should` 1x non-regression gate), **Open Skill Market** (SHA-256 verified installs), and **Skill Trash**.
-
-![Cross-Platform Skills Hub](./docs/screenshots/05-skills-hub.jpg)
-
-### 6. 12-Agent Switchboard & 4-Protocol E2EE Cloud Sync
-Non-destructively connect or disconnect all **12 AI Coding Agents** in one click with clear native panel vs. browser Studio fallback indicators, **1-click importers** (`Mnemon`, `Claude`, `Codex`, `DSH`), and **4-protocol Cloud Sync** (`S3 Compatible (R2 / AWS / MinIO / OSS / COS)`, `WebDAV`, `Git`, `Local Folder`) featuring `scrypt + AES-256-GCM` client-side E2EE, 3-way diff preview, bidirectional sync, and verified local snapshots.
-
-![12-Agent Switchboard & E2EE Cloud Sync](./docs/screenshots/06-agents-sync.jpg)
+![12 大 AI Agent 接入矩阵与四协议云同步](./docs/screenshots/06-agents-sync.jpg)
 
 ---
 
-## Core Architecture (v5.0)
+## 核心架构特性（v5.0）
 
-1. **Zero-SQLite Pure-File Storage & 1-Click Scope Switching (`Node >= 20`)**:
-   - **Auto-Detect & Non-Destructive Scope Switch (`~/.memloom-root.json`)**: Automatically mounts `~/.mnemon` when present (otherwise `~/.memloom`), and switches cleanly across `auto`, `global-mnemon`, `global-memloom`, `workspace` (`.mnemon`), `workspaces` (`workspaces/<hash>`), and `custom`.
-   - **100% `dsh-mnemon` Coexistence**: Reads and writes strict v1 `runtime/memories.json`, `USER.md` / `MEMORY.md` (`\n§\n`), `documents/index.json` + 9-field YAML frontmatter `.md`, and `data/.dsh-memory-bodies.json`, while keeping lineage, vitality, and governance state under `state/memloom/`.
-2. **3-Tier Hybrid Recall (`strict-v1` Quality Gate) & Anti-Rot 2.0**:
-   - **Level 1 (Zero-Key Local)**: Pure-JS incremental Okapi BM25 + NFKC CJK character bigrams + 256-dim local semantic vectors + 1-hop `[[wikilink]]` graph spreading activation + negative-feedback-aware Ebbinghaus vitality.
-   - **Level 2 (Optional Dense Vectors)**: Local **Ollama** (`/api/embed`) or **OpenAI-compatible** (`/v1/embeddings`) background embedding backfill (`state/memloom/embeddings/`).
-   - **Level 3 (Optional Remote Providers)**: Pluggable HTTP adapters for `mem0`, `openviking`, `hindsight`, and `supermemory`.
-   - **Anti-Rot 2.0**: Verifies file paths, `#SymbolName` anchors, and Git churn against live workspaces; pauses stale `L1` projections and provides 1-click anchor self-healing.
-3. **Modular Preact Studio & Cross-Agent Visualization Fallback**:
-   - **Single-File CSP-Clean Studio (`dist/ui/workbench.html`)**: Modular Preact UI (`ui/src/**`) with live SSE Turn Feed, bilingual i18n (`zh-CN` / `en`), and light/dark/system themes.
-   - **Automatic Detached Browser Fallback**: Detects host UI capability (`detectHostUiSupport`). Hosts without embedded panel support automatically launch a detached singleton loopback Web Studio (`--studio-daemon`, idle auto-shutdown, `#tab` deep-links) and return an actionable browser URL.
-4. **Skill Market 2.0 & Non-Regression Eval Gate**:
-   - Full `skills/` ledger (`ledger.json`, `evals.json`, 30-snapshot `versions/`, `trash/`), evidence pinning, `must` (2x) / `should` (1x) non-regression backtest gate, and **Open Skill Market** (`skills.sh`, GitHub, `/.well-known/agent-skills/index.json`) with SHA-256 verification.
-5. **Optional Background Small-LLM Worker, `.mnemon/team/` Packs & 3-Way E2EE Cloud Sync**:
-   - **Background Small-LLM Worker**: Zero-key local Ollama or OpenAI-compatible `/chat/completions` for semantic distill, contradiction checks into Review Ledger, Sleep Markdown synthesis, and skill auto-draft/judge (with automatic rule-based fallback).
-   - **Read-Only Team Packs (`.mnemon/team/`)**: Share repository-level memory rules via Git without polluting personal vaults.
-   - **`Mnemon Pack (.zip)` & Base-Ancestor 3-Way Sync**: Pure-TypeScript ZIP packager (`mnemonpack` v1 with Zip-Slip & bomb protection) + true 3-way merge (`state/sync/base.json`).
-6. **Standard Lifecycle & Auto-Update Center**:
-   - Unified install, Windows-safe in-place upgrade, single-platform uninstall, and safe full uninstall (preserves user memory vault data by default unless `--purge-data --yes` is explicitly passed).
-   - Configurable **Auto-Update Center** (`autoCheck`, `autoSyncRuntime`, `checkIntervalHours`, `channel`, `skippedVersion`) with a 4-tab Studio governance dialog (Overview / Platform Plugins / Auto-Update Policy / Safe Uninstall).
+1. **零 SQLite 纯文件存储与一键作用域切换（`Node >= 20`）**：
+   - **自动探测与无损切换（`~/.memloom-root.json`）**：优先自动挂载已存在的 `~/.mnemon`（否则使用 `~/.memloom`），支持在 `auto`、`global-mnemon`、`global-memloom`、`workspace`（`.mnemon`）、`workspaces`（`workspaces/<hash>`）与 `custom` 之间无损切换。
+   - **100% 兼容 `dsh-mnemon`**：严格双向兼容 v1 `runtime/memories.json`、`USER.md` / `MEMORY.md`（`\n§\n`）、`documents/index.json` + 9 字段 YAML frontmatter `.md` 与 `data/.dsh-memory-bodies.json`，同时将演进谱系、活力度与治理状态独立存放在 `state/memloom/`。
+2. **三层混合召回（`strict-v1` 质量门控）与 Anti-Rot 2.0 防腐**：
+   - **Level 1（零密钥纯本地）**：纯 JS 增量 Okapi BM25 + NFKC 中英文双字分词 + 256 维本地语义向量 + 一跳 `[[wikilink]]` 图谱扩散激活 + 负反馈感知艾宾浩斯记忆活力衰减。
+   - **Level 2（可选稠密向量）**：支持本地 **Ollama**（`/api/embed`）或 **OpenAI 兼容接口**（`/v1/embeddings`）后台异步补全稠密向量（`state/memloom/embeddings/`）。
+   - **Level 3（可选外部记忆服务）**：可插拔对接 `mem0`、`openviking`、`hindsight`、`supermemory`。
+   - **Anti-Rot 2.0 防腐引擎**：持续校验记忆锚点中的文件路径、`#SymbolName` 符号与 Git 高频变更热点；自动暂停飘移失效的 `L1` 记忆注入，支持一键自愈迁移后的路径。
+3. **模块化 Preact Studio 与跨 Agent 浏览器自动降级**：
+   - **单文件 CSP 洁净包（`dist/ui/workbench.html`）**：基于模块化 Preact（`ui/src/**`）构建，集成实时 SSE 回合动态、中英双语切换与浅色/深色/跟随系统主题。
+   - **跨端可视化自动降级**：通过 `detectHostUiSupport` 自动识别宿主能力；对于纯终端或暂不支持内嵌面板的 Agent，调用 `memloom_open_workbench` 会自动拉起独立单实例回环 Web Studio（`--studio-daemon`，支持空闲自动退出与 `#tab` 深链跳转）并返回可点击的本地访问地址。
+4. **开放技能市场 2.0 与非退步评测门控**：
+   - 完整维护 `skills/` 台账（`ledger.json`、`evals.json`、30 版 `versions/` 快照与 `trash/`），支持关联对话证据、评测集非退步校验，以及对接 `skills.sh` / GitHub / `/.well-known/agent-skills/index.json` 进行 SHA-256 校验安装。
+5. **可选后台小模型工作流、团队记忆包与三路 E2EE 同步**：
+   - **后台小模型引擎**：支持零密钥本地 Ollama 或 OpenAI 兼容 `/chat/completions`，执行语义提炼、写入冲突发现、睡眠整合摘要及技能草稿生成与打分（异常时自动无缝回退本地规则）。
+   - **只读团队记忆包（`.mnemon/team/`）**：随代码仓库 Git 共享团队规范，不污染个人记忆库。
+   - **`Mnemon Pack (.zip)` 与祖先基准三路合并**：纯 TS ZIP 编解码器（防 Zip-Slip 与解压炸弹）+ 基于 `state/sync/base.json` 的真实三路合并同步。
+6. **标准化安装、卸载与自动更新中心**：
+   - 统一的多平台安装、Windows 安全原地覆盖升级、单平台安全卸载与全量卸载（默认 100% 保留个人记忆库，仅在显式传入 `--purge-data --yes` 时清理记忆目录）。
+   - Studio 内置四标签 **版本与更新中心**（版本概览 / 多平台插件治理 / 自动更新策略 / 安全卸载），支持配置 `autoCheck`、`autoSyncRuntime`、`checkIntervalHours`、`channel` 与 `skippedVersion`。
 
 ---
 
-## 12-Agent Ecosystem & 8 Platform Plugin Bundles
+## 12 大 AI Agent 生态与 8 平台独立插件包
 
-Running `npm run build` produces **8 self-contained platform plugin bundles** under `dist/` alongside 1-click MCP/Hook wiring across all **12 AI coding agents**:
+执行 `npm run build` 会在 `dist/` 下产出 **8 个自包含多平台插件包**，并在代码中支持 **12 个 AI Agent** 一键配置：
 
-| Agent / Host | Bundle / Integration | UI Surface & Capabilities |
+| Agent / 宿主 | 产物包 / 接入方式 | UI 形态与核心能力 |
 | :--- | :--- | :--- |
-| **Google Antigravity** | `dist/plugin-bundle` | Native MCP Apps embedded Studio + MCP + Hook loop + Rules + Skill |
-| **ZCode (Z.ai)** | `dist/zcode-plugin` | Native `.zcode-plugin/plugin.json` (`ui.surfaces`) + MCP + Hooks |
-| **DeepSeek Harness (DSH)** | `dist/dsh-plugin` | DSH Sidebar Cordis Bridge (`/memloom-studio`) + `srcDoc` iframe `postMessage` transport |
-| **Magpie** | `dist/magpie-plugin` | Magpie Native Offline Page (`magpie-page.html` + `live.js`) + Tools ESM Plugin + `library.json` MCP |
-| **Claude Code** | `dist/claude-plugin` | `.claude-plugin` + Hooks + MCP + detached browser Studio fallback |
-| **OpenAI Codex** | `dist/codex-plugin` | MCP + Hooks + detached browser Studio fallback |
-| **OpenCode** | `dist/opencode-plugin` | ESM Tools & lifecycle plugin + MCP + detached browser Studio fallback |
-| **CodeBuddy** | `dist/codebuddy-plugin` | Hooks + MCP + detached browser Studio fallback |
-| **WorkBuddy** | `dist/codebuddy-plugin` | Hooks + MCP + detached browser Studio fallback |
-| **Gemini CLI** | 1-click Agent Switchboard | Automated MCP & Hook configuration + detached browser Studio fallback |
-| **Cursor** | 1-click Agent Switchboard | Automated MCP & Hook configuration + detached browser Studio fallback |
-| **Trae** | 1-click Agent Switchboard | Automated MCP configuration + detached browser Studio fallback |
+| **Google Antigravity** | `dist/plugin-bundle` | 原生 MCP Apps 内嵌面板 + MCP + Hook 闭环 + 规则与技能 |
+| **ZCode (Z.ai)** | `dist/zcode-plugin` | 原生 `.zcode-plugin/plugin.json`（`ui.surfaces`）面板 + MCP + Hooks |
+| **DeepSeek Harness (DSH)** | `dist/dsh-plugin` | DSH 侧边栏极薄 Cordis 壳（`/memloom-studio`）+ `srcDoc` iframe `postMessage` 桥接 |
+| **Magpie** | `dist/magpie-plugin` | Magpie 原生离线页面（`magpie-page.html` + `live.js`）+ Tools ESM 插件 + `library.json` MCP |
+| **Claude Code** | `dist/claude-plugin` | `.claude-plugin` + Hooks + MCP + 浏览器 Web Studio 降级 |
+| **OpenAI Codex** | `dist/codex-plugin` | MCP + Hooks + 浏览器 Web Studio 降级 |
+| **OpenCode** | `dist/opencode-plugin` | ESM Tools & 生命周期插件 + MCP + 浏览器 Web Studio 降级 |
+| **CodeBuddy** | `dist/codebuddy-plugin` | Hooks + MCP + 浏览器 Web Studio 降级 |
+| **WorkBuddy** | `dist/codebuddy-plugin` | Hooks + MCP + 浏览器 Web Studio 降级 |
+| **Gemini CLI** | 一键接入矩阵 | 自动配置 MCP 与 Hooks + 浏览器 Web Studio 降级 |
+| **Cursor** | 一键接入矩阵 | 自动配置 MCP 与 Hooks + 浏览器 Web Studio 降级 |
+| **Trae** | 一键接入矩阵 | 自动配置 MCP + 浏览器 Web Studio 降级 |
 
 ---
 
-## Native Plugin Installation (Zero-Clone)
+## 零克隆原生插件安装（推荐）
 
-Install self-contained native Memloom plugins (`Node >= 20` only, no `git clone` or local build required):
+无需 `git clone` 或本机编译，仅需 `Node >= 20` 即可直接以**原生插件**形式安装到各 AI Agent 平台：
 
-### Option 1: One-Line Native Installer (GitHub Releases, Prebuilt + SHA-256 Verified)
-Downloads the official prebuilt bundle for your agent from [GitHub Releases](https://github.com/hongmaple0820/memloom/releases), verifies `SHA256SUMS.txt`, and installs into the native plugin directory:
+### 方式一：一行命令从 GitHub Releases 原生安装（预构建包 + SHA-256 校验）
+自动从 [GitHub Releases](https://github.com/hongmaple0820/memloom/releases) 下载对应平台的预构建插件包、校验 `SHA256SUMS.txt` 并原地安装到平台原生插件目录：
 
 **Windows (PowerShell):**
 ```powershell
-# Install for a specific platform: antigravity | zcode | dsh | claude-code | codex | codebuddy | workbuddy | opencode | magpie | all
+# 可选平台：antigravity | zcode | dsh | claude-code | codex | codebuddy | workbuddy | opencode | magpie | all（自动检测已装平台）
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.ps1))) -Platform all
 ```
 
 **macOS / Linux (Bash):**
 ```bash
-# Replace `all` with any platform: antigravity | zcode | dsh | claude-code | codex | codebuddy | workbuddy | opencode | magpie | all
+# 将 all 替换为指定平台：antigravity | zcode | dsh | claude-code | codex | codebuddy | workbuddy | opencode | magpie | all
 curl -fsSL https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.sh | bash -s -- all
 ```
 
-### Option 2: Native Plugin Source & npm (`@hongmaple0820/memloom`)
-Root-level native manifests (`.claude-plugin/marketplace.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `.zcode-plugin/plugin.json`, `.codebuddy-plugin/plugin.json`, `.mcp.json`, `hooks/hooks.json`) work directly with GitHub repository sources and `npx`:
+### 方式二：GitHub 原生插件市场源 & npm（`@hongmaple0820/memloom`）
+仓库根目录已内置各平台原生清单（`.claude-plugin/marketplace.json`、`.claude-plugin/plugin.json`、`.codex-plugin/plugin.json`、`.zcode-plugin/plugin.json`、`.codebuddy-plugin/plugin.json`、`.mcp.json`、`hooks/hooks.json`）：
 
 ```bash
-# Claude Code — add this GitHub repository as a native plugin marketplace
+# Claude Code —— 直接添加 GitHub 仓库为原生插件市场源
 /plugin marketplace add hongmaple0820/memloom
 
-# Any OS — install native plugin via npx (once published to npm)
+# 跨平台一行 npx 安装原生插件（发布 npm 后生效）
 npx -y @hongmaple0820/memloom install-plugin <antigravity|zcode|dsh|claude-code|codex|codebuddy|workbuddy|opencode|magpie>
 
-# Global CLI install (used automatically by the Studio Auto-Update Center)
+# 全局安装 CLI（支持自动更新检测）
 npm install -g @hongmaple0820/memloom
 ```
 
 ---
 
-## Quick Start & CLI Reference (Build from Source)
+## 从源码构建与常用 CLI 命令
 
 ```bash
-# 1. Install dependencies, build (server + Preact Studio + 8 plugin bundles), and run tests
+# 1. 安装依赖、构建（核心引擎 + Preact Studio + 8 平台插件包）并运行测试
 npm install
 npm run build
 npm test
 
-# 2. One-click onboarding & agent connection
+# 2. 一键初始化与自动连接已检测到的本机 Agent
 node dist/cli.js setup
 
-# 3. Install / upgrade / uninstall platform plugins
+# 3. 安装 / 升级 / 卸载指定平台插件
 node dist/cli.js install-plugin <antigravity|zcode|claude-code|codex|codebuddy|workbuddy|dsh|opencode|magpie>
 node dist/cli.js uninstall-plugin <platform>
 
-# 4. Version diagnostics, runtime sync & auto-update cycle
+# 4. 版本诊断、共享运行时同步与自动更新周期
 node dist/cli.js version --remote
 node dist/cli.js update
 node dist/cli.js update --auto
 
-# 5. Safe full uninstall (preview with --dry-run; preserves user memory vault by default)
+# 5. 安全全量卸载（建议先 --dry-run 预览；默认保留全部个人记忆数据）
 node dist/cli.js uninstall --dry-run
 node dist/cli.js uninstall
 
-# 6. Launch standalone Web Studio with live SSE Turn Feed
+# 6. 启动独立 Web Studio（含实时 SSE 回合流）
 node dist/cli.js studio --no-open
 
-# 7. Storage scope, Mnemon Pack (.zip), Anti-Rot 2.0, Team Pack & Benchmarks
+# 7. 存储作用域、Mnemon Pack (.zip)、防腐蚀扫描、团队包与召回基准测试
 node dist/cli.js scope
 node dist/cli.js scope global-mnemon
 node dist/cli.js pack-export --out ./my-vault.zip --scope full
@@ -164,15 +160,50 @@ node dist/cli.js bench
 
 ---
 
-## Project Structure
+## 目录结构
 
-- `src/` — Core pure-file vault engine, 3-tier hybrid recall, Anti-Rot 2.0, MCP server/dispatcher, Universal Hooks, detached Web Studio server/launcher, DSH Cordis bridge, OpenCode/Magpie plugins, lifecycle & auto-update engine.
-- `ui/` — Modular Preact Studio source (`ui/src/**`), bilingual i18n (`ui/i18n.ts`), and Magpie native page assets (`ui/magpie-page.html`, `ui/magpie-icon.svg`).
-- `plugin/` — Source manifests, rules (`AGENTS.md`), and workflow skill (`SKILL.md`).
-- `docs/` — Studio screenshots & visual documentation.
-- `scripts/` — Single-file UI bundler (`build-ui.mjs`) and 8-platform plugin bundler (`build-plugin.mjs`).
-- `test/` — Automated Node test suites covering v1–v5.4.
+- `src/` — 核心纯文件记忆引擎、三层混合召回、Anti-Rot 2.0、MCP 服务与分发器、通用 Hooks、独立 Web Studio 服务与守护拉起、DSH Cordis 桥接、OpenCode/Magpie 插件、生命周期与自动更新模块。
+- `ui/` — 模块化 Preact Studio 源码（`ui/src/**`）、中英双语词典（`ui/i18n.ts`）以及 Magpie 原生页面静态资源（`ui/magpie-page.html`、`ui/magpie-icon.svg`）。
+- `plugin/` — Antigravity / 通用插件清单、常驻规则（`AGENTS.md`）与工作流技能（`SKILL.md`）。
+- `docs/` — Studio 界面截图、零构建中英双语静态官网（GitHub Pages）与文档资源。
+- `scripts/` — 单文件 UI 打包脚本（`build-ui.mjs`）与 8 平台插件打包脚本（`build-plugin.mjs`）。
+- `test/` — 覆盖 v1–v5.6 全链路能力的 Node 自动化测试套件。
 
-## License
+## 开源协议
 
-MIT
+本项目依据 **[Memloom 社区许可协议 v1.0](LICENSE)** 授权：
+
+- **非商业用途免费** —— 学习、研究、个人项目、教学、非营利组织与不盈利的公开演示。
+- **强制署名** —— 保留 `LICENSE` 文件，并在至少两处显著位置注明原作者与上游仓库。
+- **商业用途须付费授权** —— 任何商业部署前请先联系作者。
+
+版权所有 (c) 2026 鸿枫 (hongmaple)。第三方组件见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+
+---
+
+## 参与共建
+
+欢迎参与贡献。提交 Issue 或 Pull Request 前，请先阅读 [CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md)（中文）与
+[CONTRIBUTING.md](CONTRIBUTING.md)（English）。参与即表示你同意本项目许可证中的署名条款。
+
+---
+
+## 自愿赞赏
+
+赞赏**完全自愿**，且**不影响**你在非商业许可下享有的任何权利。
+
+<p>
+  <img src="docs/assets/wxPay.jpg" alt="微信支付" width="180" />
+  <img src="docs/assets/zfb.jpg" alt="支付宝" width="180" />
+</p>
+
+- ☕ 微信支付 / 支付宝：扫描上方二维码
+- ✉️ 商业授权与合作：**2496155694@qq.com**
+- 🌐 作者官网：<https://scale-os.hongmaple.top/>
+- 💬 QQ 群：**628043364**（仅限技术交流；商业授权请走邮箱或官网）
+
+---
+
+<p align="center">
+  <sub>Memloom · 由 鸿枫 (hongmaple) 构建 · <a href="https://github.com/hongmaple0820/memloom">GitHub</a> · <a href="https://hongmaple0820.github.io/memloom/">官网</a></sub>
+</p>
