@@ -227,6 +227,10 @@ Grow together with serious AI coding developers:
 
 > 📌 Join Knowledge Planet: <https://t.zsxq.com/6T5Eq>
 
+<p align="center">
+  <img src="../docs/assets/zsxq.jpg" alt="Knowledge Planet — 枫琳agent社群" width="220" />
+</p>
+
 ### ☕ Voluntary Sponsorship
 
 Sponsorship is **completely voluntary** and does **not** affect your rights under the noncommercial license.

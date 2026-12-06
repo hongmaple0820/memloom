@@ -226,6 +226,10 @@ node dist/cli.js bench
 
 > 📌 加入知识星球：[https://t.zsxq.com/6T5Eq](https://t.zsxq.com/6T5Eq)
 
+<p align="center">
+  <img src="../docs/assets/zsxq.jpg" alt="枫琳agent社群 · 知识星球" width="220" />
+</p>
+
 ### ☕ 自愿赞赏
 
 赞赏**完全自愿**，且**不影响**你在非商业许可下享有的任何权利。

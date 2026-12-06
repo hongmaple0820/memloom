@@ -181,6 +181,8 @@
       sponsorWechat: "WeChat Pay", sponsorAlipay: "Alipay",
       qrZoomHint: "Scan with WeChat · Click to zoom",
       qrZoomHintAli: "Scan with Alipay · Click to zoom",
+      qrZoomHintZsxq: "Scan to join · Click to zoom",
+      planetCommunityName: "枫琳agent社群",
       planetPill: "¥99 / year",
       planetTitle: "Knowledge Planet",
       planetDesc: "Grow together with serious AI coding developers — templates, deep dives and direct Q&amp;A.",
@@ -339,6 +341,8 @@
       sponsorWechat: "微信赞赏", sponsorAlipay: "支付宝赞赏",
       qrZoomHint: "微信扫码 · 点击放大",
       qrZoomHintAli: "支付宝扫码 · 点击放大",
+      qrZoomHintZsxq: "微信扫码加入 · 点击放大",
+      planetCommunityName: "枫琳agent社群",
       planetPill: "¥99 / 年",
       planetTitle: "知识星球 · 进阶社群",
       planetDesc: "和认真的 AI 编码开发者一起成长，获取体系化资料与实战支持。",
@@ -501,8 +505,9 @@
     var qrImgs = document.querySelectorAll("#sponsor img[data-zoom-src]");
     for (var q = 0; q < qrImgs.length; q++) {
       qrImgs[q].addEventListener("click", function () {
-        var titleKey = this.getAttribute("data-zoom-title") === "Alipay" ? "sponsorAlipay" : "sponsorWechat";
-        var label = I18N[state.lang][titleKey] || this.getAttribute("data-zoom-title");
+        var rawTitle = this.getAttribute("data-zoom-title");
+        var titleKey = rawTitle === "Alipay" ? "sponsorAlipay" : (rawTitle === "Knowledge Planet" ? "planetTitle" : "sponsorWechat");
+        var label = I18N[state.lang][titleKey] || rawTitle;
         openLightbox("single", this.getAttribute("src"), label);
       });
     }
