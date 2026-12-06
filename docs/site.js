@@ -71,7 +71,7 @@
   var I18N = {
     en: {
       navShowcase: "Studio", navFeatures: "Features", navInstall: "Install",
-      navAgents: "Agents", navCli: "CLI", navLicense: "License", navSponsor: "Sponsor",
+      navAgents: "Agents", navCli: "CLI", navLicense: "License", navSponsor: "Support",
 
       heroEyebrow: "Local-first · Zero-SQLite · 100% dsh-mnemon compatible",
       heroTitle: "Tiered cognitive &amp; procedural memory OS",
@@ -173,10 +173,24 @@
       readLicense: "Read the full license",
       requestLicense: "Request a commercial license",
 
-      sponsorTitle: "Support the project",
-      sponsorSub: "Sponsorship is completely voluntary and never affects your rights under the noncommercial license.",
+      sponsorTitle: "Community &amp; Sponsorship",
+      sponsorSub: "Voluntary sponsorship, Knowledge Planet deep-dive community, and direct author contacts.",
+      sponsorCardPill: "Voluntary",
+      sponsorCardTitle: "Buy the author a coffee",
+      sponsorCardDesc: "Completely voluntary — never affects your rights under the noncommercial license.",
       sponsorWechat: "WeChat Pay", sponsorAlipay: "Alipay",
-      contactEmail: "Email", contactSite: "Website", contactQq: "QQ group",
+      qrZoomHint: "Scan with WeChat · Click to zoom",
+      qrZoomHintAli: "Scan with Alipay · Click to zoom",
+      planetPill: "¥99 / year",
+      planetTitle: "Knowledge Planet",
+      planetDesc: "Grow together with serious AI coding developers — templates, deep dives and direct Q&amp;A.",
+      planetPerk1: "Exclusive skill packs and configuration templates",
+      planetPerk2: "Deep real-world case study breakdowns",
+      planetPerk3: "1v1 Q&amp;A with community experts",
+      planetPerk4: "Early access to new features",
+      planetCta: "Join Knowledge Planet ↗",
+      contactEmail: "Email (Commercial)", contactSite: "Author Website",
+      contactQq: "QQ Group", contactPlanet: "Knowledge Planet",
       qqNote: "The QQ group is for technical discussion only — for commercial licensing use email or the website.",
 
       faqTitle: "FAQ",
@@ -192,6 +206,7 @@
       faq5A: "Commercial use requires a paid license. Email 2496155694@qq.com with your entity, use case, deployment model, expected revenue and license term.",
 
       footerNote: "Local-first tiered cognitive &amp; procedural memory OS. Built by 鸿枫 (hongmaple).",
+      footerPlanet: "Knowledge Planet",
 
       hints: {
         all: "Automatically detects installed AI hosts on your machine and wires them in one pass.",
@@ -214,7 +229,7 @@
 
     zh: {
       navShowcase: "界面展示", navFeatures: "特性", navInstall: "安装",
-      navAgents: "Agent 支持", navCli: "命令行", navLicense: "许可", navSponsor: "赞赏",
+      navAgents: "Agent 支持", navCli: "命令行", navLicense: "许可", navSponsor: "赞赏与星球",
 
       heroEyebrow: "本地优先 · 零 SQLite · 100% 兼容 dsh-mnemon",
       heroTitle: "分层认知与程序性记忆 OS",
@@ -316,10 +331,24 @@
       readLicense: "阅读完整协议",
       requestLicense: "申请商业授权",
 
-      sponsorTitle: "支持本项目",
-      sponsorSub: "赞赏完全自愿，且绝不影响你在非商业许可下享有的任何权利。",
-      sponsorWechat: "微信支付", sponsorAlipay: "支付宝",
-      contactEmail: "邮箱", contactSite: "官网", contactQq: "QQ 群",
+      sponsorTitle: "社群与赞赏支持",
+      sponsorSub: "完全自愿的赞赏支持、知识星球进阶社群与作者直连渠道。",
+      sponsorCardPill: "完全自愿",
+      sponsorCardTitle: "自愿赞赏支持",
+      sponsorCardDesc: "赞赏完全自愿，绝不影响你在非商业许可下享有的任何权利。",
+      sponsorWechat: "微信赞赏", sponsorAlipay: "支付宝赞赏",
+      qrZoomHint: "微信扫码 · 点击放大",
+      qrZoomHintAli: "支付宝扫码 · 点击放大",
+      planetPill: "¥99 / 年",
+      planetTitle: "知识星球 · 进阶社群",
+      planetDesc: "和认真的 AI 编码开发者一起成长，获取体系化资料与实战支持。",
+      planetPerk1: "专属技能包和配置模板",
+      planetPerk2: "深度实战案例拆解",
+      planetPerk3: "社区专家 1v1 答疑",
+      planetPerk4: "新功能优先体验权",
+      planetCta: "加入知识星球 ↗",
+      contactEmail: "邮箱（商业授权）", contactSite: "作者官网",
+      contactQq: "QQ 技术交流群", contactPlanet: "知识星球",
       qqNote: "QQ 群仅限技术交流 —— 商业授权请走邮箱或官网。",
 
       faqTitle: "常见问题",
@@ -335,6 +364,7 @@
       faq5A: "商业用途需要付费授权。请发送邮件至 2496155694@qq.com，说明使用主体、使用场景、部署形态、预期营收与授权期限。",
 
       footerNote: "本地优先的分层认知与程序性记忆 OS。由 鸿枫 (hongmaple) 构建。",
+      footerPlanet: "知识星球",
 
       hints: {
         all: "自动检测本机已安装的 AI 宿主并一次性完成插件安装与接入配置。",
@@ -468,7 +498,7 @@
     if (zoomBtn) zoomBtn.addEventListener("click", function () { openLightbox("gallery"); });
     if (stageFrame) stageFrame.addEventListener("click", function () { openLightbox("gallery"); });
 
-    var qrImgs = document.querySelectorAll(".sponsor img[data-zoom-src]");
+    var qrImgs = document.querySelectorAll("#sponsor img[data-zoom-src]");
     for (var q = 0; q < qrImgs.length; q++) {
       qrImgs[q].addEventListener("click", function () {
         var titleKey = this.getAttribute("data-zoom-title") === "Alipay" ? "sponsorAlipay" : "sponsorWechat";

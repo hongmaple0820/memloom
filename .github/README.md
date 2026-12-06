@@ -214,22 +214,45 @@ By participating you agree to the attribution terms of the project license.
 
 ---
 
-## Support the Project
+## Community & Sponsorship
+
+### 🪐 Knowledge Planet (¥99/year)
+
+Grow together with serious AI coding developers:
+
+- Exclusive skill packs and configuration templates
+- Deep real-world case study breakdowns
+- 1v1 Q&A with community experts
+- Early access to new features
+
+> 📌 Join Knowledge Planet: <https://t.zsxq.com/6T5Eq>
+
+### ☕ Voluntary Sponsorship
 
 Sponsorship is **completely voluntary** and does **not** affect your rights under the noncommercial license.
 
-<p>
-  <img src="../docs/assets/wxPay.jpg" alt="WeChat Pay" width="180" />
-  <img src="../docs/assets/zfb.jpg" alt="Alipay" width="180" />
-</p>
+<table>
+  <tr>
+    <td align="center">
+      <img src="../docs/assets/wxPay.jpg" alt="WeChat Pay" width="200" /><br />
+      <sub><strong>WeChat Pay</strong></sub>
+    </td>
+    <td align="center">
+      <img src="../docs/assets/zfb.jpg" alt="Alipay" width="200" /><br />
+      <sub><strong>Alipay</strong></sub>
+    </td>
+  </tr>
+</table>
 
-- ☕ WeChat Pay / Alipay: scan the QR codes above
+### Contact & Links
+
 - ✉️ Commercial licensing & partnerships: **2496155694@qq.com**
 - 🌐 Author website: <https://scale-os.hongmaple.top/>
 - 💬 QQ group: **628043364** (technical discussion only; commercial licensing via email or website)
+- 🪐 Knowledge Planet: <https://t.zsxq.com/6T5Eq>
 
 ---
 
 <p align="center">
-  <sub>Memloom · built by 鸿枫 (hongmaple) · <a href="https://github.com/hongmaple0820/memloom">GitHub</a> · <a href="https://hongmaple0820.github.io/memloom/">Website</a></sub>
+  <sub>Memloom · built by 鸿枫 (hongmaple) · <a href="https://github.com/hongmaple0820/memloom">GitHub</a> · <a href="https://hongmaple0820.github.io/memloom/">Website</a> · <a href="https://t.zsxq.com/6T5Eq">Knowledge Planet</a></sub>
 </p>

@@ -34,7 +34,7 @@
         <a href="#agents" data-i18n="navAgents">Agents</a>
         <a href="#cli" data-i18n="navCli">CLI</a>
         <a href="#license" data-i18n="navLicense">License</a>
-        <a href="#sponsor" data-i18n="navSponsor">Sponsor</a>
+        <a href="#sponsor" data-i18n="navSponsor">Support</a>
       </nav>
 
       <div class="controls">
@@ -397,27 +397,67 @@ Licensed under the Memloom Community License v1.0 — see the LICENSE file</code
     </section>
 
     <section class="section alt" id="sponsor">
-      <div class="wrap narrow">
+      <div class="wrap">
         <header class="section-head">
-          <h2 data-i18n="sponsorTitle">Support the project</h2>
-          <p data-i18n="sponsorSub">Sponsorship is completely voluntary and never affects your rights under the noncommercial license.</p>
+          <h2 data-i18n="sponsorTitle">Community &amp; Sponsorship</h2>
+          <p data-i18n="sponsorSub">Voluntary sponsorship, Knowledge Planet deep-dive community, and direct author contacts.</p>
         </header>
-        <div class="sponsor">
-          <figure>
-            <img src="./assets/wxPay.jpg" alt="WeChat Pay QR code" decoding="async" data-zoom-src="./assets/wxPay.jpg" data-zoom-title="WeChat Pay"
-                 onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://raw.githubusercontent.com/hongmaple0820/memloom/main/docs/assets/wxPay.jpg';}" />
-            <figcaption data-i18n="sponsorWechat">WeChat Pay</figcaption>
-          </figure>
-          <figure>
-            <img src="./assets/zfb.jpg" alt="Alipay QR code" decoding="async" data-zoom-src="./assets/zfb.jpg" data-zoom-title="Alipay"
-                 onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://raw.githubusercontent.com/hongmaple0820/memloom/main/docs/assets/zfb.jpg';}" />
-            <figcaption data-i18n="sponsorAlipay">Alipay</figcaption>
-          </figure>
+
+        <div class="support-grid">
+          <article class="support-card sponsor-panel">
+            <div class="support-card-head">
+              <div>
+                <span class="support-pill pill-voluntary" data-i18n="sponsorCardPill">Voluntary</span>
+                <h3 data-i18n="sponsorCardTitle">Buy the author a coffee</h3>
+              </div>
+            </div>
+            <p class="support-desc" data-i18n="sponsorCardDesc">Completely voluntary — never affects your rights under the noncommercial license.</p>
+            <div class="qr-row">
+              <figure class="qr-card">
+                <span class="qr-brand qr-brand-wx" data-i18n="sponsorWechat">WeChat Pay</span>
+                <div class="qr-frame">
+                  <img src="./assets/wxPay.jpg" alt="WeChat Pay QR code" decoding="async" data-zoom-src="./assets/wxPay.jpg" data-zoom-title="WeChat Pay"
+                       onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://raw.githubusercontent.com/hongmaple0820/memloom/main/docs/assets/wxPay.jpg';}" />
+                </div>
+                <figcaption class="qr-sub" data-i18n="qrZoomHint">Scan with WeChat · Click to zoom</figcaption>
+              </figure>
+              <figure class="qr-card">
+                <span class="qr-brand qr-brand-zfb" data-i18n="sponsorAlipay">Alipay</span>
+                <div class="qr-frame">
+                  <img src="./assets/zfb.jpg" alt="Alipay QR code" decoding="async" data-zoom-src="./assets/zfb.jpg" data-zoom-title="Alipay"
+                       onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://raw.githubusercontent.com/hongmaple0820/memloom/main/docs/assets/zfb.jpg';}" />
+                </div>
+                <figcaption class="qr-sub" data-i18n="qrZoomHintAli">Scan with Alipay · Click to zoom</figcaption>
+              </figure>
+            </div>
+          </article>
+
+          <article class="support-card planet-panel">
+            <div class="support-card-head">
+              <div>
+                <span class="support-pill pill-planet" data-i18n="planetPill">¥99 / year</span>
+                <h3 data-i18n="planetTitle">Knowledge Planet</h3>
+              </div>
+            </div>
+            <p class="support-desc" data-i18n="planetDesc">Grow together with serious AI coding developers — templates, deep dives and direct Q&amp;A.</p>
+            <ul class="planet-perks">
+              <li><span class="perk-check" aria-hidden="true">✓</span><span data-i18n="planetPerk1">Exclusive skill packs and configuration templates</span></li>
+              <li><span class="perk-check" aria-hidden="true">✓</span><span data-i18n="planetPerk2">Deep real-world case study breakdowns</span></li>
+              <li><span class="perk-check" aria-hidden="true">✓</span><span data-i18n="planetPerk3">1v1 Q&amp;A with community experts</span></li>
+              <li><span class="perk-check" aria-hidden="true">✓</span><span data-i18n="planetPerk4">Early access to new features</span></li>
+            </ul>
+            <div class="planet-cta">
+              <a class="btn btn-primary" href="https://t.zsxq.com/6T5Eq" target="_blank" rel="noopener" data-i18n="planetCta">Join Knowledge Planet ↗</a>
+              <code class="planet-url">https://t.zsxq.com/6T5Eq</code>
+            </div>
+          </article>
         </div>
+
         <div class="contact-grid">
-          <a class="contact" href="mailto:2496155694@qq.com"><span>✉️</span><strong data-i18n="contactEmail">Email</strong><em>2496155694@qq.com</em></a>
-          <a class="contact" href="https://scale-os.hongmaple.top/" target="_blank" rel="noopener"><span>🌐</span><strong data-i18n="contactSite">Website</strong><em>scale-os.hongmaple.top</em></a>
-          <div class="contact"><span>💬</span><strong data-i18n="contactQq">QQ group</strong><em>628043364</em></div>
+          <a class="contact" href="mailto:2496155694@qq.com"><span>✉️</span><strong data-i18n="contactEmail">Email (Commercial)</strong><em>2496155694@qq.com</em></a>
+          <a class="contact" href="https://scale-os.hongmaple.top/" target="_blank" rel="noopener"><span>🌐</span><strong data-i18n="contactSite">Author Website</strong><em>scale-os.hongmaple.top</em></a>
+          <a class="contact" href="https://qm.qq.com/q/RuCfOyaOUm" target="_blank" rel="noopener"><span>💬</span><strong data-i18n="contactQq">QQ Group</strong><em>628043364</em></a>
+          <a class="contact" href="https://t.zsxq.com/6T5Eq" target="_blank" rel="noopener"><span>🪐</span><strong data-i18n="contactPlanet">Knowledge Planet</strong><em>t.zsxq.com/6T5Eq</em></a>
         </div>
         <p class="note" data-i18n="qqNote">The QQ group is for technical discussion only — for commercial licensing use email or the website.</p>
       </div>
@@ -463,6 +503,7 @@ Licensed under the Memloom Community License v1.0 — see the LICENSE file</code
         <a href="https://github.com/hongmaple0820/memloom/releases" target="_blank" rel="noopener">Releases</a>
         <a href="https://github.com/hongmaple0820/memloom/blob/main/LICENSE" target="_blank" rel="noopener" data-i18n="navLicense">License</a>
         <a href="https://scale-os.hongmaple.top/" target="_blank" rel="noopener" data-i18n="heroSite">Author website</a>
+        <a href="https://t.zsxq.com/6T5Eq" target="_blank" rel="noopener" data-i18n="footerPlanet">Knowledge Planet</a>
         <a href="mailto:2496155694@qq.com" data-i18n="contactEmail">Email</a>
       </div>
     </div>
