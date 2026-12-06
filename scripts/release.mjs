@@ -1,0 +1,725 @@
+/**
+ * Memloom 双轨自动化发版与多平台离线分发工具（支持任意路径 / 绝对路径调用）：
+ *   - 轨道 A（npm 轨）：本地全量构建 + 合约校验 + 浏览器 Web 授权直发 npmjs（@hongmaple0820/memloom）
+ *   - 轨道 B（GitHub 轨）：推送 main & v<ver> 标签触发 GitHub Actions 编译发布 8 平台离线 ZIP + .tgz + SHA256SUMS.txt，
+ *                         或传入 --direct-gh 在本地直接通过 gh CLI 上传 Release 资产
+ *
+ * 用法:
+ *   node E:\project\maple\memloom\scripts\release.mjs [选项]
+ *   E:\project\maple\memloom\release.ps1 [-Mode split|github|npm-only|pack|check] [-Version x.y.z|patch|minor|major] [-DryRun]
+ *   或双击 release.cmd
+ */
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+export const REPO_ROOT = resolve(HERE, "..");
+export const DEFAULT_REGISTRY = "https://registry.npmjs.org/";
+export const GITHUB_REPO = "hongmaple0820/memloom";
+export const PKG_NAME = "@hongmaple0820/memloom";
+
+const MODE_ALIAS = {
+  split: "split",
+  ci: "split",
+  github: "github",
+  "github-only": "github",
+  "npm-only": "npm-only",
+  local: "npm-only",
+  pack: "pack",
+  check: "check",
+};
+
+const CORE_TEST_FILES = [
+  "dist-test/test/v52-multi-plugins-dsh-shell.test.js",
+  "dist-test/test/v53-opencode-magpie.test.js",
+  "dist-test/test/v54-lifecycle-autoupdate.test.js",
+  "dist-test/test/v55-native-distribution.test.js",
+  "dist-test/test/v56-skill-market-upgrade.test.js",
+  "scripts/release.test.mjs",
+];
+
+const VERSION_FILES = [
+  "package.json",
+  "plugin/plugin.json",
+  ".claude-plugin/plugin.json",
+  ".claude-plugin/marketplace.json",
+  ".zcode-plugin/plugin.json",
+  ".codex-plugin/plugin.json",
+  ".codebuddy-plugin/plugin.json",
+  "docs/site.js",
+];
+
+const REQUIRED_TARBALL_ENTRIES = [
+  "package/dist/cli.js",
+  "package/dist/mcp/server.js",
+  "package/dist/hooks/antigravity.js",
+  "package/dist/ui/workbench.html",
+  "package/LICENSE",
+  "package/THIRD-PARTY-NOTICES.md",
+  "package/dist/plugin-bundle/plugin.json",
+  "package/dist/zcode-plugin/.zcode-plugin/plugin.json",
+  "package/dist/dsh-plugin/package.json",
+  "package/dist/claude-plugin/.claude-plugin/plugin.json",
+  "package/dist/codex-plugin/.codex-plugin/plugin.json",
+  "package/dist/codebuddy-plugin/.codebuddy-plugin/plugin.json",
+  "package/dist/opencode-plugin/package.json",
+  "package/dist/magpie-plugin/package.json",
+];
+
+const MAX_TARBALL_BYTES = 25 * 1024 * 1024;
+
+export function parseArgs(argv = []) {
+  const opts = {
+    mode: "split",
+    version: "",
+    testScope: "core",
+    dryRun: false,
+    skipTests: false,
+    skipGit: false,
+    waitCi: false,
+    directGh: false,
+    retag: false,
+    allowDirty: false,
+    keepDist: false,
+    otp: "",
+    registry: DEFAULT_REGISTRY,
+    help: false,
+  };
+
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    const nextVal = () => {
+      if (i + 1 >= argv.length) throw new Error(`参数 ${a} 缺少取值`);
+      return argv[++i];
+    };
+    if (a === "-h" || a === "--help") opts.help = true;
+    else if (a === "--mode") opts.mode = nextVal();
+    else if (a.startsWith("--mode=")) opts.mode = a.slice(7);
+    else if (a === "--version") opts.version = nextVal();
+    else if (a.startsWith("--version=")) opts.version = a.slice(10);
+    else if (a === "--test-scope") opts.testScope = nextVal();
+    else if (a.startsWith("--test-scope=")) opts.testScope = a.slice(13);
+    else if (a === "--dry-run") opts.dryRun = true;
+    else if (a === "--skip-tests") {
+      opts.skipTests = true;
+      opts.testScope = "none";
+    } else if (a === "--skip-git") opts.skipGit = true;
+    else if (a === "--wait-ci") opts.waitCi = true;
+    else if (a === "--direct-gh") opts.directGh = true;
+    else if (a === "--retag") opts.retag = true;
+    else if (a === "--allow-dirty") opts.allowDirty = true;
+    else if (a === "--keep-dist") opts.keepDist = true;
+    else if (a === "--otp") opts.otp = nextVal();
+    else if (a.startsWith("--otp=")) opts.otp = a.slice(6);
+    else if (a === "--registry") opts.registry = nextVal();
+    else if (a.startsWith("--registry=")) opts.registry = a.slice(11);
+    else throw new Error(`未知参数: ${a}`);
+  }
+
+  const canonicalMode = MODE_ALIAS[opts.mode];
+  if (!canonicalMode) {
+    throw new Error(`--mode 仅支持 split | github | npm-only | pack | check（兼容 ci | local | github-only），收到: ${opts.mode}`);
+  }
+  opts.mode = canonicalMode;
+
+  if (!["core", "full", "none"].includes(opts.testScope)) {
+    throw new Error(`--test-scope 仅支持 core | full | none，收到: ${opts.testScope}`);
+  }
+  if (opts.testScope === "none") opts.skipTests = true;
+
+  if (opts.version) {
+    const clean = opts.version.replace(/^v/i, "");
+    if (!["patch", "minor", "major"].includes(clean) && !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(clean)) {
+      throw new Error(`版本号不合法（需 semver 如 5.0.1 或 patch / minor / major）: ${opts.version}`);
+    }
+    opts.version = clean;
+  }
+
+  return opts;
+}
+
+export function computeNextVersion(current, spec) {
+  const cleanSpec = String(spec || "").trim().replace(/^v/i, "");
+  if (!cleanSpec) return current;
+  if (["patch", "minor", "major"].includes(cleanSpec)) {
+    const m = /^(\d+)\.(\d+)\.(\d+)/.exec(String(current || "").trim().replace(/^v/i, ""));
+    if (!m) throw new Error(`无法基于当前版本号 '${current}' 计算 ${cleanSpec} 递进版本`);
+    let major = Number(m[1]);
+    let minor = Number(m[2]);
+    let patch = Number(m[3]);
+    if (cleanSpec === "major") {
+      major += 1;
+      minor = 0;
+      patch = 0;
+    } else if (cleanSpec === "minor") {
+      minor += 1;
+      patch = 0;
+    } else {
+      patch += 1;
+    }
+    return `${major}.${minor}.${patch}`;
+  }
+  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(cleanSpec)) {
+    throw new Error(`版本号不合法: ${spec}`);
+  }
+  return cleanSpec;
+}
+
+export function readRepoVersions(root = REPO_ROOT) {
+  const readJson = (rel) => JSON.parse(readFileSync(join(root, rel), "utf8"));
+  const rootPkg = readJson("package.json");
+  const pluginPkg = readJson("plugin/plugin.json");
+  const claudePlugin = readJson(".claude-plugin/plugin.json");
+  const claudeMarket = readJson(".claude-plugin/marketplace.json");
+  const zcodePlugin = readJson(".zcode-plugin/plugin.json");
+  const codexPlugin = readJson(".codex-plugin/plugin.json");
+  const codebuddyPlugin = readJson(".codebuddy-plugin/plugin.json");
+
+  let siteVersion = null;
+  const siteJsPath = join(root, "docs/site.js");
+  if (existsSync(siteJsPath)) {
+    const siteText = readFileSync(siteJsPath, "utf8");
+    const m = /VERSION_TAG\s*=\s*["']v?([^"']+)["']/.exec(siteText);
+    if (m) siteVersion = m[1];
+  }
+
+  return {
+    root: rootPkg.version ?? null,
+    plugin: pluginPkg.version ?? null,
+    claudePlugin: claudePlugin.version ?? null,
+    claudeMarket: claudeMarket?.plugins?.[0]?.version ?? null,
+    zcode: zcodePlugin.version ?? null,
+    codex: codexPlugin.version ?? null,
+    codebuddy: codebuddyPlugin.version ?? null,
+    siteJs: siteVersion,
+  };
+}
+
+export function validateVersionSync(versions) {
+  const entries = Object.entries(versions).filter(([, v]) => v !== null && v !== undefined);
+  const canonical = versions.root || entries[0]?.[1] || "";
+  const mismatched = {};
+  for (const [k, v] of entries) {
+    if (v !== canonical) mismatched[k] = v;
+  }
+  return {
+    ok: entries.length > 0 && Object.keys(mismatched).length === 0,
+    versions,
+    mismatched,
+  };
+}
+
+export function syncRepoVersions(newVersion, root = REPO_ROOT) {
+  const updateJson = (rel, mutator) => {
+    const file = join(root, rel);
+    const data = JSON.parse(readFileSync(file, "utf8"));
+    mutator(data);
+    writeFileSync(file, JSON.stringify(data, null, 2) + "\n", "utf8");
+  };
+
+  for (const rel of [
+    "package.json",
+    "plugin/plugin.json",
+    ".claude-plugin/plugin.json",
+    ".zcode-plugin/plugin.json",
+    ".codex-plugin/plugin.json",
+    ".codebuddy-plugin/plugin.json",
+  ]) {
+    updateJson(rel, (d) => {
+      d.version = newVersion;
+    });
+  }
+
+  updateJson(".claude-plugin/marketplace.json", (d) => {
+    if (Array.isArray(d.plugins) && d.plugins[0]) {
+      d.plugins[0].version = newVersion;
+    }
+  });
+
+  const siteJsPath = join(root, "docs/site.js");
+  if (existsSync(siteJsPath)) {
+    const raw = readFileSync(siteJsPath, "utf8");
+    const updated = raw.replace(/(VERSION_TAG\s*=\s*["'])v?[^"']+(["'])/, `$1v${newVersion}$2`);
+    writeFileSync(siteJsPath, updated, "utf8");
+  }
+
+  return readRepoVersions(root);
+}
+
+/**
+ * 校验 npm tarball 合约：必须包含全部核心二进制、Studio HTML、8 平台插件清单及 LICENSE，
+ * 且禁止误打包 dist/release/、.env 或 node_modules/。
+ */
+export function inspectMemloomTarball(entries = [], sizeBytes = 0) {
+  const clean = entries.map((s) => String(s).trim().replace(/^\.\//, "")).filter(Boolean);
+  const set = new Set(clean);
+  const missing = REQUIRED_TARBALL_ENTRIES.filter((req) => !set.has(req));
+  const forbidden = clean.filter(
+    (item) =>
+      item.startsWith("package/dist/release/") ||
+      item === "package/.env" ||
+      item.startsWith("package/.env.") ||
+      item.startsWith("package/node_modules/"),
+  );
+  const sizeOk = sizeBytes === 0 || (sizeBytes > 0 && sizeBytes < MAX_TARBALL_BYTES);
+  return {
+    ok: missing.length === 0 && forbidden.length === 0 && sizeOk,
+    missing,
+    forbidden,
+    sizeOk,
+  };
+}
+
+function listTarEntries(tgzPath) {
+  const dir = dirname(tgzPath);
+  const name = basename(tgzPath);
+  const raw = execFileSync("tar", ["-tzf", name], {
+    cwd: dir,
+    encoding: "utf8",
+    shell: process.platform === "win32",
+  });
+  return raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+}
+
+function runCmd(cmd, args, { cwd = REPO_ROOT, env = process.env, inherit = true, shell = false, allowFail = false } = {}) {
+  const res = spawnSync(cmd, args, {
+    cwd,
+    env,
+    stdio: inherit ? "inherit" : "pipe",
+    encoding: "utf8",
+    shell,
+    windowsHide: !inherit,
+  });
+  if (res.status !== 0 && !allowFail) {
+    const detail = res.stderr ? `\n${String(res.stderr).trim()}` : "";
+    throw new Error(`命令执行失败: ${cmd} ${args.join(" ")} (exit=${res.status})${detail}`);
+  }
+  return res;
+}
+
+function npmCmd(args, opts = {}) {
+  return runCmd("npm", args, { ...opts, shell: process.platform === "win32" });
+}
+
+function getDirtyLines(root = REPO_ROOT) {
+  const st = runCmd("git", ["status", "--porcelain"], { cwd: root, inherit: false });
+  return String(st.stdout || "")
+    .split(/\r?\n/)
+    .map((l) => l.trimEnd())
+    .filter(Boolean);
+}
+
+function assertCleanWorktree(root = REPO_ROOT) {
+  const lines = getDirtyLines(root);
+  if (!lines.length) return;
+  const shown = lines.slice(0, 12).map((l) => `  ${l}`);
+  if (lines.length > 12) shown.push(`  … 另有 ${lines.length - 12} 个`);
+  throw new Error(
+    `当前工作区有未提交改动，请先 git commit（或传 --allow-dirty / 使用 --mode pack）：\n${shown.join("\n")}`,
+  );
+}
+
+function runVerification(root = REPO_ROOT, testScope = "core") {
+  console.log("\n==> [1/4] TypeScript 类型检查 (npm run typecheck)...");
+  npmCmd(["run", "typecheck"], { cwd: root });
+
+  console.log("\n==> [2/4] 构建核心引擎、Preact Studio 与 8 平台插件包 (npm run build)...");
+  npmCmd(["run", "build"], { cwd: root });
+
+  if (testScope === "none") {
+    console.log("\n==> [3/4] 跳过测试 (--test-scope none / --skip-tests)");
+    return;
+  }
+
+  if (testScope === "full") {
+    console.log("\n==> [3/4] 运行全量测试套件 (npm test)...");
+    npmCmd(["test"], { cwd: root });
+    return;
+  }
+
+  console.log("\n==> [3/4] 编译并运行核心发版测试集 (v5.2–v5.6 + scripts/release.test.mjs)...");
+  npmCmd(["run", "build:test"], { cwd: root });
+  const existingFiles = CORE_TEST_FILES.filter((rel) => existsSync(join(root, rel)));
+  runCmd(process.execPath, ["--test", ...existingFiles], { cwd: root });
+}
+
+function packNpmTarball(root = REPO_ROOT, destDir) {
+  mkdirSync(destDir, { recursive: true });
+  const res = npmCmd(["pack", "--json", "--pack-destination", destDir], { cwd: root, inherit: false });
+  const parsed = JSON.parse(String(res.stdout || "[]").trim());
+  const info = Array.isArray(parsed) ? parsed[0] : parsed;
+  if (!info?.filename) {
+    throw new Error(`npm pack 未返回 tarball 文件名: ${res.stdout}`);
+  }
+  const tgzPath = join(destDir, info.filename);
+  const entries = listTarEntries(tgzPath);
+  const check = inspectMemloomTarball(entries, info.size || 0);
+  if (!check.ok) {
+    throw new Error(
+      `npm tarball 合约校验失败: missing=[${check.missing.join(", ")}], forbidden=[${check.forbidden.join(", ")}], sizeOk=${check.sizeOk}`,
+    );
+  }
+  return { path: tgzPath, filename: info.filename, size: info.size || 0 };
+}
+
+function ensureNpmAuth(registry) {
+  console.log(`\n==> [npm] 检查 ${registry} 登录态（绕开只读镜像）...`);
+  const check = npmCmd(["whoami", `--registry=${registry}`], { inherit: false, allowFail: true });
+  if (check.status === 0 && check.stdout?.trim()) {
+    const who = check.stdout.trim();
+    console.log(`✓ 已授权 npm 账号: ${who}`);
+    return who;
+  }
+  if (!process.stdin.isTTY || !process.stdout.isTTY) {
+    throw new Error(
+      `当前未登录 ${registry} 且处于非交互终端。请在本机终端运行 .\\release.cmd / .\\release.ps1 完成浏览器一键授权。`,
+    );
+  }
+  console.log("当前未登录 npmjs，即将打开浏览器 Web 授权登录（在浏览器点确认即可）：");
+  npmCmd(["login", "--auth-type=web", `--registry=${registry}`], { inherit: true });
+  const verify = npmCmd(["whoami", `--registry=${registry}`], { inherit: false });
+  const user = String(verify.stdout || "").trim();
+  console.log(`✓ npm 授权成功: ${user}`);
+  return user;
+}
+
+async function isAlreadyOnNpm(pkgName, version, registry) {
+  try {
+    const base = registry.replace(/\/+$/, "");
+    const res = await fetch(`${base}/${encodeURIComponent(pkgName)}/${encodeURIComponent(version)}`);
+    return res.status === 200;
+  } catch {
+    return false;
+  }
+}
+
+async function verifyPublishedOnRegistry(pkgName, version, registry) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    if (await isAlreadyOnNpm(pkgName, version, registry)) {
+      return true;
+    }
+    if (attempt < 3) await new Promise((r) => setTimeout(r, 2000));
+  }
+  return false;
+}
+
+async function publishTarball(pkgName, version, tgzPath, opts) {
+  if (await isAlreadyOnNpm(pkgName, version, opts.registry)) {
+    console.log(`- 跳过 ${pkgName}@${version}：npmjs 上已存在该版本`);
+    return { published: false, skipped: true };
+  }
+  const args = ["publish", tgzPath, "--access", "public", `--registry=${opts.registry}`];
+  if (opts.otp) args.push(`--otp=${opts.otp}`);
+  if (opts.dryRun) {
+    console.log(`[dry-run] 将执行: npm ${args.join(" ")}`);
+    return { published: false, dryRun: true };
+  }
+  if (!opts.otp && process.stdin.isTTY && process.stdout.isTTY) {
+    console.log("提示：若账号开启了两步验证，终端弹出授权链接后按一次回车，在浏览器中点确认即可自动完成发布。");
+  }
+  console.log(`==> [npm] 发布 ${pkgName}@${version} (${basename(tgzPath)})...`);
+  try {
+    npmCmd(args, { inherit: true });
+  } catch (err) {
+    if (!process.stdin.isTTY || !process.stdout.isTTY) {
+      throw new Error(
+        `${err.message}\n提示：非交互终端下 2FA 无法弹出浏览器确认，请在本机终端运行 .\\release.cmd / .\\release.ps1 或传入 --otp <6位验证码>。`,
+      );
+    }
+    throw err;
+  }
+
+  const confirmed = await verifyPublishedOnRegistry(pkgName, version, opts.registry);
+  console.log(
+    confirmed
+      ? `✓ 已在 ${opts.registry} 验证上线: ${pkgName}@${version}`
+      : `✓ 已提交发布 ${pkgName}@${version}（CDN 同步可能有数秒延迟）`,
+  );
+  console.log(`  npx -y ${pkgName} install-plugin all`);
+  console.log(`  npm install -g ${pkgName}`);
+  return { published: true };
+}
+
+function ensureGhAuth() {
+  const ghCheck = runCmd("gh", ["--version"], { inherit: false, allowFail: true });
+  if (ghCheck.status !== 0) {
+    throw new Error("未检测到 gh CLI（GitHub CLI），请先安装 gh 或移除 --direct-gh 改由 GitHub Actions 自动发版。");
+  }
+  const status = runCmd("gh", ["auth", "status"], { inherit: false, allowFail: true });
+  if (status.status === 0) return;
+  if (!process.stdin.isTTY || !process.stdout.isTTY) {
+    throw new Error("gh CLI 尚未登录且当前为非交互终端，请先在本机运行 `gh auth login --web`。");
+  }
+  console.log("当前 gh CLI 未登录，即将启动浏览器授权登录...");
+  runCmd("gh", ["auth", "login", "--web"], { inherit: true });
+}
+
+function getCommitSha(ref, root = REPO_ROOT) {
+  const res = runCmd("git", ["rev-parse", "--verify", "--quiet", ref], {
+    cwd: root,
+    inherit: false,
+    allowFail: true,
+  });
+  return res.status === 0 ? String(res.stdout || "").trim() : "";
+}
+
+async function triggerGithubRelease(tag, opts, releaseAssets = [], root = REPO_ROOT) {
+  const headSha = getCommitSha("HEAD", root);
+  const localTagSha = getCommitSha(`refs/tags/${tag}^{commit}`, root);
+  const remoteOut = runCmd("git", ["ls-remote", "--tags", "origin", `refs/tags/${tag}`, `refs/tags/${tag}^{}`], {
+    cwd: root,
+    inherit: false,
+    allowFail: true,
+  });
+  const remoteLines = String(remoteOut.stdout || "")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const remoteTagSha = remoteLines.length ? remoteLines[remoteLines.length - 1].split(/\s+/)[0] : "";
+  const tagExistsOnOlderCommit =
+    (localTagSha && headSha && localTagSha !== headSha) ||
+    (remoteTagSha && headSha && remoteTagSha !== headSha);
+
+  if (tagExistsOnOlderCommit && !opts.retag) {
+    throw new Error(
+      `标签 ${tag} 已存在且指向旧提交 (${(remoteTagSha || localTagSha).slice(0, 7)} ≠ HEAD ${headSha.slice(0, 7)})。\n` +
+        `建议递增版本号：--version patch（或 --version 5.0.1），或显式传 --retag 将 ${tag} 移动到当前 HEAD。`,
+    );
+  }
+
+  if (opts.dryRun) {
+    console.log(`[dry-run] 将执行 git push origin main`);
+    if (opts.retag && (localTagSha || remoteTagSha)) {
+      console.log(`[dry-run] 将重置标签 ${tag} -> HEAD 并强推 origin ${tag}`);
+    } else if (!localTagSha) {
+      console.log(`[dry-run] 将创建并推送标签 ${tag} -> GitHub Actions (.github/workflows/release.yml)`);
+    } else {
+      console.log(`[dry-run] 将推送标签 ${tag} -> GitHub Actions (.github/workflows/release.yml)`);
+    }
+    if (opts.directGh) {
+      console.log(`[dry-run] 将直接通过 gh release 上传 ${releaseAssets.length} 个本地 Release 资产到 ${tag}`);
+    }
+    return;
+  }
+
+  console.log(`\n==> [GitHub 轨] 推送 main 与标签 ${tag}...`);
+  runCmd("git", ["push", "origin", "main"], { cwd: root });
+
+  if (opts.retag) {
+    if (localTagSha) runCmd("git", ["tag", "-d", tag], { cwd: root, allowFail: true });
+    if (remoteTagSha) runCmd("git", ["push", "origin", `:refs/tags/${tag}`], { cwd: root, allowFail: true });
+    runCmd("git", ["tag", tag], { cwd: root });
+    runCmd("git", ["push", "origin", tag], { cwd: root });
+  } else {
+    if (!localTagSha) runCmd("git", ["tag", tag], { cwd: root });
+    if (remoteTagSha !== headSha) runCmd("git", ["push", "origin", tag], { cwd: root });
+  }
+
+  console.log(`✓ GitHub Actions 工作流: https://github.com/${GITHUB_REPO}/actions/workflows/release.yml`);
+  console.log(`  Release 页面: https://github.com/${GITHUB_REPO}/releases/tag/${tag}`);
+
+  if (opts.directGh) {
+    ensureGhAuth();
+    const existing = runCmd("gh", ["release", "view", tag], { cwd: root, inherit: false, allowFail: true });
+    if (existing.status === 0) {
+      console.log(`==> [gh] 更新已有 Release ${tag} 资产...`);
+      runCmd("gh", ["release", "upload", tag, ...releaseAssets, "--clobber"], { cwd: root });
+    } else {
+      console.log(`==> [gh] 创建 Release ${tag} 并上传 ${releaseAssets.length} 个离线资产...`);
+      runCmd("gh", ["release", "create", tag, ...releaseAssets, "--title", `Memloom ${tag}`, "--generate-notes"], {
+        cwd: root,
+      });
+    }
+    console.log(`✓ GitHub Release ${tag} 资产已就绪！`);
+    return;
+  }
+
+  if (opts.waitCi) {
+    const ghCheck = runCmd("gh", ["--version"], { inherit: false, allowFail: true });
+    if (ghCheck.status === 0) {
+      await new Promise((r) => setTimeout(r, 3000));
+      const listRes = runCmd(
+        "gh",
+        ["run", "list", "--workflow=release.yml", "--limit=5", "--json", "databaseId,headBranch,url"],
+        { cwd: root, inherit: false, allowFail: true },
+      );
+      if (listRes.status === 0 && listRes.stdout) {
+        const runs = JSON.parse(listRes.stdout);
+        const match = runs.find((r) => r.headBranch === tag) || runs[0];
+        if (match?.databaseId) {
+          console.log(`==> [CI] 等待 Release 工作流完成 (#${match.databaseId}): ${match.url}`);
+          runCmd("gh", ["run", "watch", String(match.databaseId), "--exit-status"], { cwd: root });
+        }
+      }
+    } else {
+      console.log("  未安装 gh CLI，跳过 CI 等待。");
+    }
+  }
+}
+
+async function runCheckMode(root = REPO_ROOT, opts) {
+  console.log("=== Memloom 发版前体检 (check) ===");
+  const versions = readRepoVersions(root);
+  const sync = validateVersionSync(versions);
+  console.log("版本号一致性:", sync.ok ? `✓ 全部一致 (${versions.root})` : `✗ 不一致: ${JSON.stringify(sync.mismatched)}`);
+
+  const dirty = getDirtyLines(root);
+  console.log("Git 工作区:", dirty.length === 0 ? "✓ 干净" : `⚠ 有 ${dirty.length} 项未提交改动`);
+
+  const headSha = getCommitSha("HEAD", root);
+  const tag = `v${versions.root}`;
+  const tagSha = getCommitSha(`refs/tags/${tag}^{commit}`, root);
+  if (!tagSha) {
+    console.log(`标签状态: ${tag} 尚未创建（可直接发版）`);
+  } else if (tagSha === headSha) {
+    console.log(`标签状态: ✓ ${tag} 已指向当前 HEAD (${headSha.slice(0, 7)})`);
+  } else {
+    console.log(`标签状态: ⚠ ${tag} 指向旧提交 ${tagSha.slice(0, 7)}（当前 HEAD 为 ${headSha.slice(0, 7)}；发版需 --version patch 或 --retag）`);
+  }
+
+  const npmCheck = npmCmd(["whoami", `--registry=${opts.registry}`], { inherit: false, allowFail: true });
+  console.log(
+    "npm 授权状态:",
+    npmCheck.status === 0 && npmCheck.stdout?.trim()
+      ? `✓ 已登录 (${npmCheck.stdout.trim()})`
+      : "⚠ 未登录（运行 release.ps1 / release.cmd 时将自动拉起浏览器授权）",
+  );
+
+  const ghCheck = runCmd("gh", ["auth", "status"], { inherit: false, allowFail: true });
+  console.log("GitHub CLI:", ghCheck.status === 0 ? "✓ 已授权" : "⚠ 未授权或未安装（仅 --direct-gh / --wait-ci 需要）");
+
+  const already = await isAlreadyOnNpm(PKG_NAME, versions.root, opts.registry);
+  console.log(`npm 线上状态:`, already ? `${PKG_NAME}@${versions.root} 已存在` : `${PKG_NAME}@${versions.root} 尚未发布`);
+
+  npmCmd(["run", "typecheck"], { cwd: root });
+  console.log("TypeScript 类型检查: ✓ 通过");
+
+  return { ok: sync.ok, versions, dirtyCount: dirty.length, npmLoggedIn: npmCheck.status === 0 };
+}
+
+function printHelp() {
+  console.log(`
+Memloom 双轨发版与多平台离线分发工具（支持任意路径 / 绝对路径调用）
+
+用法:
+  node ${join(REPO_ROOT, "scripts", "release.mjs")} [选项]
+  ${join(REPO_ROOT, "release.ps1")} [-Mode split|github|npm-only|pack|check] [-Version <x.y.z|patch|minor|major>] [-DryRun]
+  或直接双击 release.cmd
+
+模式 (--mode):
+  split      (默认) 构建校验 + 浏览器授权发布至 npm + 推送 main & v<ver> 标签触发 GitHub Release（别名: ci）
+  github     仅推送 main & v<ver> 标签产出 GitHub Release（8 平台离线 ZIP + .tgz + SHA256SUMS.txt）（别名: github-only）
+  npm-only   仅构建校验并发布至 npm（浏览器授权），不推 Git / 不打标签（别名: local）
+  pack       仅构建校验并生成 dist/release/*.zip + dist/release-npm/*.tgz，不推 Git、不发 npm
+  check      只读发版前体检（版本一致性、Git 状态、标签对齐、npm/gh 登录态、typecheck）
+
+常用选项:
+  --version <ver|patch|minor|major>  同步全仓 8 处版本号并提交（如 5.0.1 或 patch）
+  --test-scope <core|full|none>      测试范围（默认 core: v5.2-v5.6 + release.test.mjs）
+  --skip-tests                       等价于 --test-scope none
+  --direct-gh                        本地直接通过 gh release 创建/更新 Release 并上传离线包
+  --retag                            若 v<ver> 已指向旧提交，强制移动到当前 HEAD
+  --wait-ci                          推送标签后等待 GitHub Actions release.yml 完成
+  --dry-run                          全流程演练（不提交、不推 Git、不打标签、不发 npm）
+  --skip-git                         跳过 git push / 打标签
+  --allow-dirty                      允许工作区存在未提交改动
+  --keep-dist                        保留临时 dist/release-npm/ 目录
+  --otp <code6>                      npm 2FA 验证码（非交互终端备用；本机终端留空自动弹浏览器）
+  --registry <url>                   npm 发布仓库（默认 ${DEFAULT_REGISTRY}）
+`.trim());
+}
+
+export async function runRelease(argv = process.argv.slice(2), root = REPO_ROOT) {
+  const opts = parseArgs(argv);
+  if (opts.help) {
+    printHelp();
+    return { ok: true, help: true };
+  }
+
+  if (opts.mode === "check") {
+    return await runCheckMode(root, opts);
+  }
+
+  if (opts.mode !== "pack" && !opts.allowDirty && !opts.skipGit && !opts.dryRun) {
+    assertCleanWorktree(root);
+  }
+
+  let versions = readRepoVersions(root);
+  if (opts.version) {
+    const nextVer = computeNextVersion(versions.root, opts.version);
+    console.log(`==> [Version] 同步全仓 8 处版本号至 ${nextVer}...`);
+    if (opts.dryRun) {
+      console.log(`[dry-run] 将把 ${VERSION_FILES.join(", ")} 同步至 ${nextVer} 并更新 package-lock.json`);
+      versions = { ...versions, root: nextVer };
+    } else {
+      versions = syncRepoVersions(nextVer, root);
+      npmCmd(["install", "--package-lock-only", "--no-audit", "--no-fund"], { cwd: root });
+      if (!opts.skipGit) {
+        const filesToCommit = [...VERSION_FILES.filter((f) => existsSync(join(root, f))), "package-lock.json"];
+        runCmd("git", ["add", ...filesToCommit], { cwd: root });
+        const hasStaged =
+          runCmd("git", ["diff", "--cached", "--quiet"], { cwd: root, inherit: false, allowFail: true }).status !== 0;
+        if (hasStaged) {
+          runCmd(
+            "git",
+            ["-c", "user.name=hongmaple", "-c", "user.email=2496155694@qq.com", "commit", "-m", `chore(release): bump version to v${nextVer}`],
+            { cwd: root },
+          );
+        }
+      }
+    }
+  }
+
+  const syncCheck = validateVersionSync(versions);
+  if (!syncCheck.ok && !opts.dryRun) {
+    throw new Error(
+      `全仓版本号不一致: ${JSON.stringify(syncCheck.mismatched)} (root=${versions.root})。请传入 --version ${versions.root} 或 --version patch 自动对齐。`,
+    );
+  }
+
+  const version = versions.root;
+  const tag = `v${version}`;
+  console.log(`=== Memloom 发版 [${opts.mode}] version=${version}${opts.dryRun ? " (DRY-RUN)" : ""} ===`);
+
+  runVerification(root, opts.testScope);
+
+  console.log("\n==> [4/4] 打包 8 平台离线 ZIP 与 npm tarball...");
+  npmCmd(["run", "package:release"], { cwd: root });
+
+  const npmReleaseDir = join(root, "dist", "release-npm");
+  rmSync(npmReleaseDir, { recursive: true, force: true });
+  const tgz = packNpmTarball(root, npmReleaseDir);
+  console.log(`✓ 已打包 npm tarball -> ${tgz.path} (${(tgz.size / (1024 * 1024)).toFixed(2)} MiB)`);
+
+  const releaseZipsDir = join(root, "dist", "release");
+  const releaseAssets = readdirSync(releaseZipsDir)
+    .filter((n) => n.endsWith(".zip") || n === "SHA256SUMS.txt")
+    .map((n) => join(releaseZipsDir, n));
+  releaseAssets.push(tgz.path);
+
+  if (opts.mode === "split" || opts.mode === "npm-only") {
+    if (!opts.dryRun) ensureNpmAuth(opts.registry);
+    else console.log(`\n[dry-run] 将校验 ${opts.registry} 授权状态（未登录时自动打开浏览器登录）`);
+    await publishTarball(PKG_NAME, version, tgz.path, opts);
+  }
+
+  if ((opts.mode === "split" || opts.mode === "github") && !opts.skipGit) {
+    await triggerGithubRelease(tag, opts, releaseAssets, root);
+  }
+
+  if (opts.mode !== "pack" && !opts.keepDist && !opts.dryRun) {
+    rmSync(npmReleaseDir, { recursive: true, force: true });
+  }
+
+  console.log("\n=== 发版流程完成 ===");
+  return { ok: true, mode: opts.mode, version, tag, tarball: tgz, releaseAssetsCount: releaseAssets.length };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  runRelease().catch((err) => {
+    console.error("\n✗ 发版中断:", err?.message || err);
+    process.exit(1);
+  });
+}

@@ -37,6 +37,11 @@ jobs:
       - name: Package 8 platform release zips
         run: npm run package:release
 
+      - name: Pack offline npm tarball (.tgz)
+        run: |
+          mkdir -p dist/release-npm
+          npm pack --pack-destination dist/release-npm
+
       - name: Publish GitHub Release assets
         uses: softprops/action-gh-release@v2
         with:
@@ -44,6 +49,7 @@ jobs:
           files: |
             dist/release/*.zip
             dist/release/SHA256SUMS.txt
+            dist/release-npm/*.tgz
 
       - name: Publish scoped npm package (@hongmaple0820/memloom)
         if: startsWith(github.ref, 'refs/tags/v')
