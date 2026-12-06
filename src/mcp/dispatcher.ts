@@ -707,6 +707,8 @@ export const TOOLS: Tool[] = [
         limit: { type: "number" },
         category: { type: "string" },
         query: { type: "string" },
+        page: { type: "number" },
+        pageSize: { type: "number" },
         location: { type: "string" },
         item: { type: "object" },
         targets: { type: "array", items: { type: "string" } },
@@ -867,6 +869,7 @@ export function loadWorkbenchHtml(): string {
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
   const candidates = [
     path.resolve(__dirname, "..", "ui", "workbench.html"),
+    path.resolve(__dirname, "ui", "workbench.html"),
     path.resolve(__dirname, "..", "..", "dist", "ui", "workbench.html"),
     path.resolve(__dirname, "..", "..", "..", "dist", "ui", "workbench.html"),
     path.resolve(__dirname, "workbench.html"),
@@ -1359,16 +1362,22 @@ export function createMemloomDispatcher(options?: {
               return asStructured("Restored skill from trash", { ...rs, skills: engine.skills.listSkills() });
             }
             if (op === "market_search") {
-              const rawItems = await engine.skills.market.searchMarket(String(args.query || ""), {
+              const result = await engine.skills.market.searchMarketPaged(String(args.query || ""), {
                 category: typeof args.category === "string" ? args.category : undefined,
+                page: typeof args.page === "number" ? args.page : 1,
+                pageSize: typeof args.pageSize === "number" ? args.pageSize : 20,
               });
               const items = reconcileInstallStates(
-                rawItems,
+                result.items,
                 engine.skills.ledger.readLedger().installedFromMarket,
                 engine.skills.listSkills(),
               );
-              return asStructured(`Found ${items.length} market skills`, {
+              return asStructured(`Found ${result.total} market skills (page ${result.page}/${result.totalPages})`, {
                 items,
+                total: result.total,
+                page: result.page,
+                pageSize: result.pageSize,
+                totalPages: result.totalPages,
                 sources: engine.skills.market.listSources(),
                 categories: MARKET_CATEGORIES,
               });

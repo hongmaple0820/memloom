@@ -21,7 +21,96 @@ const dshBridgeToken =
     : "";
 
 export const isDshBridge = Boolean(dshBridgeMeta && dshBridgeToken);
+export const isMagpiePage =
+  typeof document !== "undefined" && Boolean(document.querySelector('meta[name="memloom-magpie-page"]'));
 export const mcpApp = new App({ name: "Memloom Studio", version: "5.0.0" });
+
+interface MagpieThemePayload {
+  dark?: boolean;
+  theme?: string;
+  mode?: string;
+  lang?: string;
+}
+
+interface MagpieBridgeApi {
+  ready?: Promise<MagpieThemePayload | string>;
+  theme?: MagpieThemePayload | string | null;
+  service?: string;
+  visible?: boolean;
+  onTheme?: (cb: (theme: MagpieThemePayload | string) => void) => void;
+  onVisibility?: (cb: (visible: boolean) => void) => void;
+  options?: {
+    get?: () => Promise<Record<string, unknown>>;
+    set?: (next: Record<string, unknown>) => Promise<Record<string, unknown>>;
+  };
+}
+
+interface MagpieGlobalHost {
+  magpie?: MagpieBridgeApi;
+  MemloomMagpieStudio?: { apiBase?: string; token?: string; port?: number } | null;
+  MemloomMagpieDashboard?: Record<string, unknown> | null;
+}
+
+export function detectMagpieTheme(input: unknown): "light" | "dark" | undefined {
+  if (input === "light" || input === "dark") return input;
+  if (input && typeof input === "object") {
+    const obj = input as MagpieThemePayload;
+    if (obj.theme === "light" || obj.theme === "dark") return obj.theme;
+    if (obj.mode === "light" || obj.mode === "dark") return obj.mode;
+    if (typeof obj.dark === "boolean") return obj.dark ? "dark" : "light";
+  }
+  return undefined;
+}
+
+export function getMagpieServiceConfig(): { apiBase: string; token: string } {
+  const g = globalThis as unknown as MagpieGlobalHost;
+  const proxyBase = typeof g.magpie?.service === "string" ? g.magpie.service.trim() : "";
+  const localBase = typeof g.MemloomMagpieStudio?.apiBase === "string" ? g.MemloomMagpieStudio.apiBase.trim() : "";
+  const apiBase = (proxyBase || localBase).replace(/\/+$/, "");
+  const token = typeof g.MemloomMagpieStudio?.token === "string" ? g.MemloomMagpieStudio.token.trim() : "";
+  return { apiBase, token };
+}
+
+export function getMagpieInitialDashboard(): Record<string, unknown> | null {
+  const g = globalThis as unknown as MagpieGlobalHost;
+  return g.MemloomMagpieDashboard && typeof g.MemloomMagpieDashboard === "object"
+    ? g.MemloomMagpieDashboard
+    : null;
+}
+
+let liveReloadInFlight: Promise<void> | null = null;
+
+export function reloadMagpieLiveScript(): Promise<void> {
+  if (typeof document === "undefined" || !document.head) return Promise.resolve();
+  if (liveReloadInFlight) return liveReloadInFlight;
+  liveReloadInFlight = new Promise<void>((resolve) => {
+    const s = document.createElement("script");
+    s.src = `live.js?t=${Date.now()}`;
+    const finish = () => {
+      liveReloadInFlight = null;
+      s.remove();
+      resolve();
+    };
+    s.onload = finish;
+    s.onerror = finish;
+    document.head.appendChild(s);
+  });
+  return liveReloadInFlight;
+}
+
+export async function requestMagpieOpenBrowserStudio(tab?: string): Promise<boolean> {
+  const g = globalThis as unknown as MagpieGlobalHost;
+  const opts = g.magpie?.options;
+  if (!opts || typeof opts.get !== "function" || typeof opts.set !== "function") {
+    return false;
+  }
+  const prev = await opts.get();
+  await opts.set({
+    ...(prev || {}),
+    openStudioRequest: { at: Date.now(), tab: tab || "tiers" },
+  });
+  return true;
+}
 
 interface PendingDshCall {
   resolve: (val: Record<string, unknown>) => void;
@@ -94,37 +183,81 @@ export function saveThemeSetting(theme: ThemeSetting): void {
   }
 }
 
+async function invokeHttpTool(
+  baseUrl: string,
+  token: string,
+  name: string,
+  args: Record<string, unknown>,
+): Promise<{ status: number; payload: Record<string, unknown> }> {
+  const resp = await fetch(`${baseUrl}/api/tool`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Memloom-Token": token,
+    },
+    body: JSON.stringify({ name, arguments: args }),
+  });
+  const res = (await resp.json()) as {
+    ok?: boolean;
+    structuredContent?: Record<string, unknown>;
+    content?: Array<{ type: string; text?: string }>;
+    error?: string;
+  };
+  if (!resp.ok || res.ok === false) {
+    const err = new Error(res.error || res.content?.[0]?.text || `Tool call failed: ${resp.status}`) as Error & {
+      status?: number;
+    };
+    err.status = resp.status;
+    throw err;
+  }
+  if (res.structuredContent && typeof res.structuredContent === "object") {
+    return { status: resp.status, payload: res.structuredContent };
+  }
+  const firstText = res.content?.find((c) => c.type === "text");
+  if (firstText && typeof firstText.text === "string") {
+    try {
+      return { status: resp.status, payload: JSON.parse(firstText.text) as Record<string, unknown> };
+    } catch {
+      return { status: resp.status, payload: { text: firstText.text } };
+    }
+  }
+  return { status: resp.status, payload: {} };
+}
+
 export async function callServer(name: string, args: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
   if (isWebStudio) {
-    const resp = await fetch("/api/tool", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Memloom-Token": webStudioToken,
-      },
-      body: JSON.stringify({ name, arguments: args }),
-    });
-    const res = (await resp.json()) as {
-      ok?: boolean;
-      structuredContent?: Record<string, unknown>;
-      content?: Array<{ type: string; text?: string }>;
-      error?: string;
-    };
-    if (!resp.ok || res.ok === false) {
-      throw new Error(res.error || res.content?.[0]?.text || `Tool call failed: ${resp.status}`);
-    }
-    if (res.structuredContent && typeof res.structuredContent === "object") {
-      return res.structuredContent;
-    }
-    const firstText = res.content?.find((c) => c.type === "text");
-    if (firstText && typeof firstText.text === "string") {
+    const { payload } = await invokeHttpTool("", webStudioToken, name, args);
+    return payload;
+  }
+
+  if (isMagpiePage) {
+    let { apiBase, token } = getMagpieServiceConfig();
+    if (apiBase && token) {
       try {
-        return JSON.parse(firstText.text) as Record<string, unknown>;
-      } catch {
-        return { text: firstText.text };
+        const { payload } = await invokeHttpTool(apiBase, token, name, args);
+        return payload;
+      } catch (err) {
+        const status = (err as { status?: number })?.status;
+        if (status === 401) {
+          await reloadMagpieLiveScript();
+          ({ apiBase, token } = getMagpieServiceConfig());
+          if (apiBase && token) {
+            try {
+              const { payload } = await invokeHttpTool(apiBase, token, name, args);
+              return payload;
+            } catch {
+              // Fall through to live.js snapshot or error below
+            }
+          }
+        }
       }
     }
-    return {};
+    if (name === "memloom_app_dashboard") {
+      await reloadMagpieLiveScript();
+      const cached = getMagpieInitialDashboard();
+      if (cached) return cached;
+    }
+    throw new Error("Memloom Magpie companion service unreachable; reload page or open browser Studio");
   }
 
   if (isDshBridge) {

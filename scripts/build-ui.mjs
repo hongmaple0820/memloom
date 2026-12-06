@@ -38,6 +38,8 @@ async function buildUi() {
   fs.mkdirSync(outDir, { recursive: true });
   const outPath = path.join(outDir, "workbench.html");
   fs.writeFileSync(outPath, finalHtml, "utf8");
+  fs.writeFileSync(path.join(outDir, "workbench.css"), cssCode, "utf8");
+  fs.writeFileSync(path.join(outDir, "workbench.js"), jsCode, "utf8");
 
   const kb = (Buffer.byteLength(finalHtml, "utf8") / 1024).toFixed(1);
   console.log(`Built MCP App bundle: ${outPath} (${kb} KiB)`);

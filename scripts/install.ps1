@@ -17,7 +17,7 @@ $PlatformMap = @{
   "codebuddy"   = @{ Asset = "memloom-codebuddy";   InstallDir = (Join-Path $HOME ".codebuddy\plugins\memloom");     AgentDir = (Join-Path $HOME ".codebuddy"); SourceBundle = "codebuddy-plugin" }
   "workbuddy"   = @{ Asset = "memloom-codebuddy";   InstallDir = (Join-Path $HOME ".workbuddy\plugins\memloom");     AgentDir = (Join-Path $HOME ".workbuddy"); SourceBundle = "codebuddy-plugin" }
   "opencode"    = @{ Asset = "memloom-opencode";    InstallDir = (Join-Path $HOME ".config\opencode\plugins\memloom"); AgentDir = (Join-Path $HOME ".config\opencode"); SourceBundle = "opencode-plugin" }
-  "magpie"      = @{ Asset = "memloom-magpie";      InstallDir = (Join-Path $HOME ".config\magpie\plugins\memloom-page"); AgentDir = (Join-Path $HOME ".config\magpie"); SourceBundle = "magpie-plugin" }
+  "magpie"      = @{ Asset = "memloom-magpie";      InstallDir = (Join-Path $HOME ".config\magpie\memloom-plugin"); AgentDir = (Join-Path $HOME ".config\magpie"); SourceBundle = "magpie-plugin" }
 }
 
 function Copy-InPlace {
@@ -115,6 +115,27 @@ try {
         $entry = "- insert:`n    - id: memloom-bridge`n      name: dsh-memloom-bridge`n"
         [System.IO.File]::WriteAllText($patchPath, ($existingPatch.TrimEnd() + "`n" + $entry).TrimStart("`r","`n"), [System.Text.UTF8Encoding]::new($false))
       }
+    }
+
+    if ($canonical -eq "magpie") {
+      $pluginsJsonPath = Join-Path $HOME ".config\magpie\plugins.json"
+      $bakJsonPath = "$pluginsJsonPath.memloom.bak"
+      if ((Test-Path $pluginsJsonPath) -and (-not (Test-Path $bakJsonPath))) {
+        Copy-Item -Force -Path $pluginsJsonPath -Destination $bakJsonPath
+      }
+      $rootObj = if (Test-Path $pluginsJsonPath) { (Get-Content -Raw $pluginsJsonPath | ConvertFrom-Json) } else { [pscustomobject]@{} }
+      $existingList = @()
+      if ($rootObj.PSObject.Properties["plugins"] -and $rootObj.plugins) {
+        $existingList = @($rootObj.plugins | Where-Object {
+          $s = if ($_.spec) { [string]$_.spec } else { "" }
+          ($s -notmatch "memloom-plugin|memloom-page|magpie-memloom")
+        })
+      }
+      $existingList += [pscustomobject]@{ spec = $spec.InstallDir }
+      $outObj = @{}
+      foreach ($prop in $rootObj.PSObject.Properties) { $outObj[$prop.Name] = $prop.Value }
+      $outObj["plugins"] = $existingList
+      [System.IO.File]::WriteAllText($pluginsJsonPath, ($outObj | ConvertTo-Json -Depth 10) + "`n", [System.Text.UTF8Encoding]::new($false))
     }
 
     Write-Host "Installed Memloom $tag plugin for [$canonical] -> $($spec.InstallDir)"

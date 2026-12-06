@@ -11,6 +11,7 @@ import {
 } from "../agents/connector.js";
 import { atomicWriteJsonSync, nowIso, readJsonSafe, sha256 } from "../config.js";
 import type { MemloomEngine } from "../index.js";
+import { buildMagpieDashboardPayload, buildMagpieLiveSnapshot, writeMagpieLiveFile } from "../opencode-magpie/magpie-hooks.js";
 import { clearStudioSession, getStudioSessionPath } from "../web/studio-launcher.js";
 
 export type PluginPlatformId =
@@ -125,9 +126,9 @@ const PLUGIN_SPECS: PluginSpec[] = [
     agentId: "magpie",
     name: "Magpie (Page & Tools)",
     bundleDirName: "magpie-plugin",
-    defaultInstallDir: (h) => path.join(h, ".config", "magpie", "plugins", "memloom-page"),
+    defaultInstallDir: (h) => path.join(h, ".config", "magpie", "memloom-plugin"),
     manifestRelPath: "package.json",
-    driftCheckFiles: ["index.mjs", "memloom.hooks.mjs", "page/index.html", "ui/workbench.html"],
+    driftCheckFiles: ["index.mjs", "memloom.hooks.mjs", "page/index.html", "page/style.css", "page/app.js", "ui/workbench.html"],
     restartRequired: false,
   },
   {
@@ -268,6 +269,46 @@ function copyDirectoryInPlace(srcDir: string, dstDir: string, preserveNames = ne
 }
 
 /**
+ * 无损读写 Magpie `plugins.json` 的 `plugins` 数组：仅增删 Memloom 本地插件路径条目，保留原有 `prefer` 及全部第三方插件。
+ */
+function patchMagpiePluginsJson(homeDir: string, action: "connect" | "disconnect", pluginDir: string): void {
+  const cfgPath = path.join(homeDir, ".config", "magpie", "plugins.json");
+  if (action === "disconnect" && !fs.existsSync(cfgPath)) return;
+
+  fs.mkdirSync(path.dirname(cfgPath), { recursive: true });
+  const bakPath = `${cfgPath}.memloom.bak`;
+  if (fs.existsSync(cfgPath) && !fs.existsSync(bakPath)) {
+    fs.copyFileSync(cfgPath, bakPath);
+  }
+
+  const root = readJsonSafe<Record<string, unknown>>(cfgPath, {});
+  const existing = Array.isArray(root.plugins) ? (root.plugins as Array<Record<string, unknown>>) : [];
+  const targetNorm = path.resolve(pluginDir).replace(/\\/g, "/").toLowerCase();
+
+  const filtered = existing.filter((entry) => {
+    if (!entry || typeof entry !== "object") return true;
+    const rawSpec = typeof entry.spec === "string" ? entry.spec : "";
+    const norm = rawSpec.replace(/\\/g, "/").toLowerCase();
+    return !(
+      norm === targetNorm ||
+      norm.endsWith("/memloom-plugin") ||
+      norm.endsWith("/memloom-page") ||
+      norm === "magpie-memloom" ||
+      norm.startsWith("magpie-memloom@")
+    );
+  });
+
+  if (action === "connect") {
+    filtered.push({ spec: path.resolve(pluginDir) });
+  }
+
+  atomicWriteJsonSync(cfgPath, {
+    ...root,
+    plugins: filtered,
+  });
+}
+
+/**
  * 规范化多端插件平台标识。
  */
 export function normalizePluginPlatform(raw?: string): PluginPlatformId {
@@ -403,6 +444,19 @@ export function installPlatformPlugin(
     });
     agentConnected = conn.ok;
   }
+  if (platform === "magpie") {
+    if (options?.connectAgent !== false) {
+      patchMagpiePluginsJson(homeDir, "connect", destDir);
+    }
+    try {
+      writeMagpieLiveFile(path.join(destDir, "page"), buildMagpieLiveSnapshot(options?.vaultHome), {
+        dashboard: buildMagpieDashboardPayload(options?.vaultHome),
+        studio: null,
+      });
+    } catch {
+      // Ignore snapshot seeding failures if vault path is unavailable at install time
+    }
+  }
 
   // 在 configureAgent（如 ZCode 也会拷贝插件目录）之后落盘安装元数据标记，避免被覆盖
   atomicWriteJsonSync(path.join(destDir, ".memloom-install.json"), {
@@ -457,6 +511,9 @@ export function uninstallPlatformPlugin(
       vaultHome: options?.vaultHome,
     });
     agentDisconnected = disc.ok;
+  }
+  if (platform === "magpie" && options?.keepConfig !== true) {
+    patchMagpiePluginsJson(homeDir, "disconnect", destDir);
   }
 
   return {

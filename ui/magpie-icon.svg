@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-  <polygon points="12 2 2 7 12 12 22 7 12 2" />
-  <polyline points="2 17 12 22 22 17" />
-  <polyline points="2 12 12 17 22 12" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="2" y="2" width="24" height="24" rx="7" stroke-width="1.8" />
+  <path d="M6.5 9.5 C11 9.5, 11 14, 14 14 C17 14, 17 9.5, 21.5 9.5" />
+  <path d="M6.5 18.5 C11 18.5, 11 14, 14 14 C17 14, 17 18.5, 21.5 18.5" />
+  <circle cx="14" cy="14" r="2.4" fill="currentColor" stroke="none" />
 </svg>

@@ -203,12 +203,15 @@ export {
   type OpenCodeMagpieToolDef,
 } from "./opencode-magpie/plugin.js";
 export {
+  buildMagpieDashboardPayload,
   buildMagpieLiveSnapshot,
+  DEFAULT_MAGPIE_STUDIO_PORT,
   processOpenStudioRequest,
   startMagpieHostLoop,
   writeMagpieLiveFile,
   type MagpieLiveSnapshot,
   type MagpieOpenStudioRequest,
+  type MagpieStudioRuntimeMeta,
 } from "./opencode-magpie/magpie-hooks.js";
 export { detectGitBranch } from "./engine/git-branch.js";
 export {

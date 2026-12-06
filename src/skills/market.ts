@@ -3,6 +3,7 @@ import path from "node:path";
 import { atomicWriteJsonSync, nowIso, readJsonSafe, sha256, slugify } from "../config.js";
 import { MAX_SKILL_MD_BYTES, type SkillLedgerFile } from "./ledger.js";
 import { OFFICIAL_REGISTRY_URL, OFFICIAL_UPSTREAM_SKILLS } from "./official-catalog.js";
+import { createProxyAwareFetch, fetchGitHubWithMirrors, fetchSkillsShWithFallback } from "./proxy-fetch.js";
 
 export type MarketSourceKind = "curated" | "skills-sh" | "github" | "well-known" | "registry-json";
 export type MarketCategoryId =
@@ -360,12 +361,14 @@ export class SkillMarketClient {
   readonly marketDir: string;
   readonly registriesPath: string;
   readonly cacheDir: string;
+  private proxyFetch: typeof fetch;
 
   constructor(skillsMetaRoot: string) {
     this.marketDir = path.join(skillsMetaRoot, "market");
     this.registriesPath = path.join(this.marketDir, "registries.json");
     this.cacheDir = path.join(this.marketDir, "cache");
     fs.mkdirSync(this.cacheDir, { recursive: true });
+    this.proxyFetch = createProxyAwareFetch();
   }
 
   private readRegistriesFile(): MarketRegistriesFile {
@@ -559,10 +562,11 @@ export class SkillMarketClient {
     fetcher: typeof fetch = fetch,
   ): Promise<{ sources: MarketSourceEntry[]; officialCount: number; remoteSynced: boolean }> {
     const sources = this.refreshSource(id);
+    const effectiveFetch = fetcher === fetch ? this.proxyFetch : fetcher;
     let remoteSynced = false;
     if (!id || id === "official") {
       try {
-        const res = await fetcher(OFFICIAL_REGISTRY_URL, { signal: AbortSignal.timeout(10_000) });
+        const res = await effectiveFetch(OFFICIAL_REGISTRY_URL, { signal: AbortSignal.timeout(10_000) });
         if (res.ok) {
           const parsed = this.parseRegistrySkills(await res.json(), {
             id: "official",
@@ -587,12 +591,13 @@ export class SkillMarketClient {
     };
   }
 
-  async searchMarket(
+  private async collectMarketResults(
     query: string,
     fetcherOrOptions: typeof fetch | { category?: string; fetcher?: typeof fetch } = fetch,
   ): Promise<MarketSkillItem[]> {
     const opts = typeof fetcherOrOptions === "function" ? { fetcher: fetcherOrOptions } : fetcherOrOptions;
     const fetcher = opts.fetcher ?? fetch;
+    const effectiveFetch = fetcher === fetch ? this.proxyFetch : fetcher;
     const catFilter = opts.category?.trim();
     const q = query.trim().toLowerCase();
     const sources = this.listSources().filter((s) => s.enabled);
@@ -614,29 +619,58 @@ export class SkillMarketClient {
 
     for (const src of sources) {
       if (src.kind === "well-known") {
-        const items = await this.fetchWellKnownIndex(src, fetcher);
+        const items = await this.fetchWellKnownIndex(src, effectiveFetch);
         for (const item of items) {
           if (matchesQueryAndCat(item)) results.push(item);
         }
       } else if (src.kind === "github") {
-        const items = await this.fetchGitHubRepoSkills(src, fetcher);
+        const items = await this.fetchGitHubRepoSkills(src, effectiveFetch);
         for (const item of items) {
           if (matchesQueryAndCat(item)) results.push(item);
         }
       } else if (src.kind === "registry-json") {
-        const items = await this.fetchRegistryJson(src, fetcher);
+        const items = await this.fetchRegistryJson(src, effectiveFetch);
         for (const item of items) {
           if (matchesQueryAndCat(item)) results.push(item);
         }
       } else if (src.kind === "skills-sh" && q.length >= 2) {
-        const shItems = await this.searchSkillsSh(q, fetcher);
+        const shItems = await this.searchSkillsSh(q, effectiveFetch);
         for (const item of shItems) {
           results.push(item);
         }
       }
     }
 
+    return results;
+  }
+
+  async searchMarket(
+    query: string,
+    fetcherOrOptions: typeof fetch | { category?: string; fetcher?: typeof fetch } = fetch,
+  ): Promise<MarketSkillItem[]> {
+    const results = await this.collectMarketResults(query, fetcherOrOptions);
     return results.slice(0, 120);
+  }
+
+  async searchMarketPaged(
+    query: string,
+    fetcherOrOptions: typeof fetch | { category?: string; fetcher?: typeof fetch; page?: number; pageSize?: number } = fetch,
+  ): Promise<{ items: MarketSkillItem[]; total: number; page: number; pageSize: number; totalPages: number }> {
+    const opts = typeof fetcherOrOptions === "function" ? { fetcher: fetcherOrOptions } : fetcherOrOptions;
+    const page = typeof opts.page === "number" && opts.page > 0 ? Math.floor(opts.page) : 1;
+    const pageSize = typeof opts.pageSize === "number" && opts.pageSize > 0 ? Math.min(Math.floor(opts.pageSize), 100) : 20;
+    const results = await this.collectMarketResults(query, opts);
+    const total = results.length;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const safePage = Math.min(page, totalPages);
+    const offset = (safePage - 1) * pageSize;
+    return {
+      items: results.slice(offset, offset + pageSize),
+      total,
+      page: safePage,
+      pageSize,
+      totalPages,
+    };
   }
 
   private async fetchRegistryJson(src: MarketSourceEntry, fetcher: typeof fetch): Promise<MarketSkillItem[]> {
@@ -717,11 +751,17 @@ export class SkillMarketClient {
     const token = process.env.GITHUB_TOKEN?.trim() || process.env.GH_TOKEN?.trim();
     if (token) headers.Authorization = `Bearer ${token}`;
 
+    const effectiveFetch = fetcher === fetch ? this.proxyFetch : fetcher;
     try {
-      const res = await fetcher(`https://api.github.com/repos/${owner}/${repo}/git/trees/HEAD?recursive=1`, {
-        headers,
-        signal: AbortSignal.timeout(10_000),
-      });
+      const res = await (fetcher === fetch
+        ? fetchGitHubWithMirrors(`https://api.github.com/repos/${owner}/${repo}/git/trees/HEAD?recursive=1`, {
+            headers,
+            timeout: 10_000,
+          })
+        : effectiveFetch(`https://api.github.com/repos/${owner}/${repo}/git/trees/HEAD?recursive=1`, {
+            headers,
+            signal: AbortSignal.timeout(10_000),
+          }));
       if (!res.ok) return [];
       const data = (await res.json()) as { tree?: Array<{ path?: string; type?: string }> };
       if (!Array.isArray(data.tree)) return [];

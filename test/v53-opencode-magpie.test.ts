@@ -4,16 +4,20 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
+import { pathToFileURL } from "node:url";
 import {
+  buildMagpieDashboardPayload,
   buildMagpieLiveSnapshot,
   configureAgent,
   createMemloomPlugin,
+  DEFAULT_MAGPIE_STUDIO_PORT,
   doctorAgents,
   getAgentCapability,
   MemloomEngine,
   processOpenStudioRequest,
   writeMagpieLiveFile,
 } from "../src/index.js";
+import { startStudioServer } from "../src/web/studio-server.js";
 
 describe("Memloom v5.3: OpenCode ESM Plugin & Magpie Native Page + Library MCP", () => {
   it("builds self-contained dist/opencode-plugin and dist/magpie-plugin bundles cleanly", () => {
@@ -34,20 +38,47 @@ describe("Memloom v5.3: OpenCode ESM Plugin & Magpie Native Page + Library MCP",
     assert.ok(fs.existsSync(path.join(mpDir, "index.mjs")));
     assert.ok(fs.existsSync(path.join(mpDir, "memloom.hooks.mjs")));
     assert.ok(fs.existsSync(path.join(mpDir, "page", "index.html")));
+    assert.ok(fs.existsSync(path.join(mpDir, "page", "style.css")));
+    assert.ok(fs.existsSync(path.join(mpDir, "page", "app.js")));
     assert.ok(fs.existsSync(path.join(mpDir, "page", "icon.svg")));
     assert.ok(fs.existsSync(path.join(mpDir, "page", "live.js")));
     const mpPkg = JSON.parse(fs.readFileSync(path.join(mpDir, "package.json"), "utf8")) as {
       name?: string;
-      magpie?: { page?: { file?: string; icon?: string }; hooks?: string };
+      magpie?: {
+        page?: { file?: string; icon?: string; service?: { port?: number; option?: string } };
+        hooks?: string;
+        options?: { studioPort?: number };
+      };
     };
     assert.equal(mpPkg.name, "magpie-memloom");
     assert.equal(mpPkg.magpie?.page?.file, "page/index.html");
     assert.equal(mpPkg.magpie?.page?.icon, "page/icon.svg");
+    assert.deepEqual(mpPkg.magpie?.page?.service, { port: DEFAULT_MAGPIE_STUDIO_PORT, option: "studioPort" });
+    assert.equal(mpPkg.magpie?.options?.studioPort, DEFAULT_MAGPIE_STUDIO_PORT);
     assert.equal(mpPkg.magpie?.hooks, "./memloom.hooks.mjs");
 
     const pageHtml = fs.readFileSync(path.join(mpDir, "page", "index.html"), "utf8");
+    const pageCss = fs.readFileSync(path.join(mpDir, "page", "style.css"), "utf8");
+    const pageJs = fs.readFileSync(path.join(mpDir, "page", "app.js"), "utf8");
+    const pageIcon = fs.readFileSync(path.join(mpDir, "page", "icon.svg"), "utf8");
     assert.ok(pageHtml.includes("_magpie/bridge.js"));
+    assert.ok(pageHtml.includes('name="memloom-magpie-page"'));
+    assert.ok(pageHtml.includes('href="style.css"'));
+    assert.ok(pageHtml.includes('src="live.js"'));
+    assert.ok(pageHtml.includes('src="app.js"'));
+    assert.ok(pageHtml.includes('id="app-root"'));
+    assert.ok(!/<script(?![^>]*\bsrc=)[^>]*>/i.test(pageHtml), "page/index.html must not contain inline <script> blocks");
+    assert.ok(!/<style[\s>]/i.test(pageHtml), "page/index.html must not contain inline <style> blocks");
     assert.ok(!/<script[^>]+src=["']https?:/i.test(pageHtml));
+    assert.ok(pageCss.includes("#14b8a6"));
+    assert.ok(pageCss.includes("#0c1118"));
+    assert.ok(pageCss.includes(".rail-logo"));
+    assert.ok(pageJs.includes("memloom-magpie-page"));
+    assert.ok(pageJs.includes("MemloomMagpieStudio"));
+    assert.ok(pageJs.includes("MemloomMagpieDashboard"));
+    assert.ok(pageJs.includes("ml-s"));
+    assert.ok(pageIcon.includes('viewBox="0 0 28 28"'));
+    assert.ok(pageIcon.includes("M6.5 9.5"));
   });
 
   it("connects Magpie library.json non-destructively and writes OpenCode AGENTS.md guidance", () => {
@@ -154,10 +185,18 @@ describe("Memloom v5.3: OpenCode ESM Plugin & Magpie Native Page + Library MCP",
       engine.queue.stop();
 
       const snap = buildMagpieLiveSnapshot(vault);
+      const dashboard = buildMagpieDashboardPayload(vault);
       assert.equal(snap.tierStats.l1Count >= 1, true);
-      const livePath = writeMagpieLiveFile(pageDir, snap);
+      assert.ok(typeof snap.tierWatermarks.l1BudgetBytes === "number" && snap.tierWatermarks.l1BudgetBytes > 0);
+      assert.ok(Array.isArray(snap.recentDocs));
+      assert.ok(Array.isArray(snap.pendingInboxItems));
+      assert.ok(Array.isArray(snap.openTaskItems));
+      assert.ok(typeof snap.skills.total === "number" && Array.isArray(snap.skills.items));
+      const livePath = writeMagpieLiveFile(pageDir, snap, { dashboard, studio: null });
       const liveText = fs.readFileSync(livePath, "utf8");
       assert.ok(liveText.startsWith("globalThis.MemloomMagpieLive = "));
+      assert.ok(liveText.includes("globalThis.MemloomMagpieDashboard = "));
+      assert.ok(liveText.includes("globalThis.MemloomMagpieStudio = "));
       assert.ok(liveText.includes("Magpie page uses local live.js"));
 
       const now = 1_700_000_000_000;
@@ -188,15 +227,19 @@ describe("Memloom v5.3: OpenCode ESM Plugin & Magpie Native Page + Library MCP",
     }
   });
 
-  it("installs OpenCode and Magpie bundles cleanly via `memloom install-plugin` CLI", () => {
+  it("installs OpenCode and Magpie bundles cleanly via `memloom install-plugin` CLI", async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "memloom-v53-cli-"));
+    const prevNoAutoStart = process.env.MEMLOOM_MAGPIE_NO_AUTOSTART;
+    process.env.MEMLOOM_MAGPIE_NO_AUTOSTART = "1";
     try {
       const cliJs = path.resolve("dist/cli.js");
       const ocDest = path.join(tmp, "oc-plugin");
       const mpDest = path.join(tmp, "mp-plugin");
+      const isolatedEnv = { ...process.env, HOME: tmp, USERPROFILE: tmp };
 
       const r1 = spawnSync(process.execPath, [cliJs, "install-plugin", "opencode", "--target", ocDest], {
         encoding: "utf8",
+        env: isolatedEnv,
         timeout: 8000,
       });
       assert.equal(r1.status, 0, r1.stderr);
@@ -205,12 +248,73 @@ describe("Memloom v5.3: OpenCode ESM Plugin & Magpie Native Page + Library MCP",
 
       const r2 = spawnSync(process.execPath, [cliJs, "install-plugin", "magpie", "--target", mpDest], {
         encoding: "utf8",
+        env: isolatedEnv,
         timeout: 8000,
       });
       assert.equal(r2.status, 0, r2.stderr);
       assert.ok(fs.existsSync(path.join(mpDest, "memloom.hooks.mjs")));
       assert.ok(fs.existsSync(path.join(mpDest, "page", "index.html")));
+
+      const hooksMod = (await import(pathToFileURL(path.join(mpDest, "memloom.hooks.mjs")).href)) as {
+        onRequest?: unknown;
+      };
+      assert.equal(typeof hooksMod.onRequest, "function");
+      assert.equal((hooksMod.onRequest as () => unknown)(), undefined);
     } finally {
+      if (prevNoAutoStart === undefined) delete process.env.MEMLOOM_MAGPIE_NO_AUTOSTART;
+      else process.env.MEMLOOM_MAGPIE_NO_AUTOSTART = prevNoAutoStart;
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("allows localhost WebView CORS preflight and POST /api/tool when allowLocalhostOrigins is true", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "memloom-v53-cors-"));
+    const vault = path.join(tmp, "vault");
+    const srv = await startStudioServer({
+      port: 0,
+      vaultHome: vault,
+      allowLocalhostOrigins: true,
+    });
+    try {
+      const allowedOrigin = "http://127.0.0.1:43210";
+      const preflight = await fetch(`${srv.url}/api/tool`, {
+        method: "OPTIONS",
+        headers: {
+          Origin: allowedOrigin,
+          "Access-Control-Request-Method": "POST",
+          "Access-Control-Request-Headers": "Content-Type, X-Memloom-Token",
+        },
+      });
+      assert.equal(preflight.status, 204);
+      assert.equal(preflight.headers.get("access-control-allow-origin"), allowedOrigin);
+
+      const toolResp = await fetch(`${srv.url}/api/tool`, {
+        method: "POST",
+        headers: {
+          Origin: allowedOrigin,
+          "Content-Type": "application/json",
+          "X-Memloom-Token": srv.token,
+        },
+        body: JSON.stringify({ name: "memloom_app_dashboard", arguments: {} }),
+      });
+      assert.equal(toolResp.status, 200);
+      assert.equal(toolResp.headers.get("access-control-allow-origin"), allowedOrigin);
+      const body = (await toolResp.json()) as { ok?: boolean; structuredContent?: { status?: unknown } };
+      assert.equal(body.ok, true);
+      assert.ok(body.structuredContent?.status);
+
+      const evilResp = await fetch(`${srv.url}/api/tool`, {
+        method: "POST",
+        headers: {
+          Origin: "https://evil.example",
+          "Content-Type": "application/json",
+          "X-Memloom-Token": srv.token,
+        },
+        body: JSON.stringify({ name: "memloom_app_dashboard", arguments: {} }),
+      });
+      assert.equal(evilResp.status, 403);
+    } finally {
+      await srv.close();
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });

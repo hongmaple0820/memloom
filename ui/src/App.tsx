@@ -4,12 +4,17 @@ import { type LocaleSetting } from "../i18n.js";
 import type { DashboardPayload, FullNote, IconName, MainTab, MemoryTier, SkillItem } from "../ui-helpers.js";
 import {
   callServer,
+  detectMagpieTheme,
+  getMagpieInitialDashboard,
+  getMagpieServiceConfig,
   getWebStudioToken,
   isDshBridge,
+  isMagpiePage,
   isWebStudio,
   loadSavedTheme,
   makeTranslator,
   mcpApp,
+  reloadMagpieLiveScript,
   saveThemeSetting,
   tAntiRotStatus,
   tEnum,
@@ -103,7 +108,7 @@ export function App() {
     const root = document.documentElement;
     if (theme === "light" || theme === "dark") {
       root.dataset.theme = theme;
-      if (!isWebStudio && !isDshBridge) applyDocumentTheme(theme);
+      if (!isWebStudio && !isDshBridge && !isMagpiePage) applyDocumentTheme(theme);
     } else if (hostTheme) {
       root.dataset.theme = hostTheme;
     } else {
@@ -169,6 +174,103 @@ export function App() {
     if (isDshBridge) {
       void refreshDashboard();
       return;
+    }
+
+    if (isMagpiePage) {
+      let active = true;
+      let visible = true;
+      let sseOpen = false;
+      let refreshDebounce = 0;
+      let es: EventSource | null = null;
+      let pollTimer = 0;
+
+      const initialDash = getMagpieInitialDashboard();
+      if (initialDash?.status) {
+        applyDashboardPayload(initialDash as unknown as DashboardPayload);
+      }
+
+      const applyMagpieThemeObj = (th: unknown) => {
+        if (!active) return;
+        const resolved = detectMagpieTheme(th);
+        if (resolved) setHostTheme(resolved);
+        if (th && typeof th === "object" && typeof (th as { lang?: unknown }).lang === "string") {
+          const lang = String((th as { lang?: unknown }).lang || "").trim();
+          if (lang) setHostLocale(lang);
+        }
+      };
+
+      const connectSse = () => {
+        if (!active || es) return;
+        const { apiBase, token } = getMagpieServiceConfig();
+        if (!apiBase || !token) return;
+        try {
+          es = new EventSource(`${apiBase}/api/events?token=${encodeURIComponent(token)}`);
+          es.onopen = () => {
+            sseOpen = true;
+          };
+          es.onerror = () => {
+            sseOpen = false;
+          };
+          es.addEventListener("update", () => {
+            window.clearTimeout(refreshDebounce);
+            refreshDebounce = window.setTimeout(() => {
+              void refreshDashboard().catch(() => {});
+            }, 280);
+          });
+        } catch {
+          sseOpen = false;
+        }
+      };
+
+      const m = (globalThis as unknown as {
+        magpie?: {
+          ready?: Promise<unknown>;
+          visible?: boolean;
+          onTheme?: (cb: (th: unknown) => void) => void;
+          onVisibility?: (cb: (v: boolean) => void) => void;
+        };
+      }).magpie;
+
+      const bootstrap = async () => {
+        if (m) {
+          if (typeof m.visible === "boolean") visible = m.visible;
+          m.onTheme?.(applyMagpieThemeObj);
+          m.onVisibility?.((v) => {
+            visible = v !== false;
+            if (visible) {
+              void refreshDashboard().catch(() => {});
+            }
+          });
+          if (m.ready && typeof m.ready.then === "function") {
+            const readyVal = await Promise.race([
+              m.ready.catch(() => null),
+              new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 500)),
+            ]);
+            if (readyVal) applyMagpieThemeObj(readyVal);
+          }
+        }
+        if (!active) return;
+        connectSse();
+        await refreshDashboard().catch(() => {});
+      };
+
+      void bootstrap();
+      pollTimer = window.setInterval(() => {
+        if (!active || !visible || document.hidden) return;
+        if (!sseOpen) {
+          void reloadMagpieLiveScript().then(() => {
+            connectSse();
+            return refreshDashboard().catch(() => {});
+          });
+        }
+      }, 4000);
+
+      return () => {
+        active = false;
+        window.clearTimeout(refreshDebounce);
+        window.clearInterval(pollTimer);
+        es?.close();
+      };
     }
 
     mcpApp.ontoolresult = (result) => {

@@ -10,20 +10,21 @@ function MemloomSidebarIcon(props: { size?: number }) {
   return createElement(
     "svg",
     {
-      viewBox: "0 0 24 24",
+      viewBox: "0 0 28 28",
       width: size,
       height: size,
       fill: "none",
       stroke: "currentColor",
-      strokeWidth: 1.8,
+      strokeWidth: 2,
       strokeLinecap: "round",
       strokeLinejoin: "round",
       "data-dsh-plugin": "dsh-memloom-bridge",
       "data-dsh-part": "sidebar-icon",
     },
-    createElement("polygon", { points: "12 2 2 7 12 12 22 7 12 2" }),
-    createElement("polyline", { points: "2 17 12 22 22 17" }),
-    createElement("polyline", { points: "2 12 12 17 22 12" }),
+    createElement("rect", { x: 2, y: 2, width: 24, height: 24, rx: 7, strokeWidth: 1.8 }),
+    createElement("path", { d: "M6.5 9.5 C11 9.5, 11 14, 14 14 C17 14, 17 9.5, 21.5 9.5" }),
+    createElement("path", { d: "M6.5 18.5 C11 18.5, 11 14, 14 14 C17 14, 17 18.5, 21.5 18.5" }),
+    createElement("circle", { cx: 14, cy: 14, r: 2.4, fill: "currentColor", stroke: "none" }),
   );
 }
 

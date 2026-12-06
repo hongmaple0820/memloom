@@ -98,6 +98,10 @@ export function SkillMarketTab(props: {
   const [items, setItems] = useState<MarketItem[]>([]);
   const [sources, setSources] = useState(props.data.marketSources ?? []);
   const [searching, setSearching] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(20);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
 
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -116,16 +120,21 @@ export function SkillMarketTab(props: {
     };
   }, []);
 
-  const runSearch = async (qVal: string, catVal: string) => {
+  const runSearch = async (qVal: string, catVal: string, pageNum = 1) => {
     setSearching(true);
     try {
       const res = await callServer("memloom_app_skill_action", {
         op: "market_search",
         query: qVal,
         category: catVal === "all" ? undefined : catVal,
+        page: pageNum,
+        pageSize,
       });
       if (!mountedRef.current) return;
       setItems((res.items as MarketItem[]) || []);
+      setTotal(typeof res.total === "number" ? res.total : 0);
+      setPage(typeof res.page === "number" ? res.page : 1);
+      setTotalPages(typeof res.totalPages === "number" ? res.totalPages : 0);
       if (Array.isArray(res.sources)) setSources(res.sources as typeof sources);
     } catch (err) {
       if (mountedRef.current) props.onToast(String(err), true);
@@ -135,8 +144,9 @@ export function SkillMarketTab(props: {
   };
 
   useEffect(() => {
+    setPage(1); // Reset to page 1 when search changes
     const timer = window.setTimeout(() => {
-      void runSearch(query, category);
+      void runSearch(query, category, 1);
     }, 280);
     return () => window.clearTimeout(timer);
   }, [query, category, props.data.skills.length]);
@@ -346,6 +356,32 @@ export function SkillMarketTab(props: {
         </div>
       ) : (
         <div class="domain-grid">{listedItems.map(renderCard)}</div>
+      )}
+
+      {totalPages > 1 && (
+        <div class="row" style={{ marginTop: "16px", alignItems: "center", justifyContent: "center", gap: "12px" }}>
+          <button
+            type="button"
+            class="btn btn-sm"
+            disabled={page <= 1 || searching}
+            onClick={() => void runSearch(query, category, page - 1)}
+          >
+            <Icon name="chevronLeft" size={12} />
+            <span>{t("btnPrevPage")}</span>
+          </button>
+          <span class="mono" style={{ fontSize: "13px", color: "var(--fg-muted)" }}>
+            {page} / {totalPages} ({total})
+          </span>
+          <button
+            type="button"
+            class="btn btn-sm"
+            disabled={page >= totalPages || searching}
+            onClick={() => void runSearch(query, category, page + 1)}
+          >
+            <span>{t("btnNextPage")}</span>
+            <Icon name="chevronRight" size={12} />
+          </button>
+        </div>
       )}
 
       <Drawer

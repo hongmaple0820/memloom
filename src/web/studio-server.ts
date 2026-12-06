@@ -14,6 +14,7 @@ export interface StudioServerOptions {
   token?: string;
   idleTimeoutMs?: number;
   registerSession?: boolean;
+  allowLocalhostOrigins?: boolean;
   onIdleShutdown?: () => void;
 }
 
@@ -41,10 +42,27 @@ function parseCookies(header?: string): Record<string, string> {
   return out;
 }
 
-function isAllowedOrigin(origin: string | undefined, port: number): boolean {
+function isAllowedOrigin(origin: string | undefined, port: number, allowLocalhostOrigins = false): boolean {
   if (!origin) return true;
   const clean = origin.trim().toLowerCase();
-  return clean === `http://127.0.0.1:${port}` || clean === `http://localhost:${port}`;
+  if (clean === `http://127.0.0.1:${port}` || clean === `http://localhost:${port}`) {
+    return true;
+  }
+  if (!allowLocalhostOrigins) return false;
+  if (clean === "null") return true;
+  return /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(clean) || /^(wails|https?):\/\/wails\.localhost(:\d+)?$/i.test(clean);
+}
+
+function buildCorsHeaders(origin: string | undefined, allowLocalhostOrigins: boolean): Record<string, string> {
+  if (!allowLocalhostOrigins || !origin) return {};
+  const clean = origin.trim();
+  return {
+    "Access-Control-Allow-Origin": clean.toLowerCase() === "null" ? "*" : clean,
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, X-Memloom-Token",
+    "Access-Control-Max-Age": "600",
+    Vary: "Origin",
+  };
 }
 
 function constantTimeEquals(a: string, b: string): boolean {
@@ -142,14 +160,23 @@ export async function startStudioServer(options: StudioServerOptions = {}): Prom
   }, 1500);
   pollTimer.unref?.();
 
+  const allowLocalhostOrigins = Boolean(options.allowLocalhostOrigins);
+
   const server = http.createServer(async (req, res) => {
+    const corsHeaders = buildCorsHeaders(req.headers.origin, allowLocalhostOrigins);
     try {
       const urlObj = new URL(req.url || "/", `http://127.0.0.1:${port || 80}`);
       const pathname = urlObj.pathname;
 
-      if (!isAllowedOrigin(req.headers.origin, port)) {
-        res.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
+      if (!isAllowedOrigin(req.headers.origin, port, allowLocalhostOrigins)) {
+        res.writeHead(403, { "Content-Type": "application/json; charset=utf-8", ...corsHeaders });
         res.end(JSON.stringify({ error: "Forbidden cross-origin request" }));
+        return;
+      }
+
+      if (req.method === "OPTIONS" && allowLocalhostOrigins) {
+        res.writeHead(204, corsHeaders);
+        res.end();
         return;
       }
 
@@ -160,7 +187,7 @@ export async function startStudioServer(options: StudioServerOptions = {}): Prom
       const authorized = Boolean(presented && constantTimeEquals(presented, token));
 
       if (!authorized) {
-        res.writeHead(401, { "Content-Type": "application/json; charset=utf-8" });
+        res.writeHead(401, { "Content-Type": "application/json; charset=utf-8", ...corsHeaders });
         res.end(JSON.stringify({ error: "Unauthorized: valid Memloom Studio token required" }));
         return;
       }
@@ -169,7 +196,7 @@ export async function startStudioServer(options: StudioServerOptions = {}): Prom
 
       if (req.method === "GET" && pathname === "/api/health") {
         const eng = dispatcher.getEngine();
-        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...corsHeaders });
         res.end(
           JSON.stringify({
             ok: true,
@@ -192,6 +219,7 @@ export async function startStudioServer(options: StudioServerOptions = {}): Prom
         const headers: Record<string, string> = {
           "Content-Type": "text/html; charset=utf-8",
           "Cache-Control": "no-store",
+          ...corsHeaders,
         };
         if (queryToken) {
           headers["Set-Cookie"] = `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/`;
@@ -206,6 +234,7 @@ export async function startStudioServer(options: StudioServerOptions = {}): Prom
           "Content-Type": "text/event-stream; charset=utf-8",
           "Cache-Control": "no-cache, no-transform",
           Connection: "keep-alive",
+          ...corsHeaders,
         });
         res.write(`: connected\n\n`);
         sseClients.add(res);
@@ -222,7 +251,7 @@ export async function startStudioServer(options: StudioServerOptions = {}): Prom
           const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk));
           total += buf.length;
           if (total > MAX_BODY_BYTES) {
-            res.writeHead(413, { "Content-Type": "application/json; charset=utf-8" });
+            res.writeHead(413, { "Content-Type": "application/json; charset=utf-8", ...corsHeaders });
             res.end(JSON.stringify({ error: "Payload too large" }));
             return;
           }
@@ -233,13 +262,13 @@ export async function startStudioServer(options: StudioServerOptions = {}): Prom
           arguments?: Record<string, unknown>;
         };
         if (!parsed.name) {
-          res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+          res.writeHead(400, { "Content-Type": "application/json; charset=utf-8", ...corsHeaders });
           res.end(JSON.stringify({ error: "Missing tool name" }));
           return;
         }
         const result = await dispatcher.callTool(parsed.name, parsed.arguments ?? {});
         scheduleCheck("tool-call");
-        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...corsHeaders });
         res.end(
           JSON.stringify({
             ok: !result.isError,
@@ -250,10 +279,10 @@ export async function startStudioServer(options: StudioServerOptions = {}): Prom
         return;
       }
 
-      res.writeHead(404, { "Content-Type": "application/json; charset=utf-8" });
+      res.writeHead(404, { "Content-Type": "application/json; charset=utf-8", ...corsHeaders });
       res.end(JSON.stringify({ error: "Not found" }));
     } catch (err) {
-      res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+      res.writeHead(500, { "Content-Type": "application/json; charset=utf-8", ...corsHeaders });
       res.end(JSON.stringify({ error: String(err) }));
     }
   });

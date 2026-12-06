@@ -86,7 +86,7 @@ resolve_spec() {
     opencode)
       echo "opencode|memloom-opencode|${HOME}/.config/opencode/plugins/memloom|${HOME}/.config/opencode|opencode-plugin" ;;
     magpie)
-      echo "magpie|memloom-magpie|${HOME}/.config/magpie/plugins/memloom-page|${HOME}/.config/magpie|magpie-plugin" ;;
+      echo "magpie|memloom-magpie|${HOME}/.config/magpie/memloom-plugin|${HOME}/.config/magpie|magpie-plugin" ;;
     *)
       echo "Unsupported platform: $1" >&2
       exit 1 ;;
@@ -150,6 +150,24 @@ EOF
     if [ ! -f "$PATCH_FILE" ] || ! grep -q "dsh-memloom-bridge" "$PATCH_FILE"; then
       printf "\n- insert:\n    - id: memloom-bridge\n      name: dsh-memloom-bridge\n" >> "$PATCH_FILE"
     fi
+  fi
+
+  if [ "$CANONICAL" = "magpie" ]; then
+    PLUGINS_JSON="${HOME}/.config/magpie/plugins.json"
+    node -e '
+      const fs = require("node:fs");
+      const p = process.argv[1];
+      const dir = process.argv[2];
+      if (fs.existsSync(p) && !fs.existsSync(p + ".memloom.bak")) {
+        fs.copyFileSync(p, p + ".memloom.bak");
+      }
+      let root = {};
+      try { if (fs.existsSync(p)) root = JSON.parse(fs.readFileSync(p, "utf8")); } catch {}
+      const list = Array.isArray(root.plugins) ? root.plugins : [];
+      const kept = list.filter((e) => !e || typeof e.spec !== "string" || !/memloom-plugin|memloom-page|magpie-memloom/i.test(e.spec));
+      kept.push({ spec: dir });
+      fs.writeFileSync(p, JSON.stringify({ ...root, plugins: kept }, null, 2) + "\n", "utf8");
+    ' "$PLUGINS_JSON" "$INSTALL_DIR"
   fi
 
   echo "Installed Memloom ${TAG} plugin for [${CANONICAL}] -> ${INSTALL_DIR}"

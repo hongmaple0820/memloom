@@ -32,13 +32,28 @@ describe("Memloom v5.4: Standard Install, Uninstall, Update, Auto-Update & Safe 
         JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ type: "command", command: "echo user-keep" }] }] } }),
         "utf8",
       );
+      fs.writeFileSync(
+        path.join(home, ".config", "magpie", "plugins.json"),
+        JSON.stringify({ plugins: [{ spec: "@magpie-community/page-day-card@latest" }], prefer: { theme: "dark" } }),
+        "utf8",
+      );
 
       for (const platform of ["zcode", "claude-code", "dsh", "magpie", "opencode"] as const) {
         const res = installPlatformPlugin(platform, { homeDir: home, vaultHome: vault });
         assert.equal(res.installed, true);
         assert.equal(res.agentConnected, true);
         assert.ok(fs.existsSync(path.join(res.pluginDir, ".memloom-install.json")));
+        if (platform === "magpie") {
+          assert.ok(res.pluginDir.endsWith(path.join(".config", "magpie", "memloom-plugin")));
+        }
       }
+
+      const magpiePluginsAfterInstall = JSON.parse(
+        fs.readFileSync(path.join(home, ".config", "magpie", "plugins.json"), "utf8"),
+      ) as { plugins: Array<{ spec?: string }>; prefer?: { theme?: string } };
+      assert.equal(magpiePluginsAfterInstall.prefer?.theme, "dark");
+      assert.ok(magpiePluginsAfterInstall.plugins.some((p) => p.spec === "@magpie-community/page-day-card@latest"));
+      assert.ok(magpiePluginsAfterInstall.plugins.some((p) => p.spec?.endsWith("memloom-plugin")));
 
       const listAfterInstall = inspectAllPlugins(home);
       for (const id of ["zcode", "claude-code", "dsh", "magpie", "opencode"]) {
@@ -53,6 +68,15 @@ describe("Memloom v5.4: Standard Install, Uninstall, Update, Auto-Update & Safe 
       assert.equal(disc.memoryPreserved, true);
       assert.equal(fs.existsSync(path.join(home, ".claude", "plugins", "memloom")), false);
       assert.ok(fs.readFileSync(path.join(home, ".claude", "settings.json"), "utf8").includes("user-keep"));
+
+      const discMagpie = uninstallPlatformPlugin("magpie", { homeDir: home, vaultHome: vault });
+      assert.equal(discMagpie.wasInstalled, true);
+      const magpiePluginsAfterUninstall = JSON.parse(
+        fs.readFileSync(path.join(home, ".config", "magpie", "plugins.json"), "utf8"),
+      ) as { plugins: Array<{ spec?: string }>; prefer?: { theme?: string } };
+      assert.equal(magpiePluginsAfterUninstall.prefer?.theme, "dark");
+      assert.ok(magpiePluginsAfterUninstall.plugins.some((p) => p.spec === "@magpie-community/page-day-card@latest"));
+      assert.ok(!magpiePluginsAfterUninstall.plugins.some((p) => p.spec?.includes("memloom-plugin")));
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

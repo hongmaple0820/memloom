@@ -425,8 +425,14 @@ async function buildPluginBundle() {
   const magpiePageDir = path.join(magpieOutDir, "page");
   fs.mkdirSync(magpiePageDir, { recursive: true });
   fs.copyFileSync(path.join(rootDir, "ui", "magpie-page.html"), path.join(magpiePageDir, "index.html"));
+  fs.copyFileSync(path.join(rootDir, "dist", "ui", "workbench.css"), path.join(magpiePageDir, "style.css"));
+  fs.copyFileSync(path.join(rootDir, "dist", "ui", "workbench.js"), path.join(magpiePageDir, "app.js"));
   fs.copyFileSync(path.join(rootDir, "ui", "magpie-icon.svg"), path.join(magpiePageDir, "icon.svg"));
-  fs.writeFileSync(path.join(magpiePageDir, "live.js"), "globalThis.MemloomMagpieLive = null;\n", "utf8");
+  fs.writeFileSync(
+    path.join(magpiePageDir, "live.js"),
+    "globalThis.MemloomMagpieLive = null;\nglobalThis.MemloomMagpieDashboard = null;\nglobalThis.MemloomMagpieStudio = null;\n",
+    "utf8",
+  );
   writeJson(path.join(magpieOutDir, "package.json"), {
     name: "magpie-memloom",
     version,
@@ -448,12 +454,17 @@ async function buildPluginBundle() {
         },
         file: "page/index.html",
         icon: "page/icon.svg",
+        service: {
+          port: 19621,
+          option: "studioPort",
+        },
       },
       hooks: "./memloom.hooks.mjs",
       permissions: [],
       options: {
         lang: "auto",
         vaultHome: "",
+        studioPort: 19621,
       },
     },
   });
