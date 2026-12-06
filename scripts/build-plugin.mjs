@@ -27,8 +27,12 @@ async function buildPluginBundle() {
   fs.mkdirSync(binDir, { recursive: true });
   fs.mkdirSync(uiOutDir, { recursive: true });
 
-  // 1. Copy static plugin metadata, logo, rules, skills
+  // 1. Copy static plugin metadata, logo, rules, skills, and root LICENSE
   copyRecursive(path.join(rootDir, "plugin"), outDir);
+  const rootLicense = path.join(rootDir, "LICENSE");
+  if (fs.existsSync(rootLicense)) {
+    fs.copyFileSync(rootLicense, path.join(outDir, "LICENSE"));
+  }
 
   // 2. Copy built single-file Workbench UI HTML
   const builtHtml = path.join(rootDir, "dist", "ui", "workbench.html");
@@ -136,6 +140,9 @@ async function buildPluginBundle() {
       fs.copyFileSync(path.join(binDir, "memloom-hook.mjs"), path.join(destDir, "bin", "memloom-hook.mjs"));
     }
     fs.copyFileSync(builtHtml, path.join(destDir, "ui", "workbench.html"));
+    if (fs.existsSync(rootLicense)) {
+      fs.copyFileSync(rootLicense, path.join(destDir, "LICENSE"));
+    }
     if (fs.existsSync(skillsSrc)) {
       copyRecursive(skillsSrc, path.join(destDir, "skills"));
     }
@@ -325,10 +332,15 @@ async function buildPluginBundle() {
   });
   fs.copyFileSync(path.join(binDir, "memloom-mcp.mjs"), path.join(dshOutDir, "bin", "memloom-mcp.mjs"));
   fs.copyFileSync(builtHtml, path.join(dshOutDir, "ui", "workbench.html"));
+  if (fs.existsSync(rootLicense)) {
+    fs.copyFileSync(rootLicense, path.join(dshOutDir, "LICENSE"));
+  }
   writeJson(path.join(dshOutDir, "package.json"), {
     name: "dsh-memloom-bridge",
     version,
     description: "Thin Cordis sidebar shell & RPC bridge hosting Memloom Studio inside DeepSeek Harness.",
+    license: "SEE LICENSE IN LICENSE",
+    author: "鸿枫 (hongmaple)",
     type: "module",
     engines: {
       node: ">=20",
@@ -340,7 +352,7 @@ async function buildPluginBundle() {
       "./client": "./lib/client.js",
       "./package.json": "./package.json",
     },
-    files: ["lib", "bin", "ui", "cordis.patch.yml", "README.md"],
+    files: ["lib", "bin", "ui", "cordis.patch.yml", "README.md", "LICENSE"],
     dsh: {
       bundle: {
         patch: "./cordis.patch.yml",
@@ -390,6 +402,8 @@ async function buildPluginBundle() {
     name: "opencode-memloom",
     version,
     description,
+    license: "SEE LICENSE IN LICENSE",
+    author: "鸿枫 (hongmaple)",
     type: "module",
     main: "./index.mjs",
     exports: {
@@ -437,9 +451,11 @@ async function buildPluginBundle() {
     name: "magpie-memloom",
     version,
     description: "Memloom Cognitive & Procedural Memory page and shared tools plugin for Magpie.",
+    license: "SEE LICENSE IN LICENSE",
+    author: "鸿枫 (hongmaple)",
     type: "module",
     main: "./index.mjs",
-    files: ["index.mjs", "memloom.hooks.mjs", "page", "bin", "ui", "skills", "README.md"],
+    files: ["index.mjs", "memloom.hooks.mjs", "page", "bin", "ui", "skills", "README.md", "LICENSE"],
     keywords: ["magpie", "magpie-plugin", "magpie-page", "magpie-tools", "opencode-plugin", "memloom"],
     engines: {
       magpie: ">=0.1.1318",

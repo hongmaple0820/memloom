@@ -328,6 +328,7 @@ export {
 } from "./system/versions.js";
 export {
   inspectAllPlugins,
+  installAllDetectedPlugins,
   installPlatformPlugin,
   uninstallPlatformPlugin,
   planFullUninstall,

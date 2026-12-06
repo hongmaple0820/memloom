@@ -6,9 +6,9 @@
   <title>Memloom v5.0 — Zero-SQLite Tiered Cognitive &amp; Procedural Memory OS</title>
   <meta name="description" content="Memloom is a local-first, zero-SQLite tiered cognitive and procedural memory OS with a modular Preact Studio, 12-agent switchboard and 8 platform plugin bundles." />
   <meta property="og:title" content="Memloom v5.0" />
-  <meta property="og:description" content="Zero-SQLite tiered cognitive & procedural memory OS — local-first, 100% dsh-mnemon compatible." />
-  <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="site.css" />
+  <meta property="og:description" content="Zero-SQLite tiered cognitive &amp; procedural memory OS — local-first, 100% dsh-mnemon compatible." />
+  <link rel="icon" href="./assets/logo.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./site.css" />
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
@@ -28,6 +28,7 @@
       </a>
 
       <nav class="nav" id="nav">
+        <a href="#showcase" data-i18n="navShowcase">Studio</a>
         <a href="#features" data-i18n="navFeatures">Features</a>
         <a href="#install" data-i18n="navInstall">Install</a>
         <a href="#agents" data-i18n="navAgents">Agents</a>
@@ -60,6 +61,7 @@
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#install" data-i18n="heroCta">Get started</a>
+          <a class="btn" href="#showcase" data-i18n="heroTour">Studio tour</a>
           <a class="btn" href="https://github.com/hongmaple0820/memloom" target="_blank" rel="noopener" data-i18n="heroGithub">View on GitHub</a>
           <a class="btn btn-ghost" href="https://scale-os.hongmaple.top/" target="_blank" rel="noopener" data-i18n="heroSite">Author website</a>
         </div>
@@ -69,6 +71,101 @@
           <li><strong>8</strong><span data-i18n="statBundles">Plugin bundles</span></li>
           <li><strong>0</strong><span data-i18n="statSqlite">SQLite databases</span></li>
         </ul>
+      </div>
+    </section>
+
+    <section class="section alt" id="showcase">
+      <div class="wrap">
+        <header class="section-head">
+          <h2 data-i18n="showcaseTitle">Memloom Studio v5.0 visual tour</h2>
+          <p data-i18n="showcaseSub">Click any card to preview in the stage, or click the stage image to zoom full screen.</p>
+        </header>
+
+        <div class="showcase-stage">
+          <div class="stage-bar">
+            <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="stage-title" id="stageTitle">Composable Memory Board</span>
+            <span class="stage-count" id="stageCount">1 / 6</span>
+            <div class="stage-actions">
+              <button class="btn-icon stage-nav" id="stagePrev" type="button" aria-label="Previous screenshot">←</button>
+              <button class="btn-icon stage-nav" id="stageNext" type="button" aria-label="Next screenshot">→</button>
+              <button class="btn-icon stage-zoom" id="stageZoom" type="button" data-i18n="zoomHint">Zoom</button>
+            </div>
+          </div>
+          <button class="stage-frame" id="stageFrame" type="button" aria-label="Open full screen preview">
+            <img id="stageImg" src="./screenshots/01-composable-board.jpg" alt="Memloom Studio screenshot" decoding="async"
+                 onerror="if(!this.dataset.fb){this.dataset.fb='1';var f=this.getAttribute('src').replace(/^\.\//,'');this.src='https://raw.githubusercontent.com/hongmaple0820/memloom/main/docs/'+f;}" />
+          </button>
+          <p class="stage-caption" id="stageCaption">Hot-switch between L0–L3 Tiered Memory and General On-Demand strategies, toggle 5 memory/skill sources, 7 capability enhancements, or add custom extensions.</p>
+        </div>
+
+        <div class="grid gallery-grid" id="galleryGrid">
+          <button class="shot-card active" type="button" data-shot="0">
+            <div class="shot-thumb">
+              <img src="./screenshots/01-composable-board.jpg" alt="Composable Memory Board" decoding="async"
+                   onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://raw.githubusercontent.com/hongmaple0820/memloom/main/docs/screenshots/01-composable-board.jpg';}" />
+            </div>
+            <div class="shot-meta">
+              <strong data-i18n="shot1Title">1. Composable Memory Board</strong>
+              <span data-i18n="shot1Short">Hot-switch strategies, 5 sources &amp; 7 enhancements</span>
+            </div>
+          </button>
+
+          <button class="shot-card" type="button" data-shot="1">
+            <div class="shot-thumb">
+              <img src="./screenshots/02-tiered-memory.jpg" alt="L0–L3 Tiered Memory Engine" decoding="async"
+                   onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://raw.githubusercontent.com/hongmaple0820/memloom/main/docs/screenshots/02-tiered-memory.jpg';}" />
+            </div>
+            <div class="shot-meta">
+              <strong data-i18n="shot2Title">2. L0–L3 Tiered Memory Engine</strong>
+              <span data-i18n="shot2Short">Byte-budget governance, code anchors &amp; lineage diff</span>
+            </div>
+          </button>
+
+          <button class="shot-card" type="button" data-shot="2">
+            <div class="shot-thumb">
+              <img src="./screenshots/03-spaces-starmap.jpg" alt="Memory Spaces &amp; Knowledge Star Map" decoding="async"
+                   onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://raw.githubusercontent.com/hongmaple0820/memloom/main/docs/screenshots/03-spaces-starmap.jpg';}" />
+            </div>
+            <div class="shot-meta">
+              <strong data-i18n="shot3Title">3. Spaces &amp; Knowledge Star Map</strong>
+              <span data-i18n="shot3Short">Cold-start bootstrap, policy isolation &amp; graph zoom</span>
+            </div>
+          </button>
+
+          <button class="shot-card" type="button" data-shot="3">
+            <div class="shot-thumb">
+              <img src="./screenshots/04-knowledge-vault.jpg" alt="Structured Knowledge Vault" decoding="async"
+                   onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://raw.githubusercontent.com/hongmaple0820/memloom/main/docs/screenshots/04-knowledge-vault.jpg';}" />
+            </div>
+            <div class="shot-meta">
+              <strong data-i18n="shot4Title">4. Structured Knowledge Vault</strong>
+              <span data-i18n="shot4Short">Markdown notes, [[wikilinks]] &amp; SHA-256 verification</span>
+            </div>
+          </button>
+
+          <button class="shot-card" type="button" data-shot="4">
+            <div class="shot-thumb">
+              <img src="./screenshots/05-skills-hub.jpg" alt="Cross-Platform Skills Hub &amp; Self-Evolution" decoding="async"
+                   onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://raw.githubusercontent.com/hongmaple0820/memloom/main/docs/screenshots/05-skills-hub.jpg';}" />
+            </div>
+            <div class="shot-meta">
+              <strong data-i18n="shot5Title">5. Skills Hub &amp; Skill Market 2.0</strong>
+              <span data-i18n="shot5Short">Eval non-regression gate, crystallization &amp; marketplace</span>
+            </div>
+          </button>
+
+          <button class="shot-card" type="button" data-shot="5">
+            <div class="shot-thumb">
+              <img src="./screenshots/06-agents-sync.jpg" alt="12-Agent Switchboard &amp; E2EE Cloud Sync" decoding="async"
+                   onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://raw.githubusercontent.com/hongmaple0820/memloom/main/docs/screenshots/06-agents-sync.jpg';}" />
+            </div>
+            <div class="shot-meta">
+              <strong data-i18n="shot6Title">6. 12-Agent Switchboard &amp; E2EE Sync</strong>
+              <span data-i18n="shot6Short">1-click agent wiring, importers &amp; 4-protocol cloud sync</span>
+            </div>
+          </button>
+        </div>
       </div>
     </section>
 
@@ -118,27 +215,80 @@
       <div class="wrap">
         <header class="section-head">
           <h2 data-i18n="installTitle">Interactive install</h2>
-          <p data-i18n="installSub">Pick your host, copy the commands, and you are done.</p>
+          <p data-i18n="installSub">Four installation modes: npx zero-install, npm global CLI, GitHub Releases / offline ZIP, or build from source.</p>
         </header>
+
+        <div class="method-tabs" id="methodTabs" role="tablist" aria-label="Installation method">
+          <button class="method-tab active" data-method="npx" type="button">
+            <span class="method-badge">01</span>
+            <strong data-i18n="mNpxTitle">npx Zero-Install</strong>
+            <small data-i18n="mNpxSub">Run directly without cloning</small>
+          </button>
+          <button class="method-tab" data-method="npm" type="button">
+            <span class="method-badge">02</span>
+            <strong data-i18n="mNpmTitle">npm Global CLI</strong>
+            <small data-i18n="mNpmSub">Permanent CLI + auto-updates</small>
+          </button>
+          <button class="method-tab" data-method="github-offline" type="button">
+            <span class="method-badge">03</span>
+            <strong data-i18n="mGhTitle">GitHub Releases / Offline ZIP</strong>
+            <small data-i18n="mGhSub">Prebuilt SHA-256 bundles</small>
+          </button>
+          <button class="method-tab" data-method="source" type="button">
+            <span class="method-badge">04</span>
+            <strong data-i18n="mSrcTitle">Build from Source</strong>
+            <small data-i18n="mSrcSub">Full clone, test &amp; customize</small>
+          </button>
+        </div>
 
         <div class="installer">
           <div class="installer-side">
             <p class="field-label" data-i18n="installPick">1. Choose your AI host</p>
             <div class="chips" id="platformChips" role="tablist" aria-label="AI host">
+              <button class="chip" data-platform="all" type="button" data-i18n="chipAll">all (auto-detect)</button>
               <button class="chip active" data-platform="antigravity" type="button">Antigravity</button>
               <button class="chip" data-platform="zcode" type="button">ZCode</button>
               <button class="chip" data-platform="dsh" type="button">DeepSeek Harness</button>
               <button class="chip" data-platform="magpie" type="button">Magpie</button>
-              <button class="chip" data-platform="opencode" type="button">OpenCode</button>
               <button class="chip" data-platform="claude-code" type="button">Claude Code</button>
               <button class="chip" data-platform="codex" type="button">Codex CLI</button>
-              <button class="chip" data-platform="codebuddy" type="button">WorkBuddy / CodeBuddy</button>
+              <button class="chip" data-platform="opencode" type="button">OpenCode</button>
+              <button class="chip" data-platform="codebuddy" type="button">CodeBuddy</button>
+              <button class="chip" data-platform="workbuddy" type="button">WorkBuddy</button>
             </div>
 
-            <p class="field-label" data-i18n="installOptions">2. Options</p>
-            <label class="check"><input type="checkbox" id="optBuild" checked /> <span data-i18n="optBuild">Build before installing</span></label>
-            <label class="check"><input type="checkbox" id="optTest" checked /> <span data-i18n="optTest">Run the test suite</span></label>
-            <label class="check"><input type="checkbox" id="optSetup" checked /> <span data-i18n="optSetup">Run one-click onboarding</span></label>
+            <div class="method-panel" id="panelNpx">
+              <p class="field-label" data-i18n="installNpxOpts">2. Registry source</p>
+              <label class="check"><input type="checkbox" id="optNpxGithub" /> <span data-i18n="optNpxGithub">Include direct GitHub repo fallback (works before npm publish)</span></label>
+              <label class="check"><input type="checkbox" id="optNpxStudio" /> <span data-i18n="optNpxStudio">Also launch Web Studio</span></label>
+            </div>
+
+            <div class="method-panel hidden" id="panelNpm">
+              <p class="field-label" data-i18n="installNpmOpts">2. Global CLI options</p>
+              <label class="check"><input type="checkbox" id="optNpmGithub" /> <span data-i18n="optNpmGithub">Install directly from GitHub via npm</span></label>
+              <label class="check"><input type="checkbox" id="optNpmSetup" checked /> <span data-i18n="optNpmSetup">Run memloom setup to connect detected agents</span></label>
+            </div>
+
+            <div class="method-panel hidden" id="panelGithubOffline">
+              <p class="field-label" data-i18n="installOs">2. Operating system</p>
+              <div class="chips" id="osChips">
+                <button class="chip active" data-os="win" type="button">Windows (PowerShell)</button>
+                <button class="chip" data-os="unix" type="button">macOS / Linux (Bash)</button>
+              </div>
+              <p class="field-label" data-i18n="installOfflineMode">3. Delivery mode</p>
+              <div class="chips" id="deliveryChips">
+                <button class="chip active" data-delivery="offline" type="button" data-i18n="delivOffline">Offline local ZIP</button>
+                <button class="chip" data-delivery="online" type="button" data-i18n="delivOnline">Online GitHub Release</button>
+              </div>
+            </div>
+
+            <div class="method-panel hidden" id="panelSource">
+              <p class="field-label" data-i18n="installOptions">2. Build options</p>
+              <label class="check"><input type="checkbox" id="optBuild" checked /> <span data-i18n="optBuild">Build core, UI &amp; 8 bundles</span></label>
+              <label class="check"><input type="checkbox" id="optTest" checked /> <span data-i18n="optTest">Run the test suite</span></label>
+              <label class="check"><input type="checkbox" id="optSetup" checked /> <span data-i18n="optSetup">Run one-click onboarding</span></label>
+              <label class="check"><input type="checkbox" id="optPackage" /> <span data-i18n="optPackage">Package offline release ZIPs</span></label>
+            </div>
           </div>
 
           <div class="installer-main">
@@ -149,7 +299,7 @@
             </div>
             <pre class="code"><code id="installCode"></code></pre>
             <p class="hint" id="installHint"></p>
-            <p class="hint" data-i18n="installNote">Native installers: <code>scripts/install.sh</code> (macOS / Linux) and <code>scripts/install.ps1</code> (Windows); prebuilt archives are attached to GitHub Releases.</p>
+            <p class="hint" id="installExtra"></p>
           </div>
         </div>
       </div>
@@ -182,7 +332,7 @@
               <tr><td>WorkBuddy</td><td><code>dist/codebuddy-plugin</code></td><td data-i18n="rowBuddy">Hooks + MCP + browser Studio fallback</td></tr>
               <tr><td>Gemini CLI</td><td data-i18n="switchboard">1-click Agent Switchboard</td><td data-i18n="rowOthers">Automated MCP / hook wiring + browser Studio fallback</td></tr>
               <tr><td>Cursor</td><td data-i18n="switchboard">1-click Agent Switchboard</td><td data-i18n="rowOthers">Automated MCP / hook wiring + browser Studio fallback</td></tr>
-              <tr><td>Trae</td><td data-i18n="switchboard">1-click Agent Switchboard</td><td data-i18n="rowOthers">Automated MCP wiring + browser Studio fallback</td></tr>
+              <tr><td>Trae</td><td data-i18n="switchboard">1-click Agent Switchboard</td><td data-i18n="rowTrae">Automated MCP wiring + browser Studio fallback</td></tr>
             </tbody>
           </table>
         </div>
@@ -196,12 +346,12 @@
           <p data-i18n="cliSub">Everything is a command — and every command is copyable.</p>
         </header>
         <div class="grid cli-grid" id="cliGrid">
-          <div class="cli-item"><div class="cli-head"><span data-i18n="cliBuild">Build &amp; test</span><button class="btn-copy" data-copy="npm install &amp;&amp; npm run build &amp;&amp; npm test" type="button" data-i18n="copy">Copy</button></div><pre><code>npm install &amp;&amp; npm run build &amp;&amp; npm test</code></pre></div>
-          <div class="cli-item"><div class="cli-head"><span data-i18n="cliSetup">Onboarding</span><button class="btn-copy" data-copy="node dist/cli.js setup" type="button" data-i18n="copy">Copy</button></div><pre><code>node dist/cli.js setup</code></pre></div>
+          <div class="cli-item"><div class="cli-head"><span data-i18n="cliNpx">Zero-install plugin</span><button class="btn-copy" data-copy="npx -y @hongmaple0820/memloom install-plugin all" type="button" data-i18n="copy">Copy</button></div><pre><code>npx -y @hongmaple0820/memloom install-plugin all</code></pre></div>
+          <div class="cli-item"><div class="cli-head"><span data-i18n="cliOfflineZip">Offline ZIP install</span><button class="btn-copy" data-copy="node dist/cli.js install-plugin antigravity --from-zip ./memloom-antigravity-v5.0.0.zip" type="button" data-i18n="copy">Copy</button></div><pre><code>node dist/cli.js install-plugin antigravity --from-zip ./memloom-antigravity-v5.0.0.zip</code></pre></div>
+          <div class="cli-item"><div class="cli-head"><span data-i18n="cliBuild">Build &amp; package</span><button class="btn-copy" data-copy="npm install &amp;&amp; npm run build &amp;&amp; npm run package:release" type="button" data-i18n="copy">Copy</button></div><pre><code>npm install &amp;&amp; npm run build &amp;&amp; npm run package:release</code></pre></div>
           <div class="cli-item"><div class="cli-head"><span data-i18n="cliStudio">Web Studio</span><button class="btn-copy" data-copy="node dist/cli.js studio --no-open" type="button" data-i18n="copy">Copy</button></div><pre><code>node dist/cli.js studio --no-open</code></pre></div>
           <div class="cli-item"><div class="cli-head"><span data-i18n="cliScope">Storage scope</span><button class="btn-copy" data-copy="node dist/cli.js scope" type="button" data-i18n="copy">Copy</button></div><pre><code>node dist/cli.js scope</code></pre></div>
           <div class="cli-item"><div class="cli-head"><span data-i18n="cliPack">Mnemon pack</span><button class="btn-copy" data-copy="node dist/cli.js pack-export --out ./my-vault.zip --scope full" type="button" data-i18n="copy">Copy</button></div><pre><code>node dist/cli.js pack-export --out ./my-vault.zip --scope full</code></pre></div>
-          <div class="cli-item"><div class="cli-head"><span data-i18n="cliAntiRot">Anti-Rot scan</span><button class="btn-copy" data-copy="node dist/cli.js anti-rot ." type="button" data-i18n="copy">Copy</button></div><pre><code>node dist/cli.js anti-rot .</code></pre></div>
           <div class="cli-item"><div class="cli-head"><span data-i18n="cliUpdate">Auto update</span><button class="btn-copy" data-copy="node dist/cli.js update --auto" type="button" data-i18n="copy">Copy</button></div><pre><code>node dist/cli.js update --auto</code></pre></div>
           <div class="cli-item"><div class="cli-head"><span data-i18n="cliUninstall">Safe uninstall</span><button class="btn-copy" data-copy="node dist/cli.js uninstall --dry-run" type="button" data-i18n="copy">Copy</button></div><pre><code>node dist/cli.js uninstall --dry-run</code></pre></div>
         </div>
@@ -254,11 +404,13 @@ Licensed under the Memloom Community License v1.0 — see the LICENSE file</code
         </header>
         <div class="sponsor">
           <figure>
-            <img src="assets/wxPay.jpg" alt="WeChat Pay QR code" loading="lazy" />
+            <img src="./assets/wxPay.jpg" alt="WeChat Pay QR code" decoding="async" data-zoom-src="./assets/wxPay.jpg" data-zoom-title="WeChat Pay"
+                 onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://raw.githubusercontent.com/hongmaple0820/memloom/main/docs/assets/wxPay.jpg';}" />
             <figcaption data-i18n="sponsorWechat">WeChat Pay</figcaption>
           </figure>
           <figure>
-            <img src="assets/zfb.jpg" alt="Alipay QR code" loading="lazy" />
+            <img src="./assets/zfb.jpg" alt="Alipay QR code" decoding="async" data-zoom-src="./assets/zfb.jpg" data-zoom-title="Alipay"
+                 onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://raw.githubusercontent.com/hongmaple0820/memloom/main/docs/assets/zfb.jpg';}" />
             <figcaption data-i18n="sponsorAlipay">Alipay</figcaption>
           </figure>
         </div>
@@ -289,8 +441,8 @@ Licensed under the Memloom Community License v1.0 — see the LICENSE file</code
           <p data-i18n="faq3A">No. Level-1 recall is fully local and key-free. Dense vectors and the background LLM worker are optional and work with a local Ollama instance or any OpenAI-compatible endpoint.</p>
         </details>
         <details>
-          <summary data-i18n="faq4Q">How is the Studio displayed in my agent?</summary>
-          <p data-i18n="faq4A">Hosts with embedded panel support render the Studio natively. Others automatically launch a detached singleton loopback Web Studio and return a browser URL.</p>
+          <summary data-i18n="faq4Q">How can I install Memloom in an air-gapped / offline environment?</summary>
+          <p data-i18n="faq4A">Download the platform ZIP bundle and <code>SHA256SUMS.txt</code> from GitHub Releases (or build them via <code>npm run package:release</code>), then run <code>install.ps1 -Platform &lt;host&gt; -ZipPath .\memloom-&lt;host&gt;-v5.0.0.zip</code>, <code>install.sh &lt;host&gt; --zip ...</code>, or <code>memloom install-plugin &lt;host&gt; --from-zip ...</code>.</p>
         </details>
         <details>
           <summary data-i18n="faq5Q">Can I use Memloom at work?</summary>
@@ -308,6 +460,7 @@ Licensed under the Memloom Community License v1.0 — see the LICENSE file</code
       </div>
       <div class="footer-links">
         <a href="https://github.com/hongmaple0820/memloom" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/hongmaple0820/memloom/releases" target="_blank" rel="noopener">Releases</a>
         <a href="https://github.com/hongmaple0820/memloom/blob/main/LICENSE" target="_blank" rel="noopener" data-i18n="navLicense">License</a>
         <a href="https://scale-os.hongmaple.top/" target="_blank" rel="noopener" data-i18n="heroSite">Author website</a>
         <a href="mailto:2496155694@qq.com" data-i18n="contactEmail">Email</a>
@@ -316,6 +469,23 @@ Licensed under the Memloom Community License v1.0 — see the LICENSE file</code
     <p class="copyright">© 2026 鸿枫 (hongmaple) · Memloom Community License v1.0</p>
   </footer>
 
-  <script src="site.js"></script>
+  <div class="lightbox" id="lightbox" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="lightboxCaption">
+    <div class="lightbox-backdrop" id="lightboxBackdrop"></div>
+    <div class="lightbox-dialog">
+      <div class="lightbox-bar">
+        <span id="lightboxCaption">Preview</span>
+        <div class="lightbox-controls">
+          <button class="btn-icon" id="lightboxPrev" type="button" aria-label="Previous">←</button>
+          <button class="btn-icon" id="lightboxNext" type="button" aria-label="Next">→</button>
+          <button class="btn-icon" id="lightboxClose" type="button" aria-label="Close">✕</button>
+        </div>
+      </div>
+      <div class="lightbox-body">
+        <img id="lightboxImg" src="./screenshots/01-composable-board.jpg" alt="Zoomed preview" />
+      </div>
+    </div>
+  </div>
+
+  <script src="./site.js"></script>
 </body>
 </html>

@@ -2,21 +2,98 @@
 (function () {
   "use strict";
 
-  var REPO = "https://github.com/hongmaple0820/memloom";
+  var PKG = "@hongmaple0820/memloom";
+  var REPO_SLUG = "hongmaple0820/memloom";
+  var REPO = "https://github.com/" + REPO_SLUG;
+  var RAW_BASE = "https://raw.githubusercontent.com/" + REPO_SLUG + "/main";
+  var VERSION_TAG = "v5.0.0";
+
+  var PLATFORM_ASSETS = {
+    antigravity: "memloom-antigravity",
+    zcode: "memloom-zcode",
+    dsh: "memloom-dsh",
+    magpie: "memloom-magpie",
+    "claude-code": "memloom-claude-code",
+    codex: "memloom-codex",
+    opencode: "memloom-opencode",
+    codebuddy: "memloom-codebuddy",
+    workbuddy: "memloom-codebuddy"
+  };
+
+  var SHOTS = [
+    {
+      src: "./screenshots/01-composable-board.jpg",
+      titleEn: "1. Composable Memory Board",
+      titleZh: "1. 可组合记忆系统面板（Composable Memory Board）",
+      descEn: "Hot-switch between L0–L3 Tiered Memory and General On-Demand strategies without migrating data. Independently toggle 5 memory & skill sources, 7 capability enhancements, or add custom extensions.",
+      descZh: "像搭积木一样热切换 L0–L3 分层记忆策略与通用按需策略（无需迁移数据）。可独立开关 5 类记忆与技能来源、7 项能力增强，并支持添加自定义扩展。"
+    },
+    {
+      src: "./screenshots/02-tiered-memory.jpg",
+      titleEn: "2. L0–L3 Tiered Memory Engine",
+      titleZh: "2. L0–L3 四级分层记忆引擎",
+      descEn: "Live byte-budget governance across L0 Core Persona, L1 Resident Hot Memory, L2 Warm Semantic Vault and L3 Cold Archive — with workspace code anchors, pin/promote/demote, and word-level lineage diff.",
+      descZh: "按字节预算精确治理 L0 核心画像与约束、L1 常驻热记忆、L2 温层语义库与 L3 冷归档 —— 支持代码路径锚点、置顶/升降层、双时态演进修订与词级对比。"
+    },
+    {
+      src: "./screenshots/03-spaces-starmap.jpg",
+      titleEn: "3. Memory Spaces & Knowledge Star Map",
+      titleZh: "3. 记忆空间、冷启动建库与认知星图",
+      descEn: "Configure per-space recall & write-gate policies, trigger 1-click Workspace Cold-Start Bootstrap, inspect Entity Graphs, and explore cross-linked Spaces, Docs, Facts and Tasks on an interactive Star Map.",
+      descZh: "为每个空间配置独立的召回开关与写入水位策略，一键扫描工作区冷启动建库，查看实体图谱，并在可拖拽缩放的认知星图中探索一跳关联。"
+    },
+    {
+      src: "./screenshots/04-knowledge-vault.jpg",
+      titleEn: "4. Structured Knowledge Vault",
+      titleZh: "4. 结构化知识档案库",
+      descEn: "Pure-text Markdown knowledge documents with [[wikilinks]], bidirectional backlink resolution, workspace code anchors, revision tracking and SHA-256 integrity checks across L2 Active and L3 Cold tiers.",
+      descZh: "纯文本 Markdown 知识档案，原生支持 [[双向链接]]、双向反链追踪、代码路径锚点、修订版本与 SHA-256 内容校验，并支持 L2 活跃与 L3 冷归档无损切换。"
+    },
+    {
+      src: "./screenshots/05-skills-hub.jpg",
+      titleEn: "5. Cross-Platform Skills Hub & Skill Market 2.0",
+      titleZh: "5. 跨平台技能中枢与 Skill Market 2.0",
+      descEn: "Manage SKILL.md skills across Antigravity, Agents, Codex, Claude and DSH with memory crystallization, must/should non-regression eval gates, Open Skill Market installs and Skill Trash.",
+      descZh: "跨平台管理 SKILL.md，支持记忆结晶、must/should 非退步评测门控、开放技能市场（SHA-256 校验安装）以及技能回收站。"
+    },
+    {
+      src: "./screenshots/06-agents-sync.jpg",
+      titleEn: "6. 12-Agent Switchboard & 4-Protocol E2EE Cloud Sync",
+      titleZh: "6. 12 大 AI Agent 接入矩阵与四协议云同步",
+      descEn: "One-click connect/disconnect for 12 AI coding agents, importers for Mnemon/Claude/Codex/DSH, and 4-protocol Cloud Sync (S3 Compatible, WebDAV, Git, Local Folder) with AES-256-GCM E2EE and 3-way diff.",
+      descZh: "一键接入 12 个 AI 编程 Agent，内置 Mnemon/Claude/Codex/DSH 导入器，以及支持 scrypt + AES-256-GCM 端到端加密与三路预览的四协议云同步。"
+    }
+  ];
 
   /* ------------------------------------------------------------------ */
   /* i18n                                                               */
   /* ------------------------------------------------------------------ */
   var I18N = {
     en: {
-      navFeatures: "Features", navInstall: "Install", navAgents: "Agents",
-      navCli: "CLI", navLicense: "License", navSponsor: "Sponsor",
+      navShowcase: "Studio", navFeatures: "Features", navInstall: "Install",
+      navAgents: "Agents", navCli: "CLI", navLicense: "License", navSponsor: "Sponsor",
 
       heroEyebrow: "Local-first · Zero-SQLite · 100% dsh-mnemon compatible",
       heroTitle: "Tiered cognitive &amp; procedural memory OS",
       heroLede: "Unify declarative, episodic and procedural memory in a pure-file vault — with a modular Preact Studio, a 12-agent switchboard and 8 self-contained platform plugin bundles.",
-      heroCta: "Get started", heroGithub: "View on GitHub", heroSite: "Author website",
+      heroCta: "Get started", heroTour: "Studio tour", heroGithub: "View on GitHub", heroSite: "Author website",
       statRuntime: "Runtime", statAgents: "AI agents", statBundles: "Plugin bundles", statSqlite: "SQLite databases",
+
+      showcaseTitle: "Memloom Studio v5.0 visual tour",
+      showcaseSub: "Click any card to preview in the stage, or click the stage image to zoom full screen.",
+      zoomHint: "Zoom",
+      shot1Title: "1. Composable Memory Board",
+      shot1Short: "Hot-switch strategies, 5 sources &amp; 7 enhancements",
+      shot2Title: "2. L0–L3 Tiered Memory Engine",
+      shot2Short: "Byte-budget governance, code anchors &amp; lineage diff",
+      shot3Title: "3. Spaces &amp; Knowledge Star Map",
+      shot3Short: "Cold-start bootstrap, policy isolation &amp; graph zoom",
+      shot4Title: "4. Structured Knowledge Vault",
+      shot4Short: "Markdown notes, [[wikilinks]] &amp; SHA-256 verification",
+      shot5Title: "5. Skills Hub &amp; Skill Market 2.0",
+      shot5Short: "Eval non-regression gate, crystallization &amp; marketplace",
+      shot6Title: "6. 12-Agent Switchboard &amp; E2EE Sync",
+      shot6Short: "1-click agent wiring, importers &amp; 4-protocol cloud sync",
 
       featuresTitle: "Core architecture",
       featuresSub: "Six building blocks that keep memory fast, portable and honest.",
@@ -34,22 +111,38 @@
       f6Body: "Verifies paths, symbol anchors and Git churn, pauses stale projections, and keeps everything current through a configurable Auto-Update Center.",
 
       installTitle: "Interactive install",
-      installSub: "Pick your host, copy the commands, and you are done.",
+      installSub: "Four installation modes: npx zero-install, npm global CLI, GitHub Releases / offline ZIP, or build from source.",
+      mNpxTitle: "npx Zero-Install", mNpxSub: "Run directly without cloning",
+      mNpmTitle: "npm Global CLI", mNpmSub: "Permanent CLI + auto-updates",
+      mGhTitle: "GitHub Releases / Offline ZIP", mGhSub: "Prebuilt SHA-256 bundles",
+      mSrcTitle: "Build from Source", mSrcSub: "Full clone, test &amp; customize",
+
       installPick: "1. Choose your AI host",
-      installOptions: "2. Options",
-      optBuild: "Build before installing",
+      chipAll: "all (auto-detect)",
+      installNpxOpts: "2. Registry source",
+      optNpxGithub: "Include direct GitHub repo fallback (works before npm publish)",
+      optNpxStudio: "Also launch Web Studio",
+      installNpmOpts: "2. Global CLI options",
+      optNpmGithub: "Install directly from GitHub via npm",
+      optNpmSetup: "Run memloom setup to connect detected agents",
+      installOs: "2. Operating system",
+      installOfflineMode: "3. Delivery mode",
+      delivOffline: "Offline local ZIP",
+      delivOnline: "Online GitHub Release",
+      installOptions: "2. Build options",
+      optBuild: "Build core, UI &amp; 8 bundles",
       optTest: "Run the test suite",
       optSetup: "Run one-click onboarding",
+      optPackage: "Package offline release ZIPs",
       codeTitle: "Terminal",
       copy: "Copy",
-      installNote: "Native installers: <code>scripts/install.sh</code> (macOS / Linux) and <code>scripts/install.ps1</code> (Windows); prebuilt archives are attached to GitHub Releases.",
 
       agentsTitle: "12-agent ecosystem",
       agentsSub: "One memory vault, every coding agent you use.",
       thHost: "Host", thBundle: "Bundle / integration", thSurface: "UI surface &amp; capabilities",
       rowAnti: "Native MCP Apps embedded Studio + hooks + rules + skill",
       rowZ: "Native <code>.zcode-plugin/plugin.json</code> surfaces + MCP + hooks",
-      rowDsh: "Cordis bridge + <code>srcDoc</code> iframe transport",
+      rowDsh: "Cordis sidebar bridge + <code>srcDoc</code> iframe transport",
       rowMagpie: "Dual-tool ESM plugin + offline native page + MCP library",
       rowOpen: "ESM tools &amp; lifecycle plugin + MCP + browser Studio fallback",
       rowClaude: "<code>.claude-plugin</code> + hooks + MCP + browser Studio fallback",
@@ -57,11 +150,13 @@
       rowBuddy: "Hooks + MCP + browser Studio fallback",
       switchboard: "1-click Agent Switchboard",
       rowOthers: "Automated MCP / hook wiring + browser Studio fallback",
+      rowTrae: "Automated MCP wiring + browser Studio fallback",
 
       cliTitle: "CLI reference",
       cliSub: "Everything is a command — and every command is copyable.",
-      cliBuild: "Build &amp; test", cliSetup: "Onboarding", cliStudio: "Web Studio",
-      cliScope: "Storage scope", cliPack: "Mnemon pack", cliAntiRot: "Anti-Rot scan",
+      cliNpx: "Zero-install plugin", cliOfflineZip: "Offline ZIP install",
+      cliBuild: "Build &amp; package", cliStudio: "Web Studio",
+      cliScope: "Storage scope", cliPack: "Mnemon pack",
       cliUpdate: "Auto update", cliUninstall: "Safe uninstall",
 
       licenseTitle: "Memloom Community License v1.0",
@@ -91,35 +186,57 @@
       faq2A: "It is designed for 100% compatibility. Memloom auto-mounts <code>~/.mnemon</code> when present and reads and writes the strict v1 runtime, documents and body formats while keeping its own state under <code>state/memloom/</code>.",
       faq3Q: "Do I need an API key?",
       faq3A: "No. Level-1 recall is fully local and key-free. Dense vectors and the background LLM worker are optional and work with a local Ollama instance or any OpenAI-compatible endpoint.",
-      faq4Q: "How is the Studio displayed in my agent?",
-      faq4A: "Hosts with embedded panel support render the Studio natively. Others automatically launch a detached singleton loopback Web Studio and return a browser URL.",
+      faq4Q: "How can I install Memloom in an air-gapped / offline environment?",
+      faq4A: "Download the platform ZIP bundle and <code>SHA256SUMS.txt</code> from GitHub Releases (or build them via <code>npm run package:release</code>), then run <code>install.ps1 -Platform &lt;host&gt; -ZipPath .\\memloom-&lt;host&gt;-v5.0.0.zip</code>, <code>install.sh &lt;host&gt; --zip ...</code>, or <code>memloom install-plugin &lt;host&gt; --from-zip ...</code>.",
       faq5Q: "Can I use Memloom at work?",
       faq5A: "Commercial use requires a paid license. Email 2496155694@qq.com with your entity, use case, deployment model, expected revenue and license term.",
 
       footerNote: "Local-first tiered cognitive &amp; procedural memory OS. Built by 鸿枫 (hongmaple).",
 
       hints: {
+        all: "Automatically detects installed AI hosts on your machine and wires them in one pass.",
         antigravity: "Installs the native MCP Apps bundle with embedded Studio, hooks, rules and skill.",
         zcode: "Installs the native ZCode plugin manifest with UI surfaces, MCP and hooks.",
-        dsh: "Installs the Cordis bridge plugin used by DeepSeek Harness.",
+        dsh: "Installs the Cordis sidebar bridge plugin used by DeepSeek Harness.",
         magpie: "Installs the dual-tool ESM plugin with an offline native page.",
         opencode: "Installs the OpenCode ESM tools and lifecycle plugin.",
-        "claude-code": "Installs the Claude Code plugin with hooks and MCP.",
+        "claude-code": "Installs the Claude Code plugin with hooks and MCP (also supports /plugin marketplace add hongmaple0820/memloom).",
         codex: "Installs the Codex CLI MCP and hooks integration.",
-        codebuddy: "Installs the WorkBuddy / CodeBuddy hooks and MCP integration."
+        codebuddy: "Installs the CodeBuddy hooks and MCP integration.",
+        workbuddy: "Installs the WorkBuddy hooks and MCP integration."
       },
-      hintDefault: "After installing, restart your host so it picks up the new MCP server."
+      extraNpx: "Tip: After publishing to npm, the scoped command runs directly; until then, enable the GitHub repo option above (uses scripts/prepare-dist.mjs automatically).",
+      extraNpm: "Tip: Global CLI installs memloom, memloom-mcp and memloom-hook into PATH so Studio Auto-Update can sync all plugins.",
+      extraGhOffline: "Offline mode works with zero internet: download the ZIP + SHA256SUMS.txt from GitHub Releases or generate them locally with npm run package:release.",
+      extraGhOnline: "Online GitHub Releases require a published release tag on GitHub; if none is published yet, switch to Offline local ZIP or npx GitHub repo.",
+      extraSource: "Source build compiles core TypeScript, the single-file Preact Studio, and all 8 self-contained platform plugin bundles."
     },
 
     zh: {
-      navFeatures: "特性", navInstall: "安装", navAgents: "Agent 支持",
-      navCli: "命令行", navLicense: "许可", navSponsor: "赞赏",
+      navShowcase: "界面展示", navFeatures: "特性", navInstall: "安装",
+      navAgents: "Agent 支持", navCli: "命令行", navLicense: "许可", navSponsor: "赞赏",
 
       heroEyebrow: "本地优先 · 零 SQLite · 100% 兼容 dsh-mnemon",
       heroTitle: "分层认知与程序性记忆 OS",
       heroLede: "在纯文件保险库中统一陈述性、情景与程序性记忆 —— 模块化 Preact Studio、12 个 Agent 切换台与 8 个自包含平台插件包。",
-      heroCta: "开始安装", heroGithub: "在 GitHub 查看", heroSite: "作者官网",
+      heroCta: "开始安装", heroTour: "界面预览", heroGithub: "在 GitHub 查看", heroSite: "作者官网",
       statRuntime: "运行环境", statAgents: "AI Agent", statBundles: "插件包", statSqlite: "SQLite 数据库",
+
+      showcaseTitle: "Memloom Studio v5.0 界面展示",
+      showcaseSub: "点击下方任意卡片切换主图，点击主图可全屏放大查看细节。",
+      zoomHint: "放大",
+      shot1Title: "1. 可组合记忆系统面板",
+      shot1Short: "热切换策略、5 类来源与 7 项增强",
+      shot2Title: "2. L0–L3 四级分层记忆引擎",
+      shot2Short: "字节预算治理、代码锚点与演进对比",
+      shot3Title: "3. 记忆空间与认知星图",
+      shot3Short: "冷启动建库、空间隔离与星图缩放",
+      shot4Title: "4. 结构化知识档案库",
+      shot4Short: "Markdown 笔记、[[双向链接]]与 SHA-256 校验",
+      shot5Title: "5. 跨平台技能中枢与市场 2.0",
+      shot5Short: "非退步评测门控、记忆结晶与技能市场",
+      shot6Title: "6. 12 Agent 矩阵与 E2EE 云同步",
+      shot6Short: "一键接入、会话导入与四协议云同步",
 
       featuresTitle: "核心架构",
       featuresSub: "六个让记忆保持快速、可迁移且可信的构建模块。",
@@ -137,22 +254,38 @@
       f6Body: "校验路径、符号锚点与 Git 变更，暂停过期投影，并通过可配置的自动更新中心保持最新。",
 
       installTitle: "交互式安装",
-      installSub: "选择你的宿主，复制命令即可完成。",
+      installSub: "支持四种安装方式：npx 零安装、npm 全局 CLI、GitHub Releases / 离线 ZIP 包，或从源码编译。",
+      mNpxTitle: "npx 零安装", mNpxSub: "无需克隆仓库直接运行",
+      mNpmTitle: "npm 全局 CLI", mNpmSub: "全局命令 + 自动更新",
+      mGhTitle: "GitHub Releases / 离线 ZIP", mGhSub: "预构建包 + SHA-256 校验",
+      mSrcTitle: "源码构建安装", mSrcSub: "完整克隆、测试与定制",
+
       installPick: "1. 选择 AI 宿主",
-      installOptions: "2. 选项",
-      optBuild: "安装前先构建",
+      chipAll: "all（自动检测）",
+      installNpxOpts: "2. 包源选项",
+      optNpxGithub: "附带 GitHub 仓库直装命令（未发 npm 前也可用）",
+      optNpxStudio: "同时打开 Web Studio",
+      installNpmOpts: "2. 全局安装选项",
+      optNpmGithub: "直接从 GitHub 仓库通过 npm 安装",
+      optNpmSetup: "运行 memloom setup 自动连接本机 Agent",
+      installOs: "2. 操作系统",
+      installOfflineMode: "3. 获取方式",
+      delivOffline: "离线本地 ZIP 包",
+      delivOnline: "在线 GitHub Release",
+      installOptions: "2. 构建选项",
+      optBuild: "构建核心、Studio 与 8 个插件包",
       optTest: "运行测试套件",
       optSetup: "运行一键引导",
+      optPackage: "打包离线 Release ZIP",
       codeTitle: "终端",
       copy: "复制",
-      installNote: "原生安装脚本：<code>scripts/install.sh</code>（macOS / Linux）与 <code>scripts/install.ps1</code>（Windows）；预构建压缩包见 GitHub Releases。",
 
       agentsTitle: "12 Agent 生态",
       agentsSub: "一个记忆保险库，覆盖你使用的所有编程 Agent。",
       thHost: "宿主", thBundle: "插件包 / 集成", thSurface: "UI 界面与能力",
       rowAnti: "原生 MCP Apps 内嵌 Studio + Hooks + Rules + Skill",
       rowZ: "原生 <code>.zcode-plugin/plugin.json</code> 界面 + MCP + Hooks",
-      rowDsh: "Cordis 桥 + <code>srcDoc</code> iframe 传输",
+      rowDsh: "Cordis 侧边栏桥 + <code>srcDoc</code> iframe 传输",
       rowMagpie: "双工具 ESM 插件 + 离线原生页 + MCP 库",
       rowOpen: "ESM 工具与生命周期插件 + MCP + 浏览器 Studio 降级",
       rowClaude: "<code>.claude-plugin</code> + Hooks + MCP + 浏览器 Studio 降级",
@@ -160,11 +293,13 @@
       rowBuddy: "Hooks + MCP + 浏览器 Studio 降级",
       switchboard: "一键 Agent 切换台",
       rowOthers: "自动配置 MCP / Hook + 浏览器 Studio 降级",
+      rowTrae: "自动配置 MCP + 浏览器 Studio 降级",
 
       cliTitle: "命令行参考",
       cliSub: "一切皆命令 —— 每条命令都可一键复制。",
-      cliBuild: "构建与测试", cliSetup: "一键引导", cliStudio: "Web Studio",
-      cliScope: "存储作用域", cliPack: "Mnemon 包", cliAntiRot: "Anti-Rot 扫描",
+      cliNpx: "npx 一行安装", cliOfflineZip: "离线 ZIP 安装",
+      cliBuild: "构建与离线打包", cliStudio: "Web Studio",
+      cliScope: "存储作用域", cliPack: "Mnemon 包",
       cliUpdate: "自动更新", cliUninstall: "安全卸载",
 
       licenseTitle: "Memloom 社区许可协议 v1.0",
@@ -194,31 +329,51 @@
       faq2A: "它专为 100% 兼容而设计。存在 <code>~/.mnemon</code> 时自动挂载，并读写严格的 v1 运行时、文档与正文格式，同时把自己的状态保存在 <code>state/memloom/</code> 下。",
       faq3Q: "需要 API Key 吗？",
       faq3A: "不需要。第一层召回完全本地且零密钥。稠密向量与后台 LLM Worker 是可选项，可使用本地 Ollama 或任意 OpenAI 兼容端点。",
-      faq4Q: "Studio 在我的 Agent 里如何显示？",
-      faq4A: "支持内嵌面板的宿主会原生渲染 Studio；其余宿主会自动启动单例回环 Web Studio 并返回浏览器地址。",
+      faq4Q: "如何在断网或内网环境下离线安装？",
+      faq4A: "从 GitHub Releases 下载对应平台的 ZIP 包与 <code>SHA256SUMS.txt</code>（或本地通过 <code>npm run package:release</code> 生成），然后运行 <code>install.ps1 -Platform &lt;host&gt; -ZipPath .\\memloom-&lt;host&gt;-v5.0.0.zip</code>、<code>install.sh &lt;host&gt; --zip ...</code> 或 <code>memloom install-plugin &lt;host&gt; --from-zip ...</code>。",
       faq5Q: "可以在公司里使用吗？",
       faq5A: "商业用途需要付费授权。请发送邮件至 2496155694@qq.com，说明使用主体、使用场景、部署形态、预期营收与授权期限。",
 
       footerNote: "本地优先的分层认知与程序性记忆 OS。由 鸿枫 (hongmaple) 构建。",
 
       hints: {
+        all: "自动检测本机已安装的 AI 宿主并一次性完成插件安装与接入配置。",
         antigravity: "安装原生 MCP Apps 插件包，含内嵌 Studio、Hooks、Rules 与 Skill。",
         zcode: "安装原生 ZCode 插件清单，含 UI 界面、MCP 与 Hooks。",
-        dsh: "安装 DeepSeek Harness 使用的 Cordis 桥插件。",
+        dsh: "安装 DeepSeek Harness 使用的 Cordis 侧边栏桥插件。",
         magpie: "安装双工具 ESM 插件，含离线原生页。",
         opencode: "安装 OpenCode ESM 工具与生命周期插件。",
-        "claude-code": "安装 Claude Code 插件，含 Hooks 与 MCP。",
+        "claude-code": "安装 Claude Code 插件，含 Hooks 与 MCP（也支持 /plugin marketplace add hongmaple0820/memloom）。",
         codex: "安装 Codex CLI 的 MCP 与 Hooks 集成。",
-        codebuddy: "安装 WorkBuddy / CodeBuddy 的 Hooks 与 MCP 集成。"
+        codebuddy: "安装 CodeBuddy 的 Hooks 与 MCP 集成。",
+        workbuddy: "安装 WorkBuddy 的 Hooks 与 MCP 集成。"
       },
-      hintDefault: "安装完成后请重启宿主，以便加载新的 MCP 服务。"
+      extraNpx: "提示：发布到 npm 后可直接用作用域包名运行；尚未发布到 npm 前，勾选上方「GitHub 仓库直装」即可直接通过 GitHub 运行（自动触发 prepare 构建）。",
+      extraNpm: "提示：全局安装会把 memloom、memloom-mcp、memloom-hook 加入 PATH，方便自动更新中心统一同步各宿主插件。",
+      extraGhOffline: "完全离线可用：从 GitHub Releases 下载对应 ZIP 与 SHA256SUMS.txt（或由 npm run package:release 生成）即可在无网环境完成安装。",
+      extraGhOnline: "在线一键脚本依赖 GitHub Releases 已发布的版本包；若尚未发布 Release，请切换为「离线本地 ZIP 包」或使用 npx GitHub 仓库安装。",
+      extraSource: "源码构建将编译核心引擎、单文件 Preact Studio 与全部 8 个自包含平台插件包。"
     }
   };
 
   var state = {
     lang: "en",
+    method: "npx",
     platform: "antigravity",
-    opts: { build: true, test: true, setup: true }
+    os: "win",
+    delivery: "offline",
+    shotIdx: 0,
+    lbMode: "gallery",
+    opts: {
+      npxGithub: false,
+      npxStudio: false,
+      npmGithub: false,
+      npmSetup: true,
+      build: true,
+      test: true,
+      setup: true,
+      pkg: false
+    }
   };
 
   function store(key, value) {
@@ -226,6 +381,122 @@
   }
   function load(key) {
     try { return localStorage.getItem(key); } catch (e) { return null; }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Showcase + Lightbox                                                */
+  /* ------------------------------------------------------------------ */
+  function renderShot(idx) {
+    var total = SHOTS.length;
+    state.shotIdx = ((idx % total) + total) % total;
+    var shot = SHOTS[state.shotIdx];
+    var isZh = state.lang === "zh";
+
+    var img = document.getElementById("stageImg");
+    var title = document.getElementById("stageTitle");
+    var count = document.getElementById("stageCount");
+    var caption = document.getElementById("stageCaption");
+
+    if (img) {
+      delete img.dataset.fb;
+      img.src = shot.src;
+      img.alt = isZh ? shot.titleZh : shot.titleEn;
+    }
+    if (title) title.textContent = isZh ? shot.titleZh : shot.titleEn;
+    if (count) count.textContent = (state.shotIdx + 1) + " / " + total;
+    if (caption) caption.textContent = isZh ? shot.descZh : shot.descEn;
+
+    var cards = document.querySelectorAll("#galleryGrid .shot-card");
+    for (var i = 0; i < cards.length; i++) {
+      if (i === state.shotIdx) cards[i].classList.add("active");
+      else cards[i].classList.remove("active");
+    }
+  }
+
+  function openLightbox(mode, src, captionText) {
+    var lb = document.getElementById("lightbox");
+    var img = document.getElementById("lightboxImg");
+    var cap = document.getElementById("lightboxCaption");
+    var prev = document.getElementById("lightboxPrev");
+    var next = document.getElementById("lightboxNext");
+    if (!lb || !img) return;
+
+    state.lbMode = mode;
+    if (mode === "gallery") {
+      var shot = SHOTS[state.shotIdx];
+      var isZh = state.lang === "zh";
+      img.src = shot.src;
+      img.alt = isZh ? shot.titleZh : shot.titleEn;
+      if (cap) cap.textContent = (isZh ? shot.titleZh : shot.titleEn) + " — " + (state.shotIdx + 1) + " / " + SHOTS.length;
+      if (prev) prev.classList.remove("hidden");
+      if (next) next.classList.remove("hidden");
+    } else {
+      img.src = src;
+      img.alt = captionText || "";
+      if (cap) cap.textContent = captionText || "";
+      if (prev) prev.classList.add("hidden");
+      if (next) next.classList.add("hidden");
+    }
+
+    lb.classList.add("open");
+    lb.setAttribute("aria-hidden", "false");
+  }
+
+  function closeLightbox() {
+    var lb = document.getElementById("lightbox");
+    if (!lb) return;
+    lb.classList.remove("open");
+    lb.setAttribute("aria-hidden", "true");
+  }
+
+  function bindShowcase() {
+    var cards = document.querySelectorAll("#galleryGrid .shot-card");
+    for (var i = 0; i < cards.length; i++) {
+      cards[i].addEventListener("click", function () {
+        var idx = parseInt(this.getAttribute("data-shot"), 10) || 0;
+        renderShot(idx);
+      });
+    }
+
+    var prevBtn = document.getElementById("stagePrev");
+    var nextBtn = document.getElementById("stageNext");
+    var zoomBtn = document.getElementById("stageZoom");
+    var stageFrame = document.getElementById("stageFrame");
+
+    if (prevBtn) prevBtn.addEventListener("click", function () { renderShot(state.shotIdx - 1); });
+    if (nextBtn) nextBtn.addEventListener("click", function () { renderShot(state.shotIdx + 1); });
+    if (zoomBtn) zoomBtn.addEventListener("click", function () { openLightbox("gallery"); });
+    if (stageFrame) stageFrame.addEventListener("click", function () { openLightbox("gallery"); });
+
+    var qrImgs = document.querySelectorAll(".sponsor img[data-zoom-src]");
+    for (var q = 0; q < qrImgs.length; q++) {
+      qrImgs[q].addEventListener("click", function () {
+        var titleKey = this.getAttribute("data-zoom-title") === "Alipay" ? "sponsorAlipay" : "sponsorWechat";
+        var label = I18N[state.lang][titleKey] || this.getAttribute("data-zoom-title");
+        openLightbox("single", this.getAttribute("src"), label);
+      });
+    }
+
+    var lbClose = document.getElementById("lightboxClose");
+    var lbBack = document.getElementById("lightboxBackdrop");
+    var lbPrev = document.getElementById("lightboxPrev");
+    var lbNext = document.getElementById("lightboxNext");
+    if (lbClose) lbClose.addEventListener("click", closeLightbox);
+    if (lbBack) lbBack.addEventListener("click", closeLightbox);
+    if (lbPrev) lbPrev.addEventListener("click", function () {
+      if (state.lbMode === "gallery") { renderShot(state.shotIdx - 1); openLightbox("gallery"); }
+    });
+    if (lbNext) lbNext.addEventListener("click", function () {
+      if (state.lbMode === "gallery") { renderShot(state.shotIdx + 1); openLightbox("gallery"); }
+    });
+
+    document.addEventListener("keydown", function (e) {
+      var lb = document.getElementById("lightbox");
+      if (!lb || !lb.classList.contains("open")) return;
+      if (e.key === "Escape") closeLightbox();
+      else if (e.key === "ArrowLeft" && state.lbMode === "gallery") { renderShot(state.shotIdx - 1); openLightbox("gallery"); }
+      else if (e.key === "ArrowRight" && state.lbMode === "gallery") { renderShot(state.shotIdx + 1); openLightbox("gallery"); }
+    });
   }
 
   /* ------------------------------------------------------------------ */
@@ -248,60 +519,179 @@
     if (langBtn) langBtn.textContent = state.lang === "zh" ? "EN" : "中文";
 
     store("memloom.lang", state.lang);
+    renderShot(state.shotIdx);
     renderInstall();
   }
 
   /* ------------------------------------------------------------------ */
   /* Installer                                                          */
   /* ------------------------------------------------------------------ */
+  function assetFor(platform) {
+    return PLATFORM_ASSETS[platform] || "memloom-antigravity";
+  }
+
   function buildCommand() {
-    var lines = [
-      "git clone " + REPO + ".git",
-      "cd memloom",
-      "npm install"
-    ];
+    var p = state.platform;
+    var lines = [];
+
+    if (state.method === "npx") {
+      if (state.opts.npxGithub) {
+        lines.push("# Run directly from GitHub repo (no clone, auto-builds on install)");
+        lines.push("npx -y github:" + REPO_SLUG + " install-plugin " + p);
+        lines.push("");
+        lines.push("# Or once published to npm:");
+      }
+      lines.push("npx -y " + PKG + " install-plugin " + p);
+      if (state.opts.npxStudio) {
+        var studioPkg = state.opts.npxGithub ? ("github:" + REPO_SLUG) : PKG;
+        lines.push("npx -y " + studioPkg + " studio --no-open");
+      }
+      if (p === "claude-code" || p === "all") {
+        lines.push("");
+        lines.push("# Claude Code native marketplace:");
+        lines.push("# /plugin marketplace add " + REPO_SLUG);
+      }
+      return lines.join("\n");
+    }
+
+    if (state.method === "npm") {
+      if (state.opts.npmGithub) {
+        lines.push("npm install -g github:" + REPO_SLUG);
+      } else {
+        lines.push("npm install -g " + PKG);
+      }
+      if (state.opts.npmSetup) lines.push("memloom setup");
+      lines.push("memloom install-plugin " + p);
+      lines.push("memloom version --remote");
+      return lines.join("\n");
+    }
+
+    if (state.method === "github-offline") {
+      var zipName = assetFor(p) + "-" + VERSION_TAG + ".zip";
+      if (state.delivery === "offline") {
+        lines.push("# 1. Download from " + REPO + "/releases (or run: npm run package:release)");
+        if (state.os === "win") {
+          if (p === "all") {
+            lines.push(".\\scripts\\install.ps1 -Platform all -OfflineDir .\\release");
+            lines.push("# Or via CLI: memloom install-plugin all --offline-dir .\\release");
+          } else {
+            lines.push("# Files needed: " + zipName + " + SHA256SUMS.txt");
+            lines.push(".\\scripts\\install.ps1 -Platform " + p + " -ZipPath .\\" + zipName);
+            lines.push("# Or via CLI: memloom install-plugin " + p + " --from-zip .\\" + zipName);
+          }
+        } else {
+          if (p === "all") {
+            lines.push("bash ./scripts/install.sh all --offline-dir ./release");
+            lines.push("# Or via CLI: memloom install-plugin all --offline-dir ./release");
+          } else {
+            lines.push("# Files needed: " + zipName + " + SHA256SUMS.txt");
+            lines.push("bash ./scripts/install.sh " + p + " --zip ./" + zipName);
+            lines.push("# Or via CLI: memloom install-plugin " + p + " --from-zip ./" + zipName);
+          }
+        }
+      } else {
+        if (state.os === "win") {
+          lines.push("& ([scriptblock]::Create((irm " + RAW_BASE + "/scripts/install.ps1))) -Platform " + p);
+        } else {
+          lines.push("curl -fsSL " + RAW_BASE + "/scripts/install.sh | bash -s -- " + p);
+        }
+        if (p === "claude-code" || p === "all") {
+          lines.push("");
+          lines.push("# Claude Code native plugin marketplace:");
+          lines.push("# /plugin marketplace add " + REPO_SLUG);
+        }
+      }
+      return lines.join("\n");
+    }
+
+    // source
+    lines.push("git clone " + REPO + ".git");
+    lines.push("cd memloom");
+    lines.push("npm install");
     if (state.opts.build) lines.push("npm run build");
     if (state.opts.test) lines.push("npm test");
+    if (state.opts.pkg) lines.push("npm run package:release");
     if (state.opts.setup) lines.push("node dist/cli.js setup");
-    lines.push("node dist/cli.js install-plugin " + state.platform);
+    lines.push("node dist/cli.js install-plugin " + p);
     return lines.join("\n");
   }
 
-  function renderInstall() {
-    var codeEl = document.getElementById("installCode");
-    if (!codeEl) return;
-    codeEl.textContent = buildCommand();
-
-    var hint = document.getElementById("installHint");
-    if (hint) {
-      var dict = I18N[state.lang];
-      hint.textContent = (dict.hints && dict.hints[state.platform]) || dict.hintDefault;
+  function updateMethodPanels() {
+    var map = {
+      npx: "panelNpx",
+      npm: "panelNpm",
+      "github-offline": "panelGithubOffline",
+      source: "panelSource"
+    };
+    for (var k in map) {
+      if (!Object.prototype.hasOwnProperty.call(map, k)) continue;
+      var el = document.getElementById(map[k]);
+      if (!el) continue;
+      if (k === state.method) el.classList.remove("hidden");
+      else el.classList.add("hidden");
     }
   }
 
-  function bindInstaller() {
-    var chips = document.querySelectorAll("#platformChips .chip");
-    for (var i = 0; i < chips.length; i++) {
-      chips[i].addEventListener("click", function () {
-        for (var j = 0; j < chips.length; j++) chips[j].classList.remove("active");
-        this.classList.add("active");
-        state.platform = this.getAttribute("data-platform");
-        renderInstall();
-      });
+  function renderInstall() {
+    updateMethodPanels();
+
+    var codeEl = document.getElementById("installCode");
+    if (codeEl) codeEl.textContent = buildCommand();
+
+    var dict = I18N[state.lang];
+    var hint = document.getElementById("installHint");
+    if (hint) {
+      hint.textContent = (dict.hints && dict.hints[state.platform]) || "";
     }
 
-    function bindOpt(id, key) {
-      var el = document.getElementById(id);
-      if (!el) return;
-      state.opts[key] = el.checked;
-      el.addEventListener("change", function () {
-        state.opts[key] = el.checked;
+    var extra = document.getElementById("installExtra");
+    if (extra) {
+      if (state.method === "npx") extra.textContent = dict.extraNpx;
+      else if (state.method === "npm") extra.textContent = dict.extraNpm;
+      else if (state.method === "github-offline") {
+        extra.textContent = state.delivery === "offline" ? dict.extraGhOffline : dict.extraGhOnline;
+      } else {
+        extra.textContent = dict.extraSource;
+      }
+    }
+  }
+
+  function bindGroup(selector, attr, onChange) {
+    var els = document.querySelectorAll(selector);
+    for (var i = 0; i < els.length; i++) {
+      els[i].addEventListener("click", function () {
+        for (var j = 0; j < els.length; j++) els[j].classList.remove("active");
+        this.classList.add("active");
+        onChange(this.getAttribute(attr));
         renderInstall();
       });
     }
+  }
+
+  function bindOpt(id, key) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    state.opts[key] = el.checked;
+    el.addEventListener("change", function () {
+      state.opts[key] = el.checked;
+      renderInstall();
+    });
+  }
+
+  function bindInstaller() {
+    bindGroup("#methodTabs .method-tab", "data-method", function (v) { state.method = v; });
+    bindGroup("#platformChips .chip", "data-platform", function (v) { state.platform = v; });
+    bindGroup("#osChips .chip", "data-os", function (v) { state.os = v; });
+    bindGroup("#deliveryChips .chip", "data-delivery", function (v) { state.delivery = v; });
+
+    bindOpt("optNpxGithub", "npxGithub");
+    bindOpt("optNpxStudio", "npxStudio");
+    bindOpt("optNpmGithub", "npmGithub");
+    bindOpt("optNpmSetup", "npmSetup");
     bindOpt("optBuild", "build");
     bindOpt("optTest", "test");
     bindOpt("optSetup", "setup");
+    bindOpt("optPackage", "pkg");
   }
 
   /* ------------------------------------------------------------------ */
@@ -388,6 +778,7 @@
   /* ------------------------------------------------------------------ */
   function boot() {
     initTheme();
+    bindShowcase();
     bindInstaller();
     bindCopy();
 
@@ -399,11 +790,7 @@
     }
 
     var savedLang = load("memloom.lang");
-    if (savedLang === "zh" || savedLang === "en") {
-      applyLang(savedLang);
-    } else {
-      applyLang((navigator.language || "en").toLowerCase().indexOf("zh") === 0 ? "zh" : "en");
-    }
+    applyLang(savedLang === "zh" ? "zh" : "en");
   }
 
   if (document.readyState === "loading") {

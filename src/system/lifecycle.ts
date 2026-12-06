@@ -12,6 +12,7 @@ import {
 import { atomicWriteJsonSync, nowIso, readJsonSafe, sha256 } from "../config.js";
 import type { MemloomEngine } from "../index.js";
 import { buildMagpieDashboardPayload, buildMagpieLiveSnapshot, writeMagpieLiveFile } from "../opencode-magpie/magpie-hooks.js";
+import { decodeZipArchive } from "../sync/mnemon-pack.js";
 import { clearStudioSession, getStudioSessionPath } from "../web/studio-launcher.js";
 
 export type PluginPlatformId =
@@ -84,6 +85,8 @@ interface PluginSpec {
   agentId: SupportedAgentId;
   name: string;
   bundleDirName: string;
+  assetPrefix: string;
+  agentHomeSubdir: string;
   defaultInstallDir: (homeDir: string) => string;
   manifestRelPath: string;
   driftCheckFiles: string[];
@@ -96,6 +99,8 @@ const PLUGIN_SPECS: PluginSpec[] = [
     agentId: "antigravity",
     name: "Google Antigravity",
     bundleDirName: "plugin-bundle",
+    assetPrefix: "memloom-antigravity",
+    agentHomeSubdir: ".gemini",
     defaultInstallDir: (h) => path.join(h, ".gemini", "config", "plugins", "memloom"),
     manifestRelPath: "plugin.json",
     driftCheckFiles: ["bin/memloom-mcp.mjs", "bin/memloom-hook.mjs", "ui/workbench.html"],
@@ -106,6 +111,8 @@ const PLUGIN_SPECS: PluginSpec[] = [
     agentId: "zcode",
     name: "ZCode (Z.ai)",
     bundleDirName: "zcode-plugin",
+    assetPrefix: "memloom-zcode",
+    agentHomeSubdir: ".zcode",
     defaultInstallDir: (h) => path.join(h, ".zcode", "plugins", "memloom"),
     manifestRelPath: ".zcode-plugin/plugin.json",
     driftCheckFiles: ["bin/memloom-mcp.mjs", "ui/workbench.html", ".zcode-plugin/plugin.json"],
@@ -116,6 +123,8 @@ const PLUGIN_SPECS: PluginSpec[] = [
     agentId: "deepseek-harness",
     name: "DeepSeek Harness (Cordis Shell)",
     bundleDirName: "dsh-plugin",
+    assetPrefix: "memloom-dsh",
+    agentHomeSubdir: ".dsh",
     defaultInstallDir: (h) => path.join(h, ".dsh", "plugins", "dsh-memloom-bridge"),
     manifestRelPath: "package.json",
     driftCheckFiles: ["lib/index.js", "lib/client.js", "ui/workbench.html"],
@@ -126,6 +135,8 @@ const PLUGIN_SPECS: PluginSpec[] = [
     agentId: "magpie",
     name: "Magpie (Page & Tools)",
     bundleDirName: "magpie-plugin",
+    assetPrefix: "memloom-magpie",
+    agentHomeSubdir: path.join(".config", "magpie"),
     defaultInstallDir: (h) => path.join(h, ".config", "magpie", "memloom-plugin"),
     manifestRelPath: "package.json",
     driftCheckFiles: ["index.mjs", "memloom.hooks.mjs", "page/index.html", "page/style.css", "page/app.js", "ui/workbench.html"],
@@ -136,6 +147,8 @@ const PLUGIN_SPECS: PluginSpec[] = [
     agentId: "claude-code",
     name: "Claude Code",
     bundleDirName: "claude-plugin",
+    assetPrefix: "memloom-claude-code",
+    agentHomeSubdir: ".claude",
     defaultInstallDir: (h) => path.join(h, ".claude", "plugins", "memloom"),
     manifestRelPath: ".claude-plugin/plugin.json",
     driftCheckFiles: ["bin/memloom-mcp.mjs", "bin/memloom-hook.mjs", ".claude-plugin/plugin.json"],
@@ -146,6 +159,8 @@ const PLUGIN_SPECS: PluginSpec[] = [
     agentId: "codex",
     name: "OpenAI Codex",
     bundleDirName: "codex-plugin",
+    assetPrefix: "memloom-codex",
+    agentHomeSubdir: ".codex",
     defaultInstallDir: (h) => path.join(h, ".codex", "plugins", "memloom"),
     manifestRelPath: "plugin.json",
     driftCheckFiles: ["bin/memloom-mcp.mjs", "ui/workbench.html", "plugin.json"],
@@ -156,6 +171,8 @@ const PLUGIN_SPECS: PluginSpec[] = [
     agentId: "opencode",
     name: "OpenCode",
     bundleDirName: "opencode-plugin",
+    assetPrefix: "memloom-opencode",
+    agentHomeSubdir: path.join(".config", "opencode"),
     defaultInstallDir: (h) => path.join(h, ".config", "opencode", "plugins", "memloom"),
     manifestRelPath: "package.json",
     driftCheckFiles: ["index.mjs", "bin/memloom-mcp.mjs", "ui/workbench.html"],
@@ -166,6 +183,8 @@ const PLUGIN_SPECS: PluginSpec[] = [
     agentId: "codebuddy",
     name: "CodeBuddy",
     bundleDirName: "codebuddy-plugin",
+    assetPrefix: "memloom-codebuddy",
+    agentHomeSubdir: ".codebuddy",
     defaultInstallDir: (h) => path.join(h, ".codebuddy", "plugins", "memloom"),
     manifestRelPath: ".codebuddy-plugin/plugin.json",
     driftCheckFiles: ["bin/memloom-mcp.mjs", "bin/memloom-hook.mjs", ".codebuddy-plugin/plugin.json"],
@@ -176,6 +195,8 @@ const PLUGIN_SPECS: PluginSpec[] = [
     agentId: "workbuddy",
     name: "WorkBuddy",
     bundleDirName: "codebuddy-plugin",
+    assetPrefix: "memloom-codebuddy",
+    agentHomeSubdir: ".workbuddy",
     defaultInstallDir: (h) => path.join(h, ".workbuddy", "plugins", "memloom"),
     manifestRelPath: ".codebuddy-plugin/plugin.json",
     driftCheckFiles: ["bin/memloom-mcp.mjs", "bin/memloom-hook.mjs", ".codebuddy-plugin/plugin.json"],
@@ -211,6 +232,42 @@ function findSourceBundleDir(bundleDirName: string): string | undefined {
     path.resolve(dir, "..", "..", "..", "dist", bundleDirName),
   ];
   return candidates.find((p) => fs.existsSync(p));
+}
+
+function extractZipToTempDir(zipPath: string): string {
+  const buf = fs.readFileSync(zipPath);
+  const entries = decodeZipArchive(buf);
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "memloom-zip-"));
+  const prefix = tmpDir.endsWith(path.sep) ? tmpDir : `${tmpDir}${path.sep}`;
+  try {
+    for (const [rawRel, content] of Object.entries(entries)) {
+      const rel = rawRel.replace(/\\/g, "/");
+      if (!rel || rel.startsWith("/") || rel.includes("..") || /^[a-zA-Z]:/.test(rel)) {
+        throw new Error(`Unsafe ZIP entry path: ${rawRel}`);
+      }
+      const dest = path.resolve(tmpDir, rel);
+      if (!dest.startsWith(prefix)) {
+        throw new Error(`ZIP entry escapes staging dir: ${rawRel}`);
+      }
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.writeFileSync(dest, content);
+    }
+    return tmpDir;
+  } catch (err) {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    throw err;
+  }
+}
+
+function findOfflineZipForSpec(offlineDir: string, assetPrefix: string): string | undefined {
+  if (!fs.existsSync(offlineDir)) return undefined;
+  const escaped = assetPrefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(`^${escaped}(-v[\\d.a-zA-Z-]+)?\\.zip$`, "i");
+  const matches = fs
+    .readdirSync(offlineDir)
+    .filter((name) => pattern.test(name))
+    .sort((a, b) => b.localeCompare(a, undefined, { numeric: true, sensitivity: "base" }));
+  return matches.length > 0 ? path.join(offlineDir, matches[0]) : undefined;
 }
 
 function safeFileHash(filePath: string): string | undefined {
@@ -385,6 +442,8 @@ export function installPlatformPlugin(
     vaultHome?: string;
     connectAgent?: boolean;
     withHooks?: boolean;
+    fromZip?: string;
+    offlineDir?: string;
   },
 ): PluginInstallResult {
   const homeDir = options?.homeDir ?? os.homedir();
@@ -392,92 +451,151 @@ export function installPlatformPlugin(
   if (!spec) {
     throw new Error(`Unknown plugin platform: ${platform}`);
   }
-  const sourceDir = findSourceBundleDir(spec.bundleDirName);
-  if (!sourceDir) {
-    throw new Error(`Plugin bundle for '${platform}' not built yet. Run 'npm run build' first.`);
+
+  let tempStageDir: string | undefined;
+  let effectiveSrcDir: string | undefined;
+  let installerSource: string | undefined;
+
+  if (options?.fromZip) {
+    const zipPath = path.resolve(options.fromZip);
+    if (!fs.existsSync(zipPath)) {
+      throw new Error(`Offline plugin ZIP not found: ${zipPath}`);
+    }
+    tempStageDir = extractZipToTempDir(zipPath);
+    effectiveSrcDir = tempStageDir;
+    installerSource = "offline-zip";
+  } else if (options?.offlineDir) {
+    const offlineDir = path.resolve(options.offlineDir);
+    const matchedZip = findOfflineZipForSpec(offlineDir, spec.assetPrefix);
+    if (!matchedZip) {
+      throw new Error(`No offline ZIP matching '${spec.assetPrefix}*.zip' found in ${offlineDir}`);
+    }
+    tempStageDir = extractZipToTempDir(matchedZip);
+    effectiveSrcDir = tempStageDir;
+    installerSource = "offline-zip";
+  } else {
+    effectiveSrcDir = findSourceBundleDir(spec.bundleDirName);
+    if (!effectiveSrcDir) {
+      throw new Error(`Plugin bundle for '${platform}' not built yet. Run 'npm run build' first.`);
+    }
   }
 
   const destDir = assertSafeTargetDir(
     options?.targetDir ? path.resolve(options.targetDir) : spec.defaultInstallDir(homeDir),
     homeDir,
   );
-  copyDirectoryInPlace(sourceDir, destDir);
 
-  if (platform === "antigravity") {
-    const nodeBin = process.execPath;
-    atomicWriteJsonSync(path.join(destDir, "mcp_config.json"), {
-      mcpServers: {
-        memloom: {
-          command: nodeBin,
-          args: ["${PLUGIN_ROOT}/bin/memloom-mcp.mjs"],
+  try {
+    copyDirectoryInPlace(effectiveSrcDir, destDir);
+
+    if (platform === "antigravity") {
+      const nodeBin = process.execPath;
+      atomicWriteJsonSync(path.join(destDir, "mcp_config.json"), {
+        mcpServers: {
+          memloom: {
+            command: nodeBin,
+            args: ["${PLUGIN_ROOT}/bin/memloom-mcp.mjs"],
+          },
         },
-      },
-    });
-    atomicWriteJsonSync(path.join(destDir, "hooks.json"), {
-      "memloom-lifecycle": {
-        enabled: true,
-        SessionStart: [
-          {
-            type: "command",
-            command: `"${nodeBin}" ./bin/memloom-hook.mjs SessionStart`,
-            timeout: 15,
-          },
-        ],
-        Stop: [
-          {
-            type: "command",
-            command: `"${nodeBin}" ./bin/memloom-hook.mjs Stop`,
-            timeout: 15,
-          },
-        ],
-      },
-    });
-  }
+      });
+      atomicWriteJsonSync(path.join(destDir, "hooks.json"), {
+        "memloom-lifecycle": {
+          enabled: true,
+          SessionStart: [
+            {
+              type: "command",
+              command: `"${nodeBin}" ./bin/memloom-hook.mjs SessionStart`,
+              timeout: 15,
+            },
+          ],
+          Stop: [
+            {
+              type: "command",
+              command: `"${nodeBin}" ./bin/memloom-hook.mjs Stop`,
+              timeout: 15,
+            },
+          ],
+        },
+      });
+    }
 
-  const version = readPackageVersionSafe();
-  let agentConnected = platform === "antigravity";
-  if (platform !== "antigravity" && options?.connectAgent !== false) {
-    const conn = configureAgent(spec.agentId, "connect", {
+    const version = readPackageVersionSafe();
+    let agentConnected = platform === "antigravity";
+    if (platform !== "antigravity" && options?.connectAgent !== false) {
+      const conn = configureAgent(spec.agentId, "connect", {
+        homeDir,
+        vaultHome: options?.vaultHome,
+        withHooks: options?.withHooks,
+      });
+      agentConnected = conn.ok;
+    }
+    if (platform === "magpie") {
+      if (options?.connectAgent !== false) {
+        patchMagpiePluginsJson(homeDir, "connect", destDir);
+      }
+      try {
+        writeMagpieLiveFile(path.join(destDir, "page"), buildMagpieLiveSnapshot(options?.vaultHome), {
+          dashboard: buildMagpieDashboardPayload(options?.vaultHome),
+          studio: null,
+        });
+      } catch {
+        // Ignore snapshot seeding failures if vault path is unavailable at install time
+      }
+    }
+
+    // 在 configureAgent（如 ZCode 也会拷贝插件目录）之后落盘安装元数据标记，避免被覆盖
+    atomicWriteJsonSync(path.join(destDir, ".memloom-install.json"), {
+      platform,
+      version,
+      installedAt: nowIso(),
+      sourceBundle: spec.bundleDirName,
+      ...(installerSource ? { installer: installerSource } : {}),
+    });
+
+    return {
+      platform,
+      agentId: spec.agentId,
+      installed: true,
+      pluginDir: destDir,
+      version,
+      agentConnected,
+      restartRequired: spec.restartRequired,
+      message: `${spec.name} plugin v${version} installed at ${destDir}${
+        agentConnected && platform !== "antigravity" ? " & connected" : ""
+      }`,
+    };
+  } finally {
+    if (tempStageDir) {
+      fs.rmSync(tempStageDir, { recursive: true, force: true });
+    }
+  }
+}
+
+/**
+ * 自动探测本机已安装宿主的平台并批量安装插件（未探测到任何宿主时默认安装 Antigravity）。
+ */
+export function installAllDetectedPlugins(options?: {
+  homeDir?: string;
+  vaultHome?: string;
+  connectAgent?: boolean;
+  withHooks?: boolean;
+  offlineDir?: string;
+  allPlatforms?: boolean;
+}): PluginInstallResult[] {
+  const homeDir = options?.homeDir ?? os.homedir();
+  const detected = options?.allPlatforms
+    ? PLUGIN_SPECS.map((s) => s.id)
+    : PLUGIN_SPECS.filter((s) => fs.existsSync(path.join(homeDir, s.agentHomeSubdir))).map((s) => s.id);
+  const targets: PluginPlatformId[] = detected.length > 0 ? detected : ["antigravity"];
+  return targets.map((p) =>
+    installPlatformPlugin(p, {
       homeDir,
       vaultHome: options?.vaultHome,
+      connectAgent: options?.connectAgent,
       withHooks: options?.withHooks,
-    });
-    agentConnected = conn.ok;
-  }
-  if (platform === "magpie") {
-    if (options?.connectAgent !== false) {
-      patchMagpiePluginsJson(homeDir, "connect", destDir);
-    }
-    try {
-      writeMagpieLiveFile(path.join(destDir, "page"), buildMagpieLiveSnapshot(options?.vaultHome), {
-        dashboard: buildMagpieDashboardPayload(options?.vaultHome),
-        studio: null,
-      });
-    } catch {
-      // Ignore snapshot seeding failures if vault path is unavailable at install time
-    }
-  }
-
-  // 在 configureAgent（如 ZCode 也会拷贝插件目录）之后落盘安装元数据标记，避免被覆盖
-  atomicWriteJsonSync(path.join(destDir, ".memloom-install.json"), {
-    platform,
-    version,
-    installedAt: nowIso(),
-    sourceBundle: spec.bundleDirName,
-  });
-
-  return {
-    platform,
-    agentId: spec.agentId,
-    installed: true,
-    pluginDir: destDir,
-    version,
-    agentConnected,
-    restartRequired: spec.restartRequired,
-    message: `${spec.name} plugin v${version} installed at ${destDir}${
-      agentConnected && platform !== "antigravity" ? " & connected" : ""
-    }`,
-  };
+      offlineDir: options?.offlineDir,
+    }),
+  );
 }
 
 /**

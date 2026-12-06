@@ -4,8 +4,14 @@ set -euo pipefail
 PLATFORM="${1:-antigravity}"
 VERSION="latest"
 REPO="hongmaple0820/memloom"
+ZIP_PATH=""
+OFFLINE_DIR=""
+HOME_DIR="${HOME}"
 
-shift || true
+if [ $# -gt 0 ] && [[ "$1" != --* ]]; then
+  shift
+fi
+
 while [ $# -gt 0 ]; do
   case "$1" in
     --version)
@@ -16,6 +22,18 @@ while [ $# -gt 0 ]; do
       REPO="${2:-hongmaple0820/memloom}"
       shift 2
       ;;
+    --zip)
+      ZIP_PATH="${2:-}"
+      shift 2
+      ;;
+    --offline-dir)
+      OFFLINE_DIR="${2:-}"
+      shift 2
+      ;;
+    --home-dir)
+      HOME_DIR="${2:-${HOME}}"
+      shift 2
+      ;;
     *)
       shift
       ;;
@@ -24,15 +42,27 @@ done
 
 resolve_tag() {
   if [ "$VERSION" = "latest" ]; then
-    curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" | node -e '
+    local body
+    if ! body="$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" 2>/dev/null)"; then
+      echo "No published GitHub Release found for '${REPO}'. Use --zip <file.zip> or --offline-dir <dir> for offline installation, or run: npx -y github:${REPO} install-plugin ${PLATFORM}" >&2
+      exit 1
+    fi
+    printf "%s" "$body" | node -e '
       let s = "";
       process.stdin.on("data", c => s += c);
       process.stdin.on("end", () => {
-        const j = JSON.parse(s);
-        if (!j.tag_name) process.exit(1);
-        process.stdout.write(String(j.tag_name));
+        try {
+          const j = JSON.parse(s);
+          if (!j.tag_name) process.exit(1);
+          process.stdout.write(String(j.tag_name));
+        } catch {
+          process.exit(1);
+        }
       });
-    '
+    ' || {
+      echo "Failed to resolve GitHub Release tag for '${REPO}'. Use --zip / --offline-dir or npx -y github:${REPO} install-plugin ${PLATFORM}" >&2
+      exit 1
+    }
   else
     case "$VERSION" in
       v*) printf "%s" "$VERSION" ;;
@@ -55,6 +85,26 @@ sha256_file() {
   fi
 }
 
+verify_zip_sha256() {
+  local zip_file="$1"
+  local sums_file="$2"
+  if [ ! -f "$sums_file" ]; then
+    return 0
+  fi
+  local base_name
+  base_name="$(basename "$zip_file")"
+  local expected_hash
+  expected_hash="$(awk -v f="$base_name" '$2 == f {print tolower($1); exit}' "$sums_file")"
+  if [ -n "$expected_hash" ]; then
+    local actual_hash
+    actual_hash="$(sha256_file "$zip_file")"
+    if [ "$expected_hash" != "$actual_hash" ]; then
+      echo "SHA-256 mismatch for ${base_name}: expected ${expected_hash}, got ${actual_hash}" >&2
+      exit 1
+    fi
+  fi
+}
+
 extract_zip() {
   local zip_path="$1"
   local dest_dir="$2"
@@ -67,93 +117,49 @@ extract_zip() {
 }
 
 resolve_spec() {
-  local raw="$(printf "%s" "$1" | tr '[:upper:]' '[:lower:]')"
+  local raw
+  raw="$(printf "%s" "$1" | tr '[:upper:]' '[:lower:]')"
   case "$raw" in
     antigravity|agy)
-      echo "antigravity|memloom-antigravity|${HOME}/.gemini/config/plugins/memloom|${HOME}/.gemini|plugin-bundle" ;;
+      echo "antigravity|memloom-antigravity|${HOME_DIR}/.gemini/config/plugins/memloom|${HOME_DIR}/.gemini|plugin-bundle" ;;
     zcode)
-      echo "zcode|memloom-zcode|${HOME}/.zcode/plugins/memloom|${HOME}/.zcode|zcode-plugin" ;;
+      echo "zcode|memloom-zcode|${HOME_DIR}/.zcode/plugins/memloom|${HOME_DIR}/.zcode|zcode-plugin" ;;
     dsh|deepseek-harness)
-      echo "dsh|memloom-dsh|${HOME}/.dsh/plugins/dsh-memloom-bridge|${HOME}/.dsh|dsh-plugin" ;;
+      echo "dsh|memloom-dsh|${HOME_DIR}/.dsh/plugins/dsh-memloom-bridge|${HOME_DIR}/.dsh|dsh-plugin" ;;
     claude-code|claude)
-      echo "claude-code|memloom-claude-code|${HOME}/.claude/plugins/memloom|${HOME}/.claude|claude-plugin" ;;
+      echo "claude-code|memloom-claude-code|${HOME_DIR}/.claude/plugins/memloom|${HOME_DIR}/.claude|claude-plugin" ;;
     codex)
-      echo "codex|memloom-codex|${HOME}/.codex/plugins/memloom|${HOME}/.codex|codex-plugin" ;;
+      echo "codex|memloom-codex|${HOME_DIR}/.codex/plugins/memloom|${HOME_DIR}/.codex|codex-plugin" ;;
     codebuddy)
-      echo "codebuddy|memloom-codebuddy|${HOME}/.codebuddy/plugins/memloom|${HOME}/.codebuddy|codebuddy-plugin" ;;
+      echo "codebuddy|memloom-codebuddy|${HOME_DIR}/.codebuddy/plugins/memloom|${HOME_DIR}/.codebuddy|codebuddy-plugin" ;;
     workbuddy)
-      echo "workbuddy|memloom-codebuddy|${HOME}/.workbuddy/plugins/memloom|${HOME}/.workbuddy|codebuddy-plugin" ;;
+      echo "workbuddy|memloom-codebuddy|${HOME_DIR}/.workbuddy/plugins/memloom|${HOME_DIR}/.workbuddy|codebuddy-plugin" ;;
     opencode)
-      echo "opencode|memloom-opencode|${HOME}/.config/opencode/plugins/memloom|${HOME}/.config/opencode|opencode-plugin" ;;
+      echo "opencode|memloom-opencode|${HOME_DIR}/.config/opencode/plugins/memloom|${HOME_DIR}/.config/opencode|opencode-plugin" ;;
     magpie)
-      echo "magpie|memloom-magpie|${HOME}/.config/magpie/memloom-plugin|${HOME}/.config/magpie|magpie-plugin" ;;
+      echo "magpie|memloom-magpie|${HOME_DIR}/.config/magpie/memloom-plugin|${HOME_DIR}/.config/magpie|magpie-plugin" ;;
     *)
       echo "Unsupported platform: $1" >&2
       exit 1 ;;
   esac
 }
 
-TAG="$(resolve_tag)"
-VER_CLEAN="${TAG#v}"
-TMP_DIR="$(mktemp -d)"
-trap 'rm -rf "$TMP_DIR"' EXIT
+apply_host_hooks() {
+  local canonical="$1"
+  local install_dir="$2"
 
-SUMS_PATH="${TMP_DIR}/SHA256SUMS.txt"
-curl -fsSL "https://github.com/${REPO}/releases/download/${TAG}/SHA256SUMS.txt" -o "$SUMS_PATH"
-
-TARGETS=()
-if [ "$PLATFORM" = "all" ]; then
-  for cand in antigravity zcode dsh claude-code codex codebuddy workbuddy opencode magpie; do
-    IFS='|' read -r _id _asset _dir agent_dir _bundle <<< "$(resolve_spec "$cand")"
-    if [ -d "$agent_dir" ]; then TARGETS+=("$cand"); fi
-  done
-  if [ "${#TARGETS[@]}" -eq 0 ]; then TARGETS=("antigravity"); fi
-else
-  TARGETS=("$PLATFORM")
-fi
-
-for target in "${TARGETS[@]}"; do
-  IFS='|' read -r CANONICAL ASSET INSTALL_DIR AGENT_DIR BUNDLE <<< "$(resolve_spec "$target")"
-  ZIP_NAME="${ASSET}-${TAG}.zip"
-  ZIP_PATH="${TMP_DIR}/${ZIP_NAME}"
-  echo "Downloading ${ZIP_NAME} (${TAG})..."
-  curl -fsSL "https://github.com/${REPO}/releases/download/${TAG}/${ZIP_NAME}" -o "$ZIP_PATH"
-
-  EXPECTED_HASH="$(awk -v f="$ZIP_NAME" '$2 == f {print tolower($1); exit}' "$SUMS_PATH")"
-  if [ -n "$EXPECTED_HASH" ]; then
-    ACTUAL_HASH="$(sha256_file "$ZIP_PATH")"
-    if [ "$EXPECTED_HASH" != "$ACTUAL_HASH" ]; then
-      echo "SHA-256 mismatch for ${ZIP_NAME}: expected ${EXPECTED_HASH}, got ${ACTUAL_HASH}" >&2
-      exit 1
+  if [ "$canonical" = "dsh" ]; then
+    local patch_dir="${HOME_DIR}/.dsh/profiles/desktop"
+    local patch_file="${patch_dir}/cordis.patch.yml"
+    mkdir -p "$patch_dir"
+    if [ ! -f "$patch_file" ] || ! grep -q "dsh-memloom-bridge" "$patch_file"; then
+      printf "\n- insert:\n    - id: memloom-bridge\n      name: dsh-memloom-bridge\n" >> "$patch_file"
     fi
   fi
 
-  EXTRACT_DIR="${TMP_DIR}/extract-${CANONICAL}"
-  extract_zip "$ZIP_PATH" "$EXTRACT_DIR"
-  mkdir -p "$INSTALL_DIR"
-  cp -a "${EXTRACT_DIR}/." "$INSTALL_DIR/"
-
-  cat > "${INSTALL_DIR}/.memloom-install.json" <<EOF
-{
-  "platform": "${CANONICAL}",
-  "version": "${VER_CLEAN}",
-  "installedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-  "sourceBundle": "${BUNDLE}",
-  "installer": "github-release"
-}
-EOF
-
-  if [ "$CANONICAL" = "dsh" ]; then
-    PATCH_DIR="${HOME}/.dsh/profiles/desktop"
-    PATCH_FILE="${PATCH_DIR}/cordis.patch.yml"
-    mkdir -p "$PATCH_DIR"
-    if [ ! -f "$PATCH_FILE" ] || ! grep -q "dsh-memloom-bridge" "$PATCH_FILE"; then
-      printf "\n- insert:\n    - id: memloom-bridge\n      name: dsh-memloom-bridge\n" >> "$PATCH_FILE"
-    fi
-  fi
-
-  if [ "$CANONICAL" = "magpie" ]; then
-    PLUGINS_JSON="${HOME}/.config/magpie/plugins.json"
+  if [ "$canonical" = "magpie" ]; then
+    local plugins_json="${HOME_DIR}/.config/magpie/plugins.json"
+    mkdir -p "$(dirname "$plugins_json")"
     node -e '
       const fs = require("node:fs");
       const p = process.argv[1];
@@ -167,8 +173,128 @@ EOF
       const kept = list.filter((e) => !e || typeof e.spec !== "string" || !/memloom-plugin|memloom-page|magpie-memloom/i.test(e.spec));
       kept.push({ spec: dir });
       fs.writeFileSync(p, JSON.stringify({ ...root, plugins: kept }, null, 2) + "\n", "utf8");
-    ' "$PLUGINS_JSON" "$INSTALL_DIR"
+    ' "$plugins_json" "$install_dir"
   fi
+}
 
-  echo "Installed Memloom ${TAG} plugin for [${CANONICAL}] -> ${INSTALL_DIR}"
-done
+extract_version_from_zip_name() {
+  local zip_name="$1"
+  if [[ "$zip_name" =~ -v([0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?)\.zip$ ]]; then
+    printf "%s" "${BASH_REMATCH[1]}"
+  else
+    printf "offline"
+  fi
+}
+
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+TARGETS=()
+if [ "$PLATFORM" = "all" ]; then
+  if [ -n "$ZIP_PATH" ]; then
+    echo "Cannot combine 'all' with --zip. Use --offline-dir <dir> for multi-platform offline installation." >&2
+    exit 1
+  fi
+  for cand in antigravity zcode dsh claude-code codex codebuddy workbuddy opencode magpie; do
+    IFS='|' read -r _id _asset _dir agent_dir _bundle <<< "$(resolve_spec "$cand")"
+    if [ -d "$agent_dir" ]; then TARGETS+=("$cand"); fi
+  done
+  if [ "${#TARGETS[@]}" -eq 0 ]; then TARGETS=("antigravity"); fi
+else
+  TARGETS=("$PLATFORM")
+fi
+
+if [ -n "$ZIP_PATH" ]; then
+  if [ ! -f "$ZIP_PATH" ]; then
+    echo "Offline ZIP not found: ${ZIP_PATH}" >&2
+    exit 1
+  fi
+  IFS='|' read -r CANONICAL ASSET INSTALL_DIR AGENT_DIR BUNDLE <<< "$(resolve_spec "${TARGETS[0]}")"
+  SIBLING_SUMS="$(dirname "$ZIP_PATH")/SHA256SUMS.txt"
+  verify_zip_sha256 "$ZIP_PATH" "$SIBLING_SUMS"
+  VER_CLEAN="$(extract_version_from_zip_name "$(basename "$ZIP_PATH")")"
+
+  EXTRACT_DIR="${TMP_DIR}/extract-${CANONICAL}"
+  extract_zip "$ZIP_PATH" "$EXTRACT_DIR"
+  mkdir -p "$INSTALL_DIR"
+  cp -a "${EXTRACT_DIR}/." "$INSTALL_DIR/"
+
+  cat > "${INSTALL_DIR}/.memloom-install.json" <<EOF
+{
+  "platform": "${CANONICAL}",
+  "version": "${VER_CLEAN}",
+  "installedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+  "sourceBundle": "${BUNDLE}",
+  "installer": "github-offline-zip"
+}
+EOF
+
+  apply_host_hooks "$CANONICAL" "$INSTALL_DIR"
+  echo "Installed Memloom offline ZIP (${VER_CLEAN}) for [${CANONICAL}] -> ${INSTALL_DIR}"
+elif [ -n "$OFFLINE_DIR" ]; then
+  if [ ! -d "$OFFLINE_DIR" ]; then
+    echo "Offline directory not found: ${OFFLINE_DIR}" >&2
+    exit 1
+  fi
+  DIR_SUMS="${OFFLINE_DIR}/SHA256SUMS.txt"
+  for target in "${TARGETS[@]}"; do
+    IFS='|' read -r CANONICAL ASSET INSTALL_DIR AGENT_DIR BUNDLE <<< "$(resolve_spec "$target")"
+    MATCHED_ZIP="$(ls -1 "${OFFLINE_DIR}/${ASSET}"*.zip 2>/dev/null | sort -V -r | head -n 1 || true)"
+    if [ -z "$MATCHED_ZIP" ] || [ ! -f "$MATCHED_ZIP" ]; then
+      echo "No offline ZIP matching '${ASSET}*.zip' found in ${OFFLINE_DIR}" >&2
+      exit 1
+    fi
+    verify_zip_sha256 "$MATCHED_ZIP" "$DIR_SUMS"
+    VER_CLEAN="$(extract_version_from_zip_name "$(basename "$MATCHED_ZIP")")"
+
+    EXTRACT_DIR="${TMP_DIR}/extract-${CANONICAL}"
+    extract_zip "$MATCHED_ZIP" "$EXTRACT_DIR"
+    mkdir -p "$INSTALL_DIR"
+    cp -a "${EXTRACT_DIR}/." "$INSTALL_DIR/"
+
+    cat > "${INSTALL_DIR}/.memloom-install.json" <<EOF
+{
+  "platform": "${CANONICAL}",
+  "version": "${VER_CLEAN}",
+  "installedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+  "sourceBundle": "${BUNDLE}",
+  "installer": "github-offline-zip"
+}
+EOF
+
+    apply_host_hooks "$CANONICAL" "$INSTALL_DIR"
+    echo "Installed Memloom offline ZIP (${VER_CLEAN}) for [${CANONICAL}] -> ${INSTALL_DIR}"
+  done
+else
+  TAG="$(resolve_tag)"
+  VER_CLEAN="${TAG#v}"
+  SUMS_PATH="${TMP_DIR}/SHA256SUMS.txt"
+  curl -fsSL "https://github.com/${REPO}/releases/download/${TAG}/SHA256SUMS.txt" -o "$SUMS_PATH"
+
+  for target in "${TARGETS[@]}"; do
+    IFS='|' read -r CANONICAL ASSET INSTALL_DIR AGENT_DIR BUNDLE <<< "$(resolve_spec "$target")"
+    ZIP_NAME="${ASSET}-${TAG}.zip"
+    ZIP_PATH_TMP="${TMP_DIR}/${ZIP_NAME}"
+    echo "Downloading ${ZIP_NAME} (${TAG})..."
+    curl -fsSL "https://github.com/${REPO}/releases/download/${TAG}/${ZIP_NAME}" -o "$ZIP_PATH_TMP"
+    verify_zip_sha256 "$ZIP_PATH_TMP" "$SUMS_PATH"
+
+    EXTRACT_DIR="${TMP_DIR}/extract-${CANONICAL}"
+    extract_zip "$ZIP_PATH_TMP" "$EXTRACT_DIR"
+    mkdir -p "$INSTALL_DIR"
+    cp -a "${EXTRACT_DIR}/." "$INSTALL_DIR/"
+
+    cat > "${INSTALL_DIR}/.memloom-install.json" <<EOF
+{
+  "platform": "${CANONICAL}",
+  "version": "${VER_CLEAN}",
+  "installedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+  "sourceBundle": "${BUNDLE}",
+  "installer": "github-release"
+}
+EOF
+
+    apply_host_hooks "$CANONICAL" "$INSTALL_DIR"
+    echo "Installed Memloom ${TAG} plugin for [${CANONICAL}] -> ${INSTALL_DIR}"
+  done
+fi

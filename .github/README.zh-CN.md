@@ -86,54 +86,79 @@
 
 ---
 
-## 零克隆原生插件安装（推荐）
+## 4 种安装方式（在线 / 零安装 / 离线 ZIP / 源码）
 
-无需 `git clone` 或本机编译，仅需 `Node >= 20` 即可直接以**原生插件**形式安装到各 AI Agent 平台：
+Memloom 仅依赖 **`Node >= 20`**，支持以下四种安装流程，覆盖常规联网、无克隆零安装、内网断网离线以及二次开发场景：
 
-### 方式一：一行命令从 GitHub Releases 原生安装（预构建包 + SHA-256 校验）
-自动从 [GitHub Releases](https://github.com/hongmaple0820/memloom/releases) 下载对应平台的预构建插件包、校验 `SHA256SUMS.txt` 并原地安装到平台原生插件目录：
+### 方式一：`npx` 零安装（无需克隆仓库）
+```bash
+# 发布 npm 后直接运行：
+npx -y @hongmaple0820/memloom install-plugin <antigravity|zcode|dsh|claude-code|codex|codebuddy|workbuddy|opencode|magpie|all>
 
-**Windows (PowerShell):**
+# 未发 npm 前也可直接通过 GitHub 仓库运行（安装时由 scripts/prepare-dist.mjs 自动构建）：
+npx -y github:hongmaple0820/memloom install-plugin all
+npx -y github:hongmaple0820/memloom studio --no-open
+```
+
+### 方式二：`npm` 全局 CLI 安装（支持自动更新中心）
+```bash
+# 从 npm（发布后）或直接从 GitHub 安装全局 CLI：
+npm install -g @hongmaple0820/memloom
+# npm install -g github:hongmaple0820/memloom
+
+memloom setup
+memloom install-plugin <antigravity|zcode|dsh|claude-code|codex|codebuddy|workbuddy|opencode|magpie|all>
+memloom version --remote
+```
+
+### 方式三：GitHub Releases 一键安装 & GitHub 离线 ZIP 包安装（支持断网环境）
+预构建自包含插件包与 `SHA256SUMS.txt` 可通过 [GitHub Releases](https://github.com/hongmaple0820/memloom/releases) 在线拉取，也可下载后在完全断网的内网机器上离线安装：
+
+**离线 ZIP 包安装（零网络依赖）：**
 ```powershell
-# 可选平台：antigravity | zcode | dsh | claude-code | codex | codebuddy | workbuddy | opencode | magpie | all（自动检测已装平台）
+# Windows (PowerShell) —— 指定单个平台 ZIP，或指定包含多个离线包的目录：
+.\scripts\install.ps1 -Platform antigravity -ZipPath .\memloom-antigravity-v5.0.0.zip
+.\scripts\install.ps1 -Platform all -OfflineDir .\release
+```
+```bash
+# macOS / Linux (Bash)：
+bash ./scripts/install.sh antigravity --zip ./memloom-antigravity-v5.0.0.zip
+bash ./scripts/install.sh all --offline-dir ./release
+
+# 或直接使用 Memloom CLI 离线安装：
+memloom install-plugin antigravity --from-zip ./memloom-antigravity-v5.0.0.zip
+memloom install-plugin all --offline-dir ./release
+```
+
+**在线一键安装（需已发布 Release Tag）& Claude Code 市场源：**
+```powershell
+# Windows (PowerShell)：
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.ps1))) -Platform all
 ```
-
-**macOS / Linux (Bash):**
 ```bash
-# 将 all 替换为指定平台：antigravity | zcode | dsh | claude-code | codex | codebuddy | workbuddy | opencode | magpie | all
+# macOS / Linux (Bash)：
 curl -fsSL https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.sh | bash -s -- all
-```
 
-### 方式二：GitHub 原生插件市场源 & npm（`@hongmaple0820/memloom`）
-仓库根目录已内置各平台原生清单（`.claude-plugin/marketplace.json`、`.claude-plugin/plugin.json`、`.codex-plugin/plugin.json`、`.zcode-plugin/plugin.json`、`.codebuddy-plugin/plugin.json`、`.mcp.json`、`hooks/hooks.json`）：
-
-```bash
-# Claude Code —— 直接添加 GitHub 仓库为原生插件市场源
+# Claude Code —— 直接添加 GitHub 仓库为原生插件市场源：
 /plugin marketplace add hongmaple0820/memloom
-
-# 跨平台一行 npx 安装原生插件（发布 npm 后生效）
-npx -y @hongmaple0820/memloom install-plugin <antigravity|zcode|dsh|claude-code|codex|codebuddy|workbuddy|opencode|magpie>
-
-# 全局安装 CLI（支持自动更新检测）
-npm install -g @hongmaple0820/memloom
 ```
 
----
-
-## 从源码构建与常用 CLI 命令
+### 方式四：从源码构建与常用 CLI 命令
 
 ```bash
-# 1. 安装依赖、构建（核心引擎 + Preact Studio + 8 平台插件包）并运行测试
+# 1. 克隆仓库、安装依赖、构建（核心引擎 + Preact Studio + 8 平台插件包）并运行测试
+git clone https://github.com/hongmaple0820/memloom.git
+cd memloom
 npm install
 npm run build
 npm test
+npm run package:release   # 可选：在 dist/release/ 生成 8 个平台离线 ZIP + SHA256SUMS.txt
 
 # 2. 一键初始化与自动连接已检测到的本机 Agent
 node dist/cli.js setup
 
 # 3. 安装 / 升级 / 卸载指定平台插件
-node dist/cli.js install-plugin <antigravity|zcode|claude-code|codex|codebuddy|workbuddy|dsh|opencode|magpie>
+node dist/cli.js install-plugin <antigravity|zcode|claude-code|codex|codebuddy|workbuddy|dsh|opencode|magpie|all>
 node dist/cli.js uninstall-plugin <platform>
 
 # 4. 版本诊断、共享运行时同步与自动更新周期

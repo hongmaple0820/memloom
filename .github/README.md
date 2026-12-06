@@ -86,54 +86,79 @@ Running `npm run build` produces **8 self-contained platform plugin bundles** un
 
 ---
 
-## Native Plugin Installation (Zero-Clone)
+## Installation (4 Ways)
 
-Install self-contained native Memloom plugins (`Node >= 20` only, no `git clone` or local build required):
+Memloom requires only **`Node >= 20`** and supports four installation workflows — online, zero-install, air-gapped offline, or full source build:
 
-### Option 1: One-Line Native Installer (GitHub Releases, Prebuilt + SHA-256 Verified)
-Downloads the official prebuilt bundle for your agent from [GitHub Releases](https://github.com/hongmaple0820/memloom/releases), verifies `SHA256SUMS.txt`, and installs into the native plugin directory:
+### 1. `npx` Zero-Install (No Clone)
+```bash
+# Once published to npm:
+npx -y @hongmaple0820/memloom install-plugin <antigravity|zcode|dsh|claude-code|codex|codebuddy|workbuddy|opencode|magpie|all>
 
-**Windows (PowerShell):**
+# Works immediately directly from GitHub (auto-builds via scripts/prepare-dist.mjs):
+npx -y github:hongmaple0820/memloom install-plugin all
+npx -y github:hongmaple0820/memloom studio --no-open
+```
+
+### 2. `npm` Global CLI (Auto-Update Ready)
+```bash
+# From npm (once published) or directly from GitHub:
+npm install -g @hongmaple0820/memloom
+# npm install -g github:hongmaple0820/memloom
+
+memloom setup
+memloom install-plugin <antigravity|zcode|dsh|claude-code|codex|codebuddy|workbuddy|opencode|magpie|all>
+memloom version --remote
+```
+
+### 3. GitHub Releases & Offline ZIP Package (Air-Gapped Friendly)
+Prebuilt self-contained plugin ZIPs + `SHA256SUMS.txt` can be installed online from [GitHub Releases](https://github.com/hongmaple0820/memloom/releases) or completely offline on an air-gapped machine:
+
+**Offline ZIP installation (zero internet required):**
 ```powershell
-# Install for a specific platform: antigravity | zcode | dsh | claude-code | codex | codebuddy | workbuddy | opencode | magpie | all
+# Windows (PowerShell) — single platform ZIP or whole offline release directory:
+.\scripts\install.ps1 -Platform antigravity -ZipPath .\memloom-antigravity-v5.0.0.zip
+.\scripts\install.ps1 -Platform all -OfflineDir .\release
+```
+```bash
+# macOS / Linux (Bash):
+bash ./scripts/install.sh antigravity --zip ./memloom-antigravity-v5.0.0.zip
+bash ./scripts/install.sh all --offline-dir ./release
+
+# Or directly via the Memloom CLI:
+memloom install-plugin antigravity --from-zip ./memloom-antigravity-v5.0.0.zip
+memloom install-plugin all --offline-dir ./release
+```
+
+**Online one-liner (once a GitHub Release tag is published) & Claude Code marketplace:**
+```powershell
+# Windows (PowerShell):
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.ps1))) -Platform all
 ```
-
-**macOS / Linux (Bash):**
 ```bash
-# Replace `all` with any platform: antigravity | zcode | dsh | claude-code | codex | codebuddy | workbuddy | opencode | magpie | all
+# macOS / Linux (Bash):
 curl -fsSL https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.sh | bash -s -- all
-```
 
-### Option 2: Native Plugin Source & npm (`@hongmaple0820/memloom`)
-Root-level native manifests (`.claude-plugin/marketplace.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `.zcode-plugin/plugin.json`, `.codebuddy-plugin/plugin.json`, `.mcp.json`, `hooks/hooks.json`) work directly with GitHub repository sources and `npx`:
-
-```bash
-# Claude Code — add this GitHub repository as a native plugin marketplace
+# Claude Code — add this GitHub repository directly as a native plugin marketplace:
 /plugin marketplace add hongmaple0820/memloom
-
-# Any OS — install native plugin via npx (once published to npm)
-npx -y @hongmaple0820/memloom install-plugin <antigravity|zcode|dsh|claude-code|codex|codebuddy|workbuddy|opencode|magpie>
-
-# Global CLI install (used automatically by the Studio Auto-Update Center)
-npm install -g @hongmaple0820/memloom
 ```
 
----
-
-## Quick Start & CLI Reference (Build from Source)
+### 4. Build from Source & Full CLI Reference
 
 ```bash
 # 1. Install dependencies, build (server + Preact Studio + 8 plugin bundles), and run tests
+git clone https://github.com/hongmaple0820/memloom.git
+cd memloom
 npm install
 npm run build
 npm test
+npm run package:release   # Optional: emit 8 offline ZIPs + SHA256SUMS.txt into dist/release/
 
 # 2. One-click onboarding & agent connection
 node dist/cli.js setup
 
 # 3. Install / upgrade / uninstall platform plugins
-node dist/cli.js install-plugin <antigravity|zcode|claude-code|codex|codebuddy|workbuddy|dsh|opencode|magpie>
+node dist/cli.js install-plugin <antigravity|zcode|claude-code|codex|codebuddy|workbuddy|dsh|opencode|magpie|all>
 node dist/cli.js uninstall-plugin <platform>
 
 # 4. Version diagnostics, runtime sync & auto-update cycle

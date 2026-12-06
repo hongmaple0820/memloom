@@ -5,7 +5,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
-import { decodeZipArchive, inspectVersionStatus, MemloomEngine } from "../src/index.js";
+import {
+  decodeZipArchive,
+  inspectVersionStatus,
+  installAllDetectedPlugins,
+  installPlatformPlugin,
+  MemloomEngine,
+} from "../src/index.js";
 
 const ROOT_DIR = path.resolve(import.meta.dirname, "..", "..");
 
@@ -15,9 +21,12 @@ describe("Memloom v5.5: Scoped npm, Root Native Plugin Manifests & GitHub Releas
       name: string;
       version: string;
       publishConfig?: { access?: string };
+      scripts?: Record<string, string>;
     };
     assert.equal(pkg.name, "@hongmaple0820/memloom");
     assert.equal(pkg.publishConfig?.access, "public");
+    assert.ok(pkg.scripts?.prepare?.includes("prepare-dist.mjs"));
+    assert.ok(fs.existsSync(path.join(ROOT_DIR, "scripts", "prepare-dist.mjs")));
 
     const manifests = [
       ".claude-plugin/marketplace.json",
@@ -36,6 +45,9 @@ describe("Memloom v5.5: Scoped npm, Root Native Plugin Manifests & GitHub Releas
       const parsed = JSON.parse(raw) as Record<string, unknown>;
       if (typeof parsed.version === "string") {
         assert.equal(parsed.version, pkg.version, `Version mismatch in ${rel}`);
+      }
+      if (rel === ".claude-plugin/plugin.json") {
+        assert.equal(parsed.license, "SEE LICENSE IN LICENSE");
       }
       if (rel === ".mcp.json" || rel === "hooks/hooks.json" || rel === ".zcode-plugin/plugin.json") {
         assert.ok(raw.includes("@hongmaple0820/memloom"), `Expected scoped npm entry in ${rel}`);
@@ -127,6 +139,86 @@ describe("Memloom v5.5: Scoped npm, Root Native Plugin Manifests & GitHub Releas
 
       const decoded = decodeZipArchive(buf);
       assert.ok(decoded[item.requiredEntry], `Expected entry '${item.requiredEntry}' inside ${item.file}`);
+      assert.ok(decoded["LICENSE"], `Expected LICENSE inside ${item.file}`);
+    }
+  });
+
+  it("installs plugins offline from release ZIPs via installPlatformPlugin, installAllDetectedPlugins and install.ps1", () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "package.json"), "utf8")) as { version: string };
+    const tag = `v${pkg.version}`;
+    const releaseDir = path.join(ROOT_DIR, "dist", "release");
+    const zcodeZip = path.join(releaseDir, `memloom-zcode-${tag}.zip`);
+    assert.ok(fs.existsSync(zcodeZip), `Missing ${zcodeZip}`);
+
+    const tmp1 = fs.mkdtempSync(path.join(os.tmpdir(), "memloom-v55-zip-"));
+    const tmp2 = fs.mkdtempSync(path.join(os.tmpdir(), "memloom-v55-all-"));
+    const tmp3 = fs.mkdtempSync(path.join(os.tmpdir(), "memloom-v55-ps1-"));
+    try {
+      // 1. Single-platform install from --from-zip
+      const res1 = installPlatformPlugin("zcode", {
+        fromZip: zcodeZip,
+        homeDir: tmp1,
+        connectAgent: false,
+      });
+      assert.equal(res1.installed, true);
+      assert.ok(fs.existsSync(path.join(res1.pluginDir, ".zcode-plugin", "plugin.json")));
+      const marker1 = JSON.parse(
+        fs.readFileSync(path.join(res1.pluginDir, ".memloom-install.json"), "utf8"),
+      ) as { installer?: string; platform?: string };
+      assert.equal(marker1.platform, "zcode");
+      assert.equal(marker1.installer, "offline-zip");
+
+      // 2. Auto-detect + offlineDir install across detected hosts
+      fs.mkdirSync(path.join(tmp2, ".zcode"), { recursive: true });
+      fs.mkdirSync(path.join(tmp2, ".codex"), { recursive: true });
+      const resAll = installAllDetectedPlugins({
+        homeDir: tmp2,
+        connectAgent: false,
+        offlineDir: releaseDir,
+      });
+      assert.deepEqual(
+        resAll.map((r) => r.platform).sort(),
+        ["codex", "zcode"],
+      );
+      for (const r of resAll) {
+        const m = JSON.parse(fs.readFileSync(path.join(r.pluginDir, ".memloom-install.json"), "utf8")) as {
+          installer?: string;
+        };
+        assert.equal(m.installer, "offline-zip");
+      }
+
+      // 3. Windows PowerShell offline installer test with isolated -HomeDir
+      if (process.platform === "win32") {
+        const ps = spawnSync(
+          "powershell",
+          [
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            path.join(ROOT_DIR, "scripts", "install.ps1"),
+            "-Platform",
+            "zcode",
+            "-OfflineDir",
+            releaseDir,
+            "-HomeDir",
+            tmp3,
+          ],
+          { cwd: ROOT_DIR, encoding: "utf8" },
+        );
+        assert.equal(ps.status, 0, ps.stderr || ps.stdout);
+        const psInstallDir = path.join(tmp3, ".zcode", "plugins", "memloom");
+        assert.ok(fs.existsSync(path.join(psInstallDir, ".zcode-plugin", "plugin.json")));
+        const psMarker = JSON.parse(
+          fs.readFileSync(path.join(psInstallDir, ".memloom-install.json"), "utf8"),
+        ) as { installer?: string; platform?: string };
+        assert.equal(psMarker.platform, "zcode");
+        assert.equal(psMarker.installer, "github-offline-zip");
+      }
+    } finally {
+      fs.rmSync(tmp1, { recursive: true, force: true });
+      fs.rmSync(tmp2, { recursive: true, force: true });
+      fs.rmSync(tmp3, { recursive: true, force: true });
     }
   });
 });

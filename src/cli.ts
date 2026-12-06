@@ -6,6 +6,7 @@ import {
   executeFullUninstall,
   inspectStorageScope,
   inspectVersionStatus,
+  installAllDetectedPlugins,
   installPlatformPlugin,
   loadWorkspaceTeamPack,
   MemloomEngine,
@@ -127,7 +128,7 @@ Usage:
   memloom reindex
   memloom install-antigravity [--target <plugin-dir>]
   memloom install-zcode [--target <plugin-dir>]
-  memloom install-plugin <antigravity|zcode|claude-code|codex|codebuddy|workbuddy|dsh|opencode|magpie> [--target <dir>] [--no-connect]
+  memloom install-plugin <antigravity|zcode|claude-code|codex|codebuddy|workbuddy|dsh|opencode|magpie|all> [--target <dir>] [--from-zip <path.zip>] [--offline-dir <dir>] [--no-connect]
   memloom uninstall-plugin <platform> [--target <dir>] [--keep-config]
   memloom uninstall [--dry-run] [--purge-data --yes]
   memloom version [--remote] [--json]
@@ -699,11 +700,26 @@ async function main(): Promise<void> {
     }
 
     case "install-plugin": {
+      const rawPlatform = (positional[1] || "").trim().toLowerCase();
+      if (rawPlatform === "all") {
+        const results = installAllDetectedPlugins({
+          homeDir: strFlag(flags, "home-dir"),
+          vaultHome: strFlag(flags, "home"),
+          connectAgent: !flags["no-connect"],
+          offlineDir: strFlag(flags, "offline-dir"),
+          allPlatforms: Boolean(flags.every),
+        });
+        console.log(JSON.stringify({ installed: results.length, results }, null, 2));
+        return;
+      }
       const platform = normalizePluginPlatform(positional[1]);
       const result = installPlatformPlugin(platform, {
         targetDir: strFlag(flags, "target"),
+        homeDir: strFlag(flags, "home-dir"),
         vaultHome: strFlag(flags, "home"),
         connectAgent: !flags["no-connect"],
+        fromZip: strFlag(flags, "from-zip"),
+        offlineDir: strFlag(flags, "offline-dir"),
       });
       console.log(JSON.stringify(result, null, 2));
       return;

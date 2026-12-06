@@ -3,10 +3,10 @@
   "version": "5.0.0",
   "description": "Zero-SQLite Tiered Cognitive & Procedural Memory OS (100% dsh-mnemon compatible) with Modular Preact Studio, Skill Market 2.0, Anti-Rot 2.0 & 12-Agent Switchboard.",
   "author": {
-    "name": "hongmaple0820",
-    "url": "https://github.com/hongmaple0820/memloom"
+    "name": "鸿枫 (hongmaple)",
+    "url": "https://scale-os.hongmaple.top/"
   },
   "repository": "https://github.com/hongmaple0820/memloom",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "skills": "./plugin/skills"
 }
