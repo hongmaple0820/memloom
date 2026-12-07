@@ -1,7 +1,7 @@
 {
   "name": "memloom",
   "displayName": "Memloom",
-  "version": "5.0.1",
+  "version": "5.0.2",
   "description": "Zero-SQLite Tiered Cognitive & Procedural Memory OS (100% dsh-mnemon compatible) with Modular Preact Studio, Skill Market 2.0 & 12-Agent Switchboard.",
   "skills": "./plugin/skills",
   "mcpServers": {
