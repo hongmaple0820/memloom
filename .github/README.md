@@ -251,8 +251,10 @@ Sponsorship is **completely voluntary** and does **not** affect your rights unde
 ### Contact & Links
 
 - ✉️ Commercial licensing & partnerships: **2496155694@qq.com**
+- 💚 WeChat: **mapleCx330**
+- 🐧 QQ: **2496155694**
 - 🌐 Author website: <https://scale-os.hongmaple.top/>
-- 💬 QQ group: **628043364** (technical discussion only; commercial licensing via email or website)
+- 💬 QQ group: **628043364** (technical discussion only; commercial licensing via email, website, or author WeChat/QQ)
 - 🪐 Knowledge Planet: <https://t.zsxq.com/6T5Eq>
 
 ---

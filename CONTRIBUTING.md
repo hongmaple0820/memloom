@@ -150,5 +150,7 @@ You must not remove or weaken:
 ## Questions
 
 - 💬 QQ group: **628043364** (technical discussion only)
+- 💚 WeChat: **mapleCx330**
+- 🐧 QQ: **2496155694**
 - ✉️ Email: **2496155694@qq.com**
 - 🌐 Website: <https://scale-os.hongmaple.top/>

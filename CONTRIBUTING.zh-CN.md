@@ -149,5 +149,7 @@ Memloom 依据 **Memloom 社区许可协议 v1.0**（PolyForm Noncommercial 1.0.
 ## 联系方式
 
 - 💬 QQ 群：**628043364**（仅限技术交流）
+- 💚 作者微信：**mapleCx330**
+- 🐧 作者 QQ：**2496155694**
 - ✉️ 邮箱：**2496155694@qq.com**
 - 🌐 官网：<https://scale-os.hongmaple.top/>

@@ -191,9 +191,10 @@
       planetPerk3: "1v1 Q&amp;A with community experts",
       planetPerk4: "Early access to new features",
       planetCta: "Join Knowledge Planet ↗",
-      contactEmail: "Email (Commercial)", contactSite: "Author Website",
+      contactEmail: "Email (Commercial)", contactWechat: "WeChat (Click to copy)",
+      contactPersonalQq: "QQ (Click to copy)", contactSite: "Author Website",
       contactQq: "QQ Group", contactPlanet: "Knowledge Planet",
-      qqNote: "The QQ group is for technical discussion only — for commercial licensing use email or the website.",
+      qqNote: "The QQ group is for technical discussion only — for commercial licensing use email, the website, or contact the author via WeChat (mapleCx330) / QQ (2496155694).",
 
       faqTitle: "FAQ",
       faq1Q: "Does Memloom really avoid SQLite?",
@@ -351,9 +352,10 @@
       planetPerk3: "社区专家 1v1 答疑",
       planetPerk4: "新功能优先体验权",
       planetCta: "加入知识星球 ↗",
-      contactEmail: "邮箱（商业授权）", contactSite: "作者官网",
+      contactEmail: "邮箱（商业授权）", contactWechat: "作者微信（点击复制）",
+      contactPersonalQq: "作者 QQ（点击复制）", contactSite: "作者官网",
       contactQq: "QQ 技术交流群", contactPlanet: "知识星球",
-      qqNote: "QQ 群仅限技术交流 —— 商业授权请走邮箱或官网。",
+      qqNote: "QQ 群仅限技术交流 —— 商业授权请走邮箱、官网或联系作者微信（mapleCx330）/ QQ（2496155694）。",
 
       faqTitle: "常见问题",
       faq1Q: "Memloom 真的不用 SQLite 吗？",
@@ -777,6 +779,29 @@
     for (var i = 0; i < buttons.length; i++) {
       buttons[i].addEventListener("click", function () {
         copyText(this.getAttribute("data-copy"), this);
+      });
+    }
+
+    var contactBtns = document.querySelectorAll(".contact-copy[data-copy]");
+    for (var j = 0; j < contactBtns.length; j++) {
+      contactBtns[j].addEventListener("click", function () {
+        var card = this;
+        var val = card.getAttribute("data-copy") || "";
+        var valueEl = card.querySelector("em");
+        function onCopied() {
+          if (valueEl) valueEl.textContent = state.lang === "zh" ? "已复制 ✓" : "Copied ✓";
+          card.classList.add("copied");
+          clearTimeout(card._copyTimer);
+          card._copyTimer = setTimeout(function () {
+            if (valueEl) valueEl.textContent = val;
+            card.classList.remove("copied");
+          }, 1600);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(val).then(onCopied, function () { fallback(val, onCopied); });
+        } else {
+          fallback(val, onCopied);
+        }
       });
     }
   }
