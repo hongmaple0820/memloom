@@ -154,3 +154,6 @@ You must not remove or weaken:
 - 🐧 QQ: **2496155694**
 - ✉️ Email: **2496155694@qq.com**
 - 🌐 Website: <https://scale-os.hongmaple.top/>
+- 🐦 X (Twitter): <https://x.com/hongmaple0820>
+- 📺 Bilibili: <https://space.bilibili.com/435181713>
+- 📰 WeChat Official Account: **鸿枫技术栈**

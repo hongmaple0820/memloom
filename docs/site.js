@@ -191,9 +191,15 @@
       planetPerk3: "1v1 Q&amp;A with community experts",
       planetPerk4: "Early access to new features",
       planetCta: "Join Knowledge Planet ↗",
+      oaPill: "WeChat Official Account",
+      oaTitle: "鸿枫技术栈 (Hongmaple Tech Stack)",
+      oaDesc: "Follow the official WeChat account for AI coding engineering notes, Memloom &amp; SCALE release updates, and real-world architecture breakdowns.",
+      oaBrand: "鸿枫技术栈",
+      qrZoomHintOa: "Scan to follow · Click to zoom",
       contactEmail: "Email (Commercial)", contactWechat: "WeChat (Click to copy)",
       contactPersonalQq: "QQ (Click to copy)", contactSite: "Author Website",
       contactQq: "QQ Group", contactPlanet: "Knowledge Planet",
+      contactX: "X (Twitter)", contactBilibili: "Bilibili",
       qqNote: "The QQ group is for technical discussion only — for commercial licensing use email, the website, or contact the author via WeChat (mapleCx330) / QQ (2496155694).",
 
       faqTitle: "FAQ",
@@ -352,9 +358,15 @@
       planetPerk3: "社区专家 1v1 答疑",
       planetPerk4: "新功能优先体验权",
       planetCta: "加入知识星球 ↗",
+      oaPill: "微信公众号",
+      oaTitle: "微信公众号 · 鸿枫技术栈",
+      oaDesc: "关注「鸿枫技术栈」获取 AI 编码工程实践、Memloom / SCALE 版本动态与深度架构拆解。",
+      oaBrand: "鸿枫技术栈",
+      qrZoomHintOa: "微信扫码关注 · 点击放大",
       contactEmail: "邮箱（商业授权）", contactWechat: "作者微信（点击复制）",
       contactPersonalQq: "作者 QQ（点击复制）", contactSite: "作者官网",
       contactQq: "QQ 技术交流群", contactPlanet: "知识星球",
+      contactX: "X (Twitter)", contactBilibili: "B 站（Bilibili）",
       qqNote: "QQ 群仅限技术交流 —— 商业授权请走邮箱、官网或联系作者微信（mapleCx330）/ QQ（2496155694）。",
 
       faqTitle: "常见问题",
@@ -508,7 +520,10 @@
     for (var q = 0; q < qrImgs.length; q++) {
       qrImgs[q].addEventListener("click", function () {
         var rawTitle = this.getAttribute("data-zoom-title");
-        var titleKey = rawTitle === "Alipay" ? "sponsorAlipay" : (rawTitle === "Knowledge Planet" ? "planetTitle" : "sponsorWechat");
+        var titleKey =
+          rawTitle === "Alipay" ? "sponsorAlipay" :
+          (rawTitle === "Knowledge Planet" ? "planetTitle" :
+          (rawTitle === "WeChat Official Account" ? "oaTitle" : "sponsorWechat"));
         var label = I18N[state.lang][titleKey] || rawTitle;
         openLightbox("single", this.getAttribute("src"), label);
       });

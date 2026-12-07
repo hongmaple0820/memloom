@@ -255,6 +255,14 @@ node dist/cli.js bench
 - 🌐 作者官网：<https://scale-os.hongmaple.top/>
 - 💬 QQ 群：**628043364**（仅限技术交流；商业授权请走邮箱、官网或联系作者微信/QQ）
 - 🪐 知识星球：<https://t.zsxq.com/6T5Eq>
+- 🐦 X (Twitter)：<https://x.com/hongmaple0820>
+- 📺 B 站（Bilibili）：<https://space.bilibili.com/435181713>
+- 📰 微信公众号：**鸿枫技术栈**
+
+<p align="center">
+  <img src="../docs/assets/wechat-public.jpg" alt="微信公众号 · 鸿枫技术栈" width="180" /><br />
+  <sub><strong>微信公众号：鸿枫技术栈</strong></sub>
+</p>
 
 ---
 

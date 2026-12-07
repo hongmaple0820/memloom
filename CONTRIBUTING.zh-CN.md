@@ -153,3 +153,6 @@ Memloom 依据 **Memloom 社区许可协议 v1.0**（PolyForm Noncommercial 1.0.
 - 🐧 作者 QQ：**2496155694**
 - ✉️ 邮箱：**2496155694@qq.com**
 - 🌐 官网：<https://scale-os.hongmaple.top/>
+- 🐦 X (Twitter)：<https://x.com/hongmaple0820>
+- 📺 B 站（Bilibili）：<https://space.bilibili.com/435181713>
+- 📰 微信公众号：**鸿枫技术栈**

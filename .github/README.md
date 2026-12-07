@@ -256,6 +256,14 @@ Sponsorship is **completely voluntary** and does **not** affect your rights unde
 - 🌐 Author website: <https://scale-os.hongmaple.top/>
 - 💬 QQ group: **628043364** (technical discussion only; commercial licensing via email, website, or author WeChat/QQ)
 - 🪐 Knowledge Planet: <https://t.zsxq.com/6T5Eq>
+- 🐦 X (Twitter): <https://x.com/hongmaple0820>
+- 📺 Bilibili: <https://space.bilibili.com/435181713>
+- 📰 WeChat Official Account: **鸿枫技术栈**
+
+<p align="center">
+  <img src="../docs/assets/wechat-public.jpg" alt="WeChat Official Account — 鸿枫技术栈" width="180" /><br />
+  <sub><strong>WeChat Official Account: 鸿枫技术栈</strong></sub>
+</p>
 
 ---
 
