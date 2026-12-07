@@ -6,7 +6,7 @@
   var REPO_SLUG = "hongmaple0820/memloom";
   var REPO = "https://github.com/" + REPO_SLUG;
   var RAW_BASE = "https://raw.githubusercontent.com/" + REPO_SLUG + "/main";
-  var VERSION_TAG = "v5.0.3";
+  var VERSION_TAG = "v5.0.4";
 
   var PLATFORM_ASSETS = {
     antigravity: "memloom-antigravity",

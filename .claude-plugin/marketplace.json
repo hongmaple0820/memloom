@@ -8,7 +8,7 @@
     {
       "name": "memloom",
       "source": "./",
-      "version": "5.0.3",
+      "version": "5.0.4",
       "description": "Zero-SQLite Tiered Cognitive & Procedural Memory OS (100% dsh-mnemon compatible) with Preact Studio, Skill Market 2.0, Anti-Rot 2.0 & 12-Agent Switchboard.",
       "keywords": [
         "memory",
