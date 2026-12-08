@@ -80,7 +80,7 @@
       statRuntime: "Runtime", statAgents: "AI agents", statBundles: "Plugin bundles", statSqlite: "SQLite databases",
 
       showcaseTitle: "Memloom Studio v5.0 visual tour",
-      showcaseSub: "Click any card to preview in the stage, or click the stage image to zoom full screen.",
+      showcaseSub: "Click any screenshot card or the stage image to open full-screen preview (← / → to browse).",
       zoomHint: "Zoom",
       shot1Title: "1. Composable Memory Board",
       shot1Short: "Hot-switch strategies, 5 sources &amp; 7 enhancements",
@@ -247,7 +247,7 @@
       statRuntime: "运行环境", statAgents: "AI Agent", statBundles: "插件包", statSqlite: "SQLite 数据库",
 
       showcaseTitle: "Memloom Studio v5.0 界面展示",
-      showcaseSub: "点击下方任意卡片切换主图，点击主图可全屏放大查看细节。",
+      showcaseSub: "点击下方任意截图卡片或上方主图即可全屏放大预览（支持 ← / → 方向键切换）。",
       zoomHint: "放大",
       shot1Title: "1. 可组合记忆系统面板",
       shot1Short: "热切换策略、5 类来源与 7 项增强",
@@ -461,7 +461,20 @@
     }
   }
 
-  function openLightbox(mode, src, captionText) {
+  function setLightboxImageSrc(img, src, fallbackRel) {
+    delete img.dataset.fb;
+    img.onerror = function () {
+      if (this.dataset.fb) return;
+      this.dataset.fb = "1";
+      var rel = fallbackRel || String(src || "").replace(/^\.\//, "");
+      if (rel && !/^https?:\/\//i.test(rel)) {
+        this.src = RAW_BASE + "/docs/" + rel.replace(/^\//, "");
+      }
+    };
+    img.src = src;
+  }
+
+  function openLightbox(mode, src, captionText, fallbackRel) {
     var lb = document.getElementById("lightbox");
     var img = document.getElementById("lightboxImg");
     var cap = document.getElementById("lightboxCaption");
@@ -473,19 +486,23 @@
     if (mode === "gallery") {
       var shot = SHOTS[state.shotIdx];
       var isZh = state.lang === "zh";
-      img.src = shot.src;
+      var stageEl = document.getElementById("stageImg");
+      var thumbEl = document.querySelector('#galleryGrid .shot-card[data-shot="' + state.shotIdx + '"] img');
+      var bestSrc = (stageEl && stageEl.currentSrc) || (thumbEl && thumbEl.currentSrc) || shot.src;
+      setLightboxImageSrc(img, bestSrc, shot.src.replace(/^\.\//, ""));
       img.alt = isZh ? shot.titleZh : shot.titleEn;
       if (cap) cap.textContent = (isZh ? shot.titleZh : shot.titleEn) + " — " + (state.shotIdx + 1) + " / " + SHOTS.length;
       if (prev) prev.classList.remove("hidden");
       if (next) next.classList.remove("hidden");
     } else {
-      img.src = src;
+      setLightboxImageSrc(img, src, fallbackRel);
       img.alt = captionText || "";
       if (cap) cap.textContent = captionText || "";
       if (prev) prev.classList.add("hidden");
       if (next) next.classList.add("hidden");
     }
 
+    document.body.style.overflow = "hidden";
     lb.classList.add("open");
     lb.setAttribute("aria-hidden", "false");
   }
@@ -495,6 +512,7 @@
     if (!lb) return;
     lb.classList.remove("open");
     lb.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
   }
 
   function bindShowcase() {
@@ -503,6 +521,7 @@
       cards[i].addEventListener("click", function () {
         var idx = parseInt(this.getAttribute("data-shot"), 10) || 0;
         renderShot(idx);
+        openLightbox("gallery");
       });
     }
 
@@ -516,17 +535,32 @@
     if (zoomBtn) zoomBtn.addEventListener("click", function () { openLightbox("gallery"); });
     if (stageFrame) stageFrame.addEventListener("click", function () { openLightbox("gallery"); });
 
-    var qrImgs = document.querySelectorAll("#sponsor img[data-zoom-src]");
-    for (var q = 0; q < qrImgs.length; q++) {
-      qrImgs[q].addEventListener("click", function () {
-        var rawTitle = this.getAttribute("data-zoom-title");
-        var titleKey =
-          rawTitle === "Alipay" ? "sponsorAlipay" :
-          (rawTitle === "Knowledge Planet" ? "planetTitle" :
-          (rawTitle === "WeChat Official Account" ? "oaTitle" : "sponsorWechat"));
-        var label = I18N[state.lang][titleKey] || rawTitle;
-        openLightbox("single", this.getAttribute("src"), label);
-      });
+    var qrCards = document.querySelectorAll("#sponsor .qr-card");
+    for (var q = 0; q < qrCards.length; q++) {
+      (function (card) {
+        var qrImg = card.querySelector("img[data-zoom-src]");
+        if (!qrImg) return;
+        card.setAttribute("role", "button");
+        card.setAttribute("tabindex", "0");
+        function openQr() {
+          var rawTitle = qrImg.getAttribute("data-zoom-title");
+          var titleKey =
+            rawTitle === "Alipay" ? "sponsorAlipay" :
+            (rawTitle === "Knowledge Planet" ? "planetTitle" :
+            (rawTitle === "WeChat Official Account" ? "oaTitle" : "sponsorWechat"));
+          var label = I18N[state.lang][titleKey] || rawTitle;
+          var fallbackRel = (qrImg.getAttribute("data-zoom-src") || "").replace(/^\.\//, "");
+          var src = qrImg.currentSrc || qrImg.getAttribute("src") || qrImg.getAttribute("data-zoom-src");
+          openLightbox("single", src, label, fallbackRel);
+        }
+        card.addEventListener("click", openQr);
+        card.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openQr();
+          }
+        });
+      })(qrCards[q]);
     }
 
     var lbClose = document.getElementById("lightboxClose");
