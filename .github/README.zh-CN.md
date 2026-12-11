@@ -3,7 +3,7 @@
 [English](README.md) | 简体中文
 
 > **作者：** 鸿枫 / [hongmaple](https://scale-os.hongmaple.top/) · **上游仓库：** [github.com/hongmaple0820/memloom](https://github.com/hongmaple0820/memloom)
-> **许可证：** [Memloom 社区许可协议 v1.0](../LICENSE)（非商业用途免费；商业用途须付费授权）
+> **许可证：** [Memloom 社区许可协议 v2.0](../LICENSE)（使用发布的制品免费，含商业使用；源码商用需付费授权）
 > **官网 / 文档：** <https://hongmaple0820.github.io/memloom/> · **问题反馈：** <https://github.com/hongmaple0820/memloom/issues> · **商业授权：** 2496155694@qq.com
 
 ## Memloom Studio v5.0 核心界面一览
@@ -196,11 +196,35 @@ node dist/cli.js bench
 
 ## 开源协议
 
-本项目依据 **[Memloom 社区许可协议 v1.0](../LICENSE)** 授权：
+本项目依据 **[Memloom 社区许可协议 v2.0](../LICENSE)** 授权。核心是一句话：**用我们发布的制品是免费的，改我们的源码去赚钱才需要付费授权。**
 
-- **非商业用途免费** —— 学习、研究、个人项目、教学、非营利组织与不盈利的公开演示。
-- **强制署名** —— 保留 `LICENSE` 文件，并在至少两处显著位置注明原作者与上游仓库。
-- **商业用途须付费授权** —— 任何商业部署前请先联系作者。
+### ✅ 免费 —— 使用制品，无需任何授权
+
+npm 包（`@hongmaple0820/memloom`）、GitHub Release 离线包、插件包，**拿去做任何事都免费**，包括：
+
+- **公司内部使用** —— 开发与生产环境、任意规模、任意席位，无需申请；
+- **部署进你自有的商业产品或服务** —— 销售、订阅、按量计费、广告变现都可以；
+- **交付收费客户项目** —— 为付费客户安装与配置 Memloom 并收取服务费；
+- **付费培训、课程与技术支持**；
+- **个人、教学、科研与非营利组织的任何使用**。
+
+没有传染性、不要求开源、不收版税。你的产品、你的代码、你的数据完全属于你。
+
+### 💼 付费 —— 使用源码进行商业活动
+
+以下情形需事先取得作者书面签署的商业授权：
+
+- 为商业目的 **fork 或改造源码**（含私有内部定制版）；
+- **再分发改造后的源码**，或把闭源改造版当作自有产品发布（换皮、改名、重打包）；
+- 基于源码提供 **收费托管、代管、打包或白标服务**；
+- 把源码的实质性部分 **并进另一款产品**。
+
+### 📌 两种情形都适用
+
+- **强制署名** —— 保留 `LICENSE` 与 `THIRD-PARTY-NOTICES.md`，并在至少两处显著位置注明原作者与上游仓库。
+- **不得售卖以「替代 Memloom」为主要目的的竞品。**
+
+> 商业源码授权请联系 **2496155694@qq.com**，说明主体、用途、部署形态、预期营收与期限。
 
 版权所有 (c) 2026 鸿枫 (hongmaple)。第三方组件见 [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md)。
 
@@ -230,9 +254,15 @@ node dist/cli.js bench
   <img src="../docs/assets/zsxq.jpg" alt="枫琳agent社群 · 知识星球" width="220" />
 </p>
 
+### 📚 知识库（公开）
+
+**Agent OS 知识与工程化治理** —— 一份持续更新的公开知识库：Agent OS 蓝图、落地实践、记忆与上下文策略、评测方法、开源项目推荐与模型排行。
+
+> 📌 打开知识库：[https://my.feishu.cn/wiki/CtlXw9ZXQiDWf6kg8oVcBocfnWb](https://my.feishu.cn/wiki/CtlXw9ZXQiDWf6kg8oVcBocfnWb)
+
 ### ☕ 自愿赞赏
 
-赞赏**完全自愿**，且**不影响**你在非商业许可下享有的任何权利。
+赞赏**完全自愿**，且**不影响**你在本协议下享有的任何权利。
 
 <table>
   <tr>
@@ -255,6 +285,7 @@ node dist/cli.js bench
 - 🌐 作者官网：<https://scale-os.hongmaple.top/>
 - 💬 QQ 群：**628043364**（仅限技术交流；商业授权请走邮箱、官网或联系作者微信/QQ）
 - 🪐 知识星球：<https://t.zsxq.com/6T5Eq>
+- 📚 知识库（公开）：<https://my.feishu.cn/wiki/CtlXw9ZXQiDWf6kg8oVcBocfnWb>
 - 🐦 X (Twitter)：<https://x.com/hongmaple0820>
 - 📺 B 站（Bilibili）：<https://space.bilibili.com/435181713>
 - 📰 微信公众号：**鸿枫技术栈**

@@ -3,7 +3,7 @@
 English | [简体中文](README.zh-CN.md)
 
 > **Author:** 鸿枫 / [hongmaple](https://scale-os.hongmaple.top/) · **Upstream:** [github.com/hongmaple0820/memloom](https://github.com/hongmaple0820/memloom)
-> **License:** [Memloom Community License v1.0](../LICENSE) (noncommercial use is free; commercial use requires a paid license)
+> **License:** [Memloom Community License v2.0](../LICENSE) (artifacts are free to use, including commercially; commercial use of the source requires a paid license)
 > **Website / Docs:** <https://hongmaple0820.github.io/memloom/> · **Issues:** <https://github.com/hongmaple0820/memloom/issues> · **Commercial licensing:** 2496155694@qq.com
 
 ## Visual Tour of Memloom Studio v5.0
@@ -196,11 +196,35 @@ node dist/cli.js bench
 
 ## License
 
-Licensed under the **[Memloom Community License v1.0](../LICENSE)**:
+Licensed under the **[Memloom Community License v2.0](../LICENSE)**. The short version: **using the published artifacts is free; commercial use of the source code is what requires a paid license.**
 
-- **Free for noncommercial use** — study, research, personal projects, teaching, nonprofit organizations, and non-profit public demos.
-- **Mandatory attribution** — keep the `LICENSE` file and credit the original author and upstream repository in at least two prominent places.
-- **Commercial use requires a paid license** — contact the author before any commercial deployment.
+### Free — no license needed
+
+The npm package (`@hongmaple0820/memloom`), GitHub Release bundles and plugin bundles are free for **any** purpose, including:
+
+- **internal use by any company, enterprise or organization** — development and production, any scale, any number of seats, no application required;
+- **deployment inside your own commercial product or service** — sold, subscribed, metered or ad-supported;
+- **paid client projects, consulting and contract development** — install and configure Memloom for a paying client and charge for the work;
+- **paid training, courses and support** you provide around it;
+- **personal, teaching, research and nonprofit use** of any kind.
+
+No copyleft, no source disclosure, no royalty. Your product, your code and your data stay entirely yours.
+
+### Paid — commercial use of the source code
+
+A written commercial license from the author is required when you:
+
+- **fork or modify the source for a commercial purpose**, including private internal forks;
+- **redistribute a modified source**, or ship a closed-source fork as your own product (rebranded, re-skinned, repackaged);
+- **offer a paid hosted, managed, packaged or white-labelled service** built on the source;
+- **incorporate a substantial portion of the source** into another product.
+
+### Both cases
+
+- **Mandatory attribution** — keep `LICENSE` and `THIRD-PARTY-NOTICES.md`, and credit the original author and upstream repository in at least two prominent places.
+- **No competing product** — you may not sell a product whose main purpose is to replace Memloom.
+
+> For a commercial source license, contact **2496155694@qq.com** with your entity, intended use, deployment model, expected revenue and term.
 
 Copyright (c) 2026 鸿枫 (hongmaple). Third-party components are listed in [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
 
@@ -231,9 +255,15 @@ Grow together with serious AI coding developers:
   <img src="../docs/assets/zsxq.jpg" alt="Knowledge Planet — 枫琳agent社群" width="220" />
 </p>
 
+### 📚 Knowledge Base (public)
+
+**Agent OS Knowledge & Engineering Governance** — an open, continuously updated wiki on agent engineering: OS blueprints, delivery practice, memory and context strategy, evaluation, open-source picks and model benchmarks.
+
+> 📌 Open the knowledge base: <https://my.feishu.cn/wiki/CtlXw9ZXQiDWf6kg8oVcBocfnWb>
+
 ### ☕ Voluntary Sponsorship
 
-Sponsorship is **completely voluntary** and does **not** affect your rights under the noncommercial license.
+Sponsorship is **completely voluntary** and does **not** affect any of your rights under the license.
 
 <table>
   <tr>
@@ -256,6 +286,7 @@ Sponsorship is **completely voluntary** and does **not** affect your rights unde
 - 🌐 Author website: <https://scale-os.hongmaple.top/>
 - 💬 QQ group: **628043364** (technical discussion only; commercial licensing via email, website, or author WeChat/QQ)
 - 🪐 Knowledge Planet: <https://t.zsxq.com/6T5Eq>
+- 📚 Knowledge base (public): <https://my.feishu.cn/wiki/CtlXw9ZXQiDWf6kg8oVcBocfnWb>
 - 🐦 X (Twitter): <https://x.com/hongmaple0820>
 - 📺 Bilibili: <https://space.bilibili.com/435181713>
 - 📰 WeChat Official Account: **鸿枫技术栈**
@@ -264,6 +295,12 @@ Sponsorship is **completely voluntary** and does **not** affect your rights unde
   <img src="../docs/assets/wechat-public.jpg" alt="WeChat Official Account — 鸿枫技术栈" width="180" /><br />
   <sub><strong>WeChat Official Account: 鸿枫技术栈</strong></sub>
 </p>
+
+---
+
+## ⭐ Star History
+
+[![Star History Chart](https://api.star-history.com/svg?repos=hongmaple0820/memloom&type=Date)](https://star-history.com/#hongmaple0820/memloom&Date)
 
 ---
 

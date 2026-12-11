@@ -24,7 +24,7 @@
     {
       src: "./screenshots/01-composable-board.jpg",
       titleEn: "1. Composable Memory Board",
-      titleZh: "1. 可组合记忆系统面板（Composable Memory Board）",
+      titleZh: "1. 可组合记忆系统面板",
       descEn: "Hot-switch between L0–L3 Tiered Memory and General On-Demand strategies without migrating data. Independently toggle 5 memory & skill sources, 7 capability enhancements, or add custom extensions.",
       descZh: "像搭积木一样热切换 L0–L3 分层记忆策略与通用按需策略（无需迁移数据）。可独立开关 5 类记忆与技能来源、7 项能力增强，并支持添加自定义扩展。"
     },
@@ -70,18 +70,47 @@
   /* ------------------------------------------------------------------ */
   var I18N = {
     en: {
-      navShowcase: "Studio", navFeatures: "Features", navInstall: "Install",
-      navAgents: "Agents", navCli: "CLI", navLicense: "License", navSponsor: "Support",
+      skipLink: "Skip to content",
+      navArch: "Memory", navStudio: "Studio", navFeatures: "Features", navInstall: "Install",
+      navAgents: "Agents", navCli: "CLI", navLicense: "License", navSupport: "Support", navFaq: "FAQ",
+      themeLight: "Light", themeDark: "Dark", menu: "Menu",
 
+      heroRail: "Overview",
+      heroRailNote: "Specimen sheet · rev 5.0.4 · 2026",
       heroEyebrow: "Local-first · Zero-SQLite · 100% dsh-mnemon compatible",
       heroTitle: "Tiered cognitive &amp; procedural memory OS",
-      heroLede: "Unify declarative, episodic and procedural memory in a pure-file vault — with a modular Preact Studio, a 12-agent switchboard and 8 self-contained platform plugin bundles.",
-      heroCta: "Get started", heroTour: "Studio tour", heroGithub: "View on GitHub", heroSite: "Author website",
-      statRuntime: "Runtime", statAgents: "AI agents", statBundles: "Plugin bundles", statSqlite: "SQLite databases",
+      heroLede: "Declarative, episodic and procedural memory in one pure-file vault. A modular Preact Studio, a 12-agent switchboard and eight self-contained platform plugin bundles.",
+      heroCta: "Install", heroTour: "Studio tour", heroGithub: "GitHub",
+      metaRuntime: "Runtime", metaVersion: "Version", metaLicense: "License",
+      metaLicenseValue: "Memloom Community License v2.0",
+      metaRepo: "Upstream",
+      metaAgents: "Agents", metaAgentsValue: "12 hosts wired by one switchboard",
+      metaBundles: "Bundles", metaBundlesValue: "8 self-contained plugin bundles · 0 SQLite databases",
 
-      showcaseTitle: "Memloom Studio v5.0 visual tour",
-      showcaseSub: "Click any screenshot card or the stage image to open full-screen preview (← / → to browse).",
-      zoomHint: "Zoom",
+      archTitle: "Memory model",
+      archSub: "Five sources feed four tiers. Recall decides what is allowed into the context window.",
+      archRail: "Sources are toggled per space; tiers are governed by a byte budget.",
+      archSourcesTitle: "Memory sources",
+      thSource: "Source", thHolds: "What it holds", thStorage: "Storage",
+      srcRuntime: "Declarative facts and hard constraints, read and written turn by turn.",
+      srcVault: "Long-form knowledge notes with frontmatter, wikilinks and backlinks.",
+      srcSpaces: "One vault per project or topic, each with its own recall and write gate.",
+      srcSkills: "Procedural memory: SKILL.md files, evals, snapshots and grades.",
+      srcTeam: "Read-only team packs that travel with the repository, never into the personal vault.",
+      archTiersTitle: "Tiers",
+      tier0Name: "Core persona &amp; constraints",
+      tier0Body: "Always pinned and injected first: who you are, what must never be broken.",
+      tier1Name: "Resident hot memory",
+      tier1Body: "Past budget it demotes itself to L2; frequent hits promote it back without a migration step.",
+      tier2Name: "Warm semantic vault",
+      tier2Body: "Recalled on demand by BM25 with CJK bigrams, local vectors and one-hop wikilink activation.",
+      tier3Name: "Cold archive &amp; evolution history",
+      tier3Body: "Zero context cost. Diff any two revisions and restore the one you actually meant.",
+      archNote: "Zero SQLite. Every byte is a file you can read, diff, back up and version with ordinary tools.",
+
+      studioTitle: "Studio tour",
+      studioSub: "Six plates from Memloom Studio v5.0. Click a plate or the stage to open it full size; arrow keys browse.",
+      stageLabel: "Plate", zoomHint: "Zoom",
       shot1Title: "1. Composable Memory Board",
       shot1Short: "Hot-switch strategies, 5 sources &amp; 7 enhancements",
       shot2Title: "2. L0–L3 Tiered Memory Engine",
@@ -97,6 +126,7 @@
 
       featuresTitle: "Core architecture",
       featuresSub: "Six building blocks that keep memory fast, portable and honest.",
+      featuresRail: "Everything below is inspectable on disk. Nothing is hidden in a database.",
       f1Title: "Pure-file vault",
       f1Body: "Zero SQLite. Reads and writes strict v1 <code>runtime/memories.json</code>, <code>USER.md</code> / <code>MEMORY.md</code> and frontmatter Markdown, with 1-click scope switching.",
       f2Title: "3-tier hybrid recall",
@@ -110,8 +140,8 @@
       f6Title: "Anti-Rot &amp; auto-update",
       f6Body: "Verifies paths, symbol anchors and Git churn, pauses stale projections, and keeps everything current through a configurable Auto-Update Center.",
 
-      installTitle: "Interactive install",
-      installSub: "Four installation modes: npx zero-install, npm global CLI, GitHub Releases / offline ZIP, or build from source.",
+      installTitle: "Install",
+      installSub: "Four modes: npx zero-install, npm global CLI, GitHub Releases / offline ZIP, or build from source. Every combination is a real command.",
       mNpxTitle: "npx Zero-Install", mNpxSub: "Run directly without cloning",
       mNpmTitle: "npm Global CLI", mNpmSub: "Permanent CLI + auto-updates",
       mGhTitle: "GitHub Releases / Offline ZIP", mGhSub: "Prebuilt SHA-256 bundles",
@@ -137,7 +167,7 @@
       codeTitle: "Terminal",
       copy: "Copy",
 
-      agentsTitle: "12-agent ecosystem",
+      agentsTitle: "Agent matrix",
       agentsSub: "One memory vault, every coding agent you use.",
       thHost: "Host", thBundle: "Bundle / integration", thSurface: "UI surface &amp; capabilities",
       rowAnti: "Native MCP Apps embedded Studio + hooks + rules + skill",
@@ -152,32 +182,31 @@
       rowOthers: "Automated MCP / hook wiring + browser Studio fallback",
       rowTrae: "Automated MCP wiring + browser Studio fallback",
 
-      cliTitle: "CLI reference",
-      cliSub: "Everything is a command — and every command is copyable.",
+      cliTitle: "Command reference",
+      cliSub: "Everything is a command, and every command is copyable.",
       cliNpx: "Zero-install plugin", cliOfflineZip: "Offline ZIP install",
       cliBuild: "Build &amp; package", cliStudio: "Web Studio",
       cliScope: "Storage scope", cliPack: "Mnemon pack",
       cliUpdate: "Auto update", cliUninstall: "Safe uninstall",
 
-      licenseTitle: "Memloom Community License v1.0",
-      licenseSub: "Noncommercial use is free. Commercial use needs a paid license from the author.",
-      licFreeTitle: "✅ Free for noncommercial use",
-      licFree1: "Study, research, experiments and personal projects",
-      licFree2: "Classroom teaching and nonprofit organizations",
-      licFree3: "Non-profit public demos, forks and modifications",
-      licPaidTitle: "💼 Commercial use requires a license",
-      licPaid1: "Selling, SaaS, paid hosting or bundling into paid products",
-      licPaid2: "Ad or donation revenue sharing, paid training and client work",
-      licPaid3: "Production deployment by any commercial organization",
+      licenseTitle: "Memloom Community License v2.0",
+      licenseSub: "Run the artifacts for anything, free. Pay only to use the source code commercially.",
+      licenseRail: "Artifacts and source code are licensed separately. The split is the whole rule.",
+      licFreeTag: "[ FREE ]",
+      licFreeTitle: "Free — no license needed",
+      licFreeBody: "Run the published artifacts — the npm package, GitHub Release bundles and plugin bundles — for any purpose. Personal work, teaching, research and nonprofits, and equally a company: internal systems, production deployment, client delivery projects, and commercial products built on top. No application, no fee, no need to contact the author.",
+      licPaidTag: "[ PAID ]",
+      licPaidTitle: "Paid — commercial license required",
+      licPaidBody: "Using the Source Code commercially: forking or modifying the source for a commercial purpose, redistributing a modified source, shipping a closed-source fork as your own product, or offering a paid hosted or packaged service built on the source.",
       licAttr: "Mandatory attribution — keep the LICENSE file and credit the original author and upstream repository in at least two prominent places.",
       readLicense: "Read the full license",
       requestLicense: "Request a commercial license",
 
-      sponsorTitle: "Community &amp; Sponsorship",
-      sponsorSub: "Voluntary sponsorship, Knowledge Planet deep-dive community, and direct author contacts.",
-      sponsorCardPill: "Voluntary",
+      sponsorTitle: "Community &amp; sponsorship",
+      sponsorSub: "Voluntary sponsorship, the Knowledge Planet deep-dive community, and direct author contacts.",
+      sponsorCardPill: "[ VOLUNTARY ]",
       sponsorCardTitle: "Buy the author a coffee",
-      sponsorCardDesc: "Completely voluntary — never affects your rights under the noncommercial license.",
+      sponsorCardDesc: "Completely voluntary. It never changes what the license already gives you.",
       sponsorWechat: "WeChat Pay", sponsorAlipay: "Alipay",
       qrZoomHint: "Scan with WeChat · Click to zoom",
       qrZoomHintAli: "Scan with Alipay · Click to zoom",
@@ -185,37 +214,45 @@
       planetCommunityName: "枫琳agent社群",
       planetPill: "¥99 / year",
       planetTitle: "Knowledge Planet",
-      planetDesc: "Grow together with serious AI coding developers — templates, deep dives and direct Q&amp;A.",
+      planetDesc: "For developers who ship with coding agents: templates, deep dives and direct answers.",
       planetPerk1: "Exclusive skill packs and configuration templates",
       planetPerk2: "Deep real-world case study breakdowns",
       planetPerk3: "1v1 Q&amp;A with community experts",
       planetPerk4: "Early access to new features",
-      planetCta: "Join Knowledge Planet ↗",
-      oaPill: "WeChat Official Account",
+      planetCta: "Join Knowledge Planet",
+      oaPill: "[ WECHAT ]",
       oaTitle: "鸿枫技术栈 (Hongmaple Tech Stack)",
-      oaDesc: "Follow the official WeChat account for AI coding engineering notes, Memloom &amp; SCALE release updates, and real-world architecture breakdowns.",
+      oaDesc: "AI coding engineering notes, Memloom and SCALE release updates, and architecture breakdowns from real projects.",
       oaBrand: "鸿枫技术栈",
       qrZoomHintOa: "Scan to follow · Click to zoom",
+      kbPill: "[ KNOWLEDGE BASE ]",
+      kbTitle: "Agent OS Knowledge & Engineering Governance",
+      kbDesc: "An open, continuously updated wiki on agent engineering: OS blueprints, delivery practice, memory and context strategy, evaluation, open-source picks and model benchmarks.",
+      kbCta: "Open the knowledge base",
       contactEmail: "Email (Commercial)", contactWechat: "WeChat (Click to copy)",
       contactPersonalQq: "QQ (Click to copy)", contactSite: "Author Website",
       contactQq: "QQ Group", contactPlanet: "Knowledge Planet",
       contactX: "X (Twitter)", contactBilibili: "Bilibili",
-      qqNote: "The QQ group is for technical discussion only — for commercial licensing use email, the website, or contact the author via WeChat (mapleCx330) / QQ (2496155694).",
+      qqNote: "The QQ group is for technical discussion only. Commercial licensing and support go through email, the website, or the author on WeChat (mapleCx330) / QQ (2496155694).",
 
       faqTitle: "FAQ",
+      faqSub: "Five questions that come up before installing.",
+      faqRail: "Still open? The issue tracker answers faster than email.",
       faq1Q: "Does Memloom really avoid SQLite?",
       faq1A: "Yes. Everything lives in plain files: JSON indexes, Markdown notes with YAML frontmatter, and state folders. You can read, diff, back up and version the whole vault with ordinary tools.",
       faq2Q: "Can it coexist with dsh-mnemon?",
       faq2A: "It is designed for 100% compatibility. Memloom auto-mounts <code>~/.mnemon</code> when present and reads and writes the strict v1 runtime, documents and body formats while keeping its own state under <code>state/memloom/</code>.",
       faq3Q: "Do I need an API key?",
       faq3A: "No. Level-1 recall is fully local and key-free. Dense vectors and the background LLM worker are optional and work with a local Ollama instance or any OpenAI-compatible endpoint.",
-      faq4Q: "How can I install Memloom in an air-gapped / offline environment?",
-      faq4A: "Download the platform ZIP bundle and <code>SHA256SUMS.txt</code> from GitHub Releases (or build them via <code>npm run package:release</code>), then run <code>install.ps1 -Platform &lt;host&gt; -ZipPath .\\memloom-&lt;host&gt;-v5.0.0.zip</code>, <code>install.sh &lt;host&gt; --zip ...</code>, or <code>memloom install-plugin &lt;host&gt; --from-zip ...</code>.",
+      faq4Q: "How do I install it in an air-gapped environment?",
+      faq4A: "Download the platform ZIP bundle and <code>SHA256SUMS.txt</code> from GitHub Releases (or build them via <code>npm run package:release</code>), then run <code>install.ps1 -Platform &lt;host&gt; -ZipPath .\\memloom-&lt;host&gt;-v5.0.4.zip</code>, <code>install.sh &lt;host&gt; --zip ...</code>, or <code>memloom install-plugin &lt;host&gt; --from-zip ...</code>.",
       faq5Q: "Can I use Memloom at work?",
-      faq5A: "Commercial use requires a paid license. Email 2496155694@qq.com with your entity, use case, deployment model, expected revenue and license term.",
+      faq5A: "Yes, and for free. The npm package, GitHub Release bundles and plugin bundles may be run for any purpose: internal systems, production deployment, client delivery and commercial products built on top. A paid commercial license is needed only when you fork or modify the source for commercial use, redistribute a modified source, ship a closed-source fork as your own product, or offer a paid hosted or packaged service built on the source. That case goes to 2496155694@qq.com.",
 
       footerNote: "Local-first tiered cognitive &amp; procedural memory OS. Built by 鸿枫 (hongmaple).",
+      footerLicense: "Memloom Community License v2.0",
       footerPlanet: "Knowledge Planet",
+      heroSiteFooter: "Author website",
 
       hints: {
         all: "Automatically detects installed AI hosts on your machine and wires them in one pass.",
@@ -237,18 +274,47 @@
     },
 
     zh: {
-      navShowcase: "界面展示", navFeatures: "特性", navInstall: "安装",
-      navAgents: "Agent 支持", navCli: "命令行", navLicense: "许可", navSponsor: "赞赏与星球",
+      skipLink: "跳到正文",
+      navArch: "记忆模型", navStudio: "界面", navFeatures: "特性", navInstall: "安装",
+      navAgents: "Agent 支持", navCli: "命令行", navLicense: "许可", navSupport: "支持", navFaq: "常见问题",
+      themeLight: "浅色", themeDark: "深色", menu: "目录",
 
+      heroRail: "概览",
+      heroRailNote: "样本登记表 · 修订 5.0.4 · 2026",
       heroEyebrow: "本地优先 · 零 SQLite · 100% 兼容 dsh-mnemon",
       heroTitle: "分层认知与程序性记忆 OS",
-      heroLede: "在纯文件保险库中统一陈述性、情景与程序性记忆 —— 模块化 Preact Studio、12 个 Agent 切换台与 8 个自包含平台插件包。",
-      heroCta: "开始安装", heroTour: "界面预览", heroGithub: "在 GitHub 查看", heroSite: "作者官网",
-      statRuntime: "运行环境", statAgents: "AI Agent", statBundles: "插件包", statSqlite: "SQLite 数据库",
+      heroLede: "在一个纯文件保险库里统一陈述性、情景与程序性记忆。模块化 Preact Studio、12 个 Agent 的接入切换台，以及 8 个自包含平台插件包。",
+      heroCta: "开始安装", heroTour: "界面预览", heroGithub: "GitHub",
+      metaRuntime: "运行环境", metaVersion: "版本", metaLicense: "许可",
+      metaLicenseValue: "Memloom 社区许可协议 v2.0",
+      metaRepo: "上游仓库",
+      metaAgents: "Agent", metaAgentsValue: "一个切换台接入 12 个宿主",
+      metaBundles: "插件包", metaBundlesValue: "8 个自包含插件包 · 0 个 SQLite 数据库",
 
-      showcaseTitle: "Memloom Studio v5.0 界面展示",
-      showcaseSub: "点击下方任意截图卡片或上方主图即可全屏放大预览（支持 ← / → 方向键切换）。",
-      zoomHint: "放大",
+      archTitle: "记忆模型",
+      archSub: "五类来源汇入四层记忆。召回策略决定什么能进入上下文窗口。",
+      archRail: "来源按记忆空间开关，分层由字节预算治理。",
+      archSourcesTitle: "记忆来源",
+      thSource: "来源", thHolds: "内容", thStorage: "存储位置",
+      srcRuntime: "陈述性事实与硬性约束，按回合读写。",
+      srcVault: "长篇知识笔记，带 frontmatter、双向链接与反链。",
+      srcSpaces: "每个项目或主题一个保险库，各自独立的召回与写入水位。",
+      srcSkills: "程序性记忆：SKILL.md、评测用例、快照与评分。",
+      srcTeam: "只读团队包，随代码仓库分发，永远不会写进个人库。",
+      archTiersTitle: "分层",
+      tier0Name: "核心画像与约束",
+      tier0Body: "始终置顶、最先注入：你是谁，哪些底线不能被破坏。",
+      tier1Name: "常驻热记忆",
+      tier1Body: "超出预算自动下沉到 L2，高频命中再自动回抬，全程无需迁移数据。",
+      tier2Name: "温层语义库",
+      tier2Body: "按需召回：BM25 加中日韩二元组、本地向量，以及一跳 wikilink 激活。",
+      tier3Name: "冷归档与演进历史",
+      tier3Body: "零上下文开销。任意两个修订可对比，也能恢复到真正想要的那一版。",
+      archNote: "零 SQLite。每个字节都是文件，随时可用普通工具读取、对比、备份与版本化。",
+
+      studioTitle: "界面预览",
+      studioSub: "Memloom Studio v5.0 的六张图版。点击图版或主图全屏查看，方向键翻页。",
+      stageLabel: "图版", zoomHint: "放大",
       shot1Title: "1. 可组合记忆系统面板",
       shot1Short: "热切换策略、5 类来源与 7 项增强",
       shot2Title: "2. L0–L3 四级分层记忆引擎",
@@ -264,6 +330,7 @@
 
       featuresTitle: "核心架构",
       featuresSub: "六个让记忆保持快速、可迁移且可信的构建模块。",
+      featuresRail: "以下每一项都能在磁盘上查验，没有藏在数据库里的部分。",
       f1Title: "纯文件保险库",
       f1Body: "零 SQLite。读写严格的 v1 <code>runtime/memories.json</code>、<code>USER.md</code> / <code>MEMORY.md</code> 与带 frontmatter 的 Markdown，并支持一键作用域切换。",
       f2Title: "三层混合召回",
@@ -277,8 +344,8 @@
       f6Title: "Anti-Rot 与自动更新",
       f6Body: "校验路径、符号锚点与 Git 变更，暂停过期投影，并通过可配置的自动更新中心保持最新。",
 
-      installTitle: "交互式安装",
-      installSub: "支持四种安装方式：npx 零安装、npm 全局 CLI、GitHub Releases / 离线 ZIP 包，或从源码编译。",
+      installTitle: "安装",
+      installSub: "四种方式：npx 零安装、npm 全局 CLI、GitHub Releases / 离线 ZIP 包，或从源码构建。每一种组合都是一条真实命令。",
       mNpxTitle: "npx 零安装", mNpxSub: "无需克隆仓库直接运行",
       mNpmTitle: "npm 全局 CLI", mNpmSub: "全局命令 + 自动更新",
       mGhTitle: "GitHub Releases / 离线 ZIP", mGhSub: "预构建包 + SHA-256 校验",
@@ -304,7 +371,7 @@
       codeTitle: "终端",
       copy: "复制",
 
-      agentsTitle: "12 Agent 生态",
+      agentsTitle: "Agent 接入矩阵",
       agentsSub: "一个记忆保险库，覆盖你使用的所有编程 Agent。",
       thHost: "宿主", thBundle: "插件包 / 集成", thSurface: "UI 界面与能力",
       rowAnti: "原生 MCP Apps 内嵌 Studio + Hooks + Rules + Skill",
@@ -320,69 +387,76 @@
       rowTrae: "自动配置 MCP + 浏览器 Studio 降级",
 
       cliTitle: "命令行参考",
-      cliSub: "一切皆命令 —— 每条命令都可一键复制。",
+      cliSub: "一切皆命令，每条命令都可一键复制。",
       cliNpx: "npx 一行安装", cliOfflineZip: "离线 ZIP 安装",
       cliBuild: "构建与离线打包", cliStudio: "Web Studio",
       cliScope: "存储作用域", cliPack: "Mnemon 包",
       cliUpdate: "自动更新", cliUninstall: "安全卸载",
 
-      licenseTitle: "Memloom 社区许可协议 v1.0",
-      licenseSub: "非商业用途免费。商业用途需向作者取得付费授权。",
-      licFreeTitle: "✅ 非商业用途免费",
-      licFree1: "学习、研究、实验与个人项目",
-      licFree2: "课堂教学与非营利组织",
-      licFree3: "不盈利的公开演示、分支与修改",
-      licPaidTitle: "💼 商业用途需授权",
-      licPaid1: "售卖、SaaS、付费托管或打包进付费产品",
-      licPaid2: "广告或打赏分成、收费培训与付费项目交付",
-      licPaid3: "任何商业组织将其部署于生产环境",
+      licenseTitle: "Memloom 社区许可协议 v2.0",
+      licenseSub: "发布的制品随便用，免费。只有商业使用源码才需要付费。",
+      licenseRail: "制品与源码分开授权，这条界线就是全部规则。",
+      licFreeTag: "[ 免费 ]",
+      licFreeTitle: "免费 —— 无需授权",
+      licFreeBody: "使用我们发布的制品（npm 包、GitHub Release 离线包、插件包）做任何事都免费。个人使用、教学、科研与非营利组织如此；公司内部系统、生产环境部署、交付客户项目、以及在其之上构建商业产品，同样如此。无需申请、无需付费、无需联系我们。",
+      licPaidTag: "[ 付费 ]",
+      licPaidTitle: "付费 —— 需要商业授权",
+      licPaidBody: "使用源码进行商业活动：为商业目的 fork 或改造源码、再分发改造后的源码、把闭源改造版当作自有产品发布、或基于源码提供收费托管与打包服务。",
       licAttr: "强制署名 —— 保留 LICENSE 文件，并在至少两处显著位置注明原作者与上游仓库。",
       readLicense: "阅读完整协议",
       requestLicense: "申请商业授权",
 
-      sponsorTitle: "社群与赞赏支持",
-      sponsorSub: "完全自愿的赞赏支持、知识星球进阶社群与作者直连渠道。",
-      sponsorCardPill: "完全自愿",
-      sponsorCardTitle: "自愿赞赏支持",
-      sponsorCardDesc: "赞赏完全自愿，绝不影响你在非商业许可下享有的任何权利。",
-      sponsorWechat: "微信赞赏", sponsorAlipay: "支付宝赞赏",
+      sponsorTitle: "社群与赞助支持",
+      sponsorSub: "完全自愿的赞助、知识星球进阶社群，以及作者的直连渠道。",
+      sponsorCardPill: "[ 完全自愿 ]",
+      sponsorCardTitle: "自愿赞助作者",
+      sponsorCardDesc: "完全自愿，它不会改变许可协议已经给你的任何权利。",
+      sponsorWechat: "微信赞助", sponsorAlipay: "支付宝赞助",
       qrZoomHint: "微信扫码 · 点击放大",
       qrZoomHintAli: "支付宝扫码 · 点击放大",
       qrZoomHintZsxq: "微信扫码加入 · 点击放大",
       planetCommunityName: "枫琳agent社群",
       planetPill: "¥99 / 年",
-      planetTitle: "知识星球 · 进阶社群",
-      planetDesc: "和认真的 AI 编码开发者一起成长，获取体系化资料与实战支持。",
-      planetPerk1: "专属技能包和配置模板",
+      planetTitle: "知识星球",
+      planetDesc: "给认真用 Agent 交付的开发者：模板、深度拆解与直接答疑。",
+      planetPerk1: "专属技能包与配置模板",
       planetPerk2: "深度实战案例拆解",
-      planetPerk3: "社区专家 1v1 答疑",
-      planetPerk4: "新功能优先体验权",
-      planetCta: "加入知识星球 ↗",
-      oaPill: "微信公众号",
-      oaTitle: "微信公众号 · 鸿枫技术栈",
-      oaDesc: "关注「鸿枫技术栈」获取 AI 编码工程实践、Memloom / SCALE 版本动态与深度架构拆解。",
+      planetPerk3: "社群专家 1v1 答疑",
+      planetPerk4: "新功能优先体验",
+      planetCta: "加入知识星球",
+      oaPill: "[ 公众号 ]",
+      oaTitle: "鸿枫技术栈",
+      oaDesc: "AI 编码工程笔记、Memloom 与 SCALE 的版本动态，以及真实项目的架构拆解。",
       oaBrand: "鸿枫技术栈",
       qrZoomHintOa: "微信扫码关注 · 点击放大",
+      kbPill: "[ 知识库 ]",
+      kbTitle: "Agent OS 知识与工程化治理",
+      kbDesc: "一份持续更新的公开知识库：Agent OS 蓝图、落地实践、记忆与上下文策略、评测方法、开源项目推荐与模型排行。",
+      kbCta: "打开知识库",
       contactEmail: "邮箱（商业授权）", contactWechat: "作者微信（点击复制）",
       contactPersonalQq: "作者 QQ（点击复制）", contactSite: "作者官网",
       contactQq: "QQ 技术交流群", contactPlanet: "知识星球",
-      contactX: "X (Twitter)", contactBilibili: "B 站（Bilibili）",
-      qqNote: "QQ 群仅限技术交流 —— 商业授权请走邮箱、官网或联系作者微信（mapleCx330）/ QQ（2496155694）。",
+      contactX: "X (Twitter)", contactBilibili: "哔哩哔哩",
+      qqNote: "QQ 群仅限技术交流。商业授权与支持请走邮箱、官网，或直接联系作者微信（mapleCx330）/ QQ（2496155694）。",
 
       faqTitle: "常见问题",
+      faqSub: "安装之前最常被问到的五个问题。",
+      faqRail: "还有疑问？在 issue 里提问通常比邮件更快。",
       faq1Q: "Memloom 真的不用 SQLite 吗？",
       faq1A: "是的。一切都以纯文件保存：JSON 索引、带 YAML frontmatter 的 Markdown 笔记与状态目录。你可以用普通工具读取、对比、备份和版本化整个保险库。",
       faq2Q: "能与 dsh-mnemon 共存吗？",
       faq2A: "它专为 100% 兼容而设计。存在 <code>~/.mnemon</code> 时自动挂载，并读写严格的 v1 运行时、文档与正文格式，同时把自己的状态保存在 <code>state/memloom/</code> 下。",
       faq3Q: "需要 API Key 吗？",
       faq3A: "不需要。第一层召回完全本地且零密钥。稠密向量与后台 LLM Worker 是可选项，可使用本地 Ollama 或任意 OpenAI 兼容端点。",
-      faq4Q: "如何在断网或内网环境下离线安装？",
-      faq4A: "从 GitHub Releases 下载对应平台的 ZIP 包与 <code>SHA256SUMS.txt</code>（或本地通过 <code>npm run package:release</code> 生成），然后运行 <code>install.ps1 -Platform &lt;host&gt; -ZipPath .\\memloom-&lt;host&gt;-v5.0.0.zip</code>、<code>install.sh &lt;host&gt; --zip ...</code> 或 <code>memloom install-plugin &lt;host&gt; --from-zip ...</code>。",
+      faq4Q: "如何在断网或内网环境下安装？",
+      faq4A: "从 GitHub Releases 下载对应平台的 ZIP 包与 <code>SHA256SUMS.txt</code>（或本地通过 <code>npm run package:release</code> 生成），然后运行 <code>install.ps1 -Platform &lt;host&gt; -ZipPath .\\memloom-&lt;host&gt;-v5.0.4.zip</code>、<code>install.sh &lt;host&gt; --zip ...</code> 或 <code>memloom install-plugin &lt;host&gt; --from-zip ...</code>。",
       faq5Q: "可以在公司里使用吗？",
-      faq5A: "商业用途需要付费授权。请发送邮件至 2496155694@qq.com，说明使用主体、使用场景、部署形态、预期营收与授权期限。",
+      faq5A: "可以，而且免费。npm 包、GitHub Release 离线包与插件包可用于任何目的：公司内部系统、生产环境部署、交付客户项目，以及在其之上构建的商业产品。只有当你为商业目的 fork 或改造源码、再分发改造后的源码、把闭源改造版当作自有产品发布，或基于源码提供收费托管与打包服务时，才需要付费商业授权。这类情况请发邮件至 2496155694@qq.com。",
 
       footerNote: "本地优先的分层认知与程序性记忆 OS。由 鸿枫 (hongmaple) 构建。",
+      footerLicense: "Memloom 社区许可协议 v2.0",
       footerPlanet: "知识星球",
+      heroSiteFooter: "作者官网",
 
       hints: {
         all: "自动检测本机已安装的 AI 宿主并一次性完成插件安装与接入配置。",
@@ -396,7 +470,7 @@
         codebuddy: "安装 CodeBuddy 的 Hooks 与 MCP 集成。",
         workbuddy: "安装 WorkBuddy 的 Hooks 与 MCP 集成。"
       },
-      extraNpx: "提示：发布到 npm 后可直接用作用域包名运行；尚未发布到 npm 前，勾选上方「GitHub 仓库直装」即可直接通过 GitHub 运行（自动触发 prepare 构建）。",
+      extraNpx: "提示：发布到 npm 后可直接用作用域包名运行；尚未发布前，勾选上方「GitHub 仓库直装」即可直接通过 GitHub 运行（自动触发 prepare 构建）。",
       extraNpm: "提示：全局安装会把 memloom、memloom-mcp、memloom-hook 加入 PATH，方便自动更新中心统一同步各宿主插件。",
       extraGhOffline: "完全离线可用：从 GitHub Releases 下载对应 ZIP 与 SHA256SUMS.txt（或由 npm run package:release 生成）即可在无网环境完成安装。",
       extraGhOnline: "在线一键脚本依赖 GitHub Releases 已发布的版本包；若尚未发布 Release，请切换为「离线本地 ZIP 包」或使用 npx GitHub 仓库安装。",
@@ -454,7 +528,7 @@
     if (count) count.textContent = (state.shotIdx + 1) + " / " + total;
     if (caption) caption.textContent = isZh ? shot.descZh : shot.descEn;
 
-    var cards = document.querySelectorAll("#galleryGrid .shot-card");
+    var cards = document.querySelectorAll("#galleryGrid .shot");
     for (var i = 0; i < cards.length; i++) {
       if (i === state.shotIdx) cards[i].classList.add("active");
       else cards[i].classList.remove("active");
@@ -487,7 +561,7 @@
       var shot = SHOTS[state.shotIdx];
       var isZh = state.lang === "zh";
       var stageEl = document.getElementById("stageImg");
-      var thumbEl = document.querySelector('#galleryGrid .shot-card[data-shot="' + state.shotIdx + '"] img');
+      var thumbEl = document.querySelector('#galleryGrid .shot[data-shot="' + state.shotIdx + '"] img');
       var bestSrc = (stageEl && stageEl.currentSrc) || (thumbEl && thumbEl.currentSrc) || shot.src;
       setLightboxImageSrc(img, bestSrc, shot.src.replace(/^\.\//, ""));
       img.alt = isZh ? shot.titleZh : shot.titleEn;
@@ -516,7 +590,7 @@
   }
 
   function bindShowcase() {
-    var cards = document.querySelectorAll("#galleryGrid .shot-card");
+    var cards = document.querySelectorAll("#galleryGrid .shot");
     for (var i = 0; i < cards.length; i++) {
       cards[i].addEventListener("click", function () {
         var idx = parseInt(this.getAttribute("data-shot"), 10) || 0;
@@ -535,7 +609,7 @@
     if (zoomBtn) zoomBtn.addEventListener("click", function () { openLightbox("gallery"); });
     if (stageFrame) stageFrame.addEventListener("click", function () { openLightbox("gallery"); });
 
-    var qrCards = document.querySelectorAll("#sponsor .qr-card");
+    var qrCards = document.querySelectorAll("#support .qr-card");
     for (var q = 0; q < qrCards.length; q++) {
       (function (card) {
         var qrImg = card.querySelector("img[data-zoom-src]");
@@ -690,7 +764,6 @@
       return lines.join("\n");
     }
 
-    // source
     lines.push("git clone " + REPO + ".git");
     lines.push("cd memloom");
     lines.push("npm install");
@@ -838,7 +911,7 @@
         var val = card.getAttribute("data-copy") || "";
         var valueEl = card.querySelector("em");
         function onCopied() {
-          if (valueEl) valueEl.textContent = state.lang === "zh" ? "已复制 ✓" : "Copied ✓";
+          if (valueEl) valueEl.textContent = state.lang === "zh" ? "已复制" : "Copied";
           card.classList.add("copied");
           clearTimeout(card._copyTimer);
           card._copyTimer = setTimeout(function () {
@@ -856,6 +929,37 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* Mobile nav                                                         */
+  /* ------------------------------------------------------------------ */
+  function bindNav() {
+    var toggle = document.getElementById("navToggle");
+    var nav = document.getElementById("nav");
+    if (!toggle || !nav) return;
+
+    function setOpen(open) {
+      nav.classList.toggle("open", open);
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+
+    toggle.addEventListener("click", function () {
+      setOpen(!nav.classList.contains("open"));
+    });
+
+    var links = nav.querySelectorAll("a");
+    for (var i = 0; i < links.length; i++) {
+      links[i].addEventListener("click", function () { setOpen(false); });
+    }
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") setOpen(false);
+    });
+
+    window.addEventListener("resize", function () {
+      if (window.innerWidth > 900) setOpen(false);
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Theme                                                              */
   /* ------------------------------------------------------------------ */
   function applyTheme(theme) {
@@ -865,13 +969,7 @@
 
   function initTheme() {
     var saved = load("memloom.theme");
-    if (saved === "light" || saved === "dark") {
-      applyTheme(saved);
-    } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) {
-      applyTheme("light");
-    } else {
-      applyTheme("dark");
-    }
+    applyTheme(saved === "dark" ? "dark" : "light");
 
     var btn = document.getElementById("themeToggle");
     if (btn) {
@@ -887,6 +985,7 @@
   /* ------------------------------------------------------------------ */
   function boot() {
     initTheme();
+    bindNav();
     bindShowcase();
     bindInstaller();
     bindCopy();

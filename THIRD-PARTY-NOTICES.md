@@ -1,12 +1,12 @@
 # Third-Party Notices / 第三方组件声明
 
-Memloom is distributed under the **Memloom Community License v1.0** (see [LICENSE](LICENSE)).
+Memloom is distributed under the **Memloom Community License v2.0** (see [LICENSE](LICENSE)).
 The components below are third-party open-source works used by this project. They are **not** subject to the
-commercial-use restrictions of Part II, Sections 3 and 4 of the Memloom Community License; their own license
+commercial source-license terms of Part II, Section 3 of the Memloom Community License; their own license
 terms prevail. This file must be retained when you redistribute Memloom.
 
-Memloom 依据《Memloom 社区许可协议 v1.0》分发（见 [LICENSE](LICENSE)）。
-以下为本项目使用的第三方开源组件，它们**不受**协议第二部分第 3、4 条商业使用限制的约束，其自身许可条款优先适用。
+Memloom 依据《Memloom 社区许可协议 v2.0》分发（见 [LICENSE](LICENSE)）。
+以下为本项目使用的第三方开源组件，它们**不受**协议第二部分第 3 条商业源码授权条款的约束，其自身许可条款优先适用。
 分发本项目时必须一并保留本文件。
 
 ---

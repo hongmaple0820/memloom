@@ -1,5 +1,5 @@
-# Memloom Community License v1.0
-# Memloom 社区许可协议 v1.0
+# Memloom Community License v2.0
+# Memloom 社区许可协议 v2.0
 
 **Project / 项目:** Memloom · 零 SQLite 分层认知与程序性记忆 OS
 **Upstream / 上游仓库:** https://github.com/hongmaple0820/memloom
@@ -7,8 +7,9 @@
 **Website / 官网:** https://scale-os.hongmaple.top/
 **Email / 邮箱:** 2496155694@qq.com
 **QQ Group / QQ 群:** 628043364
-**Version / 版本:** 1.0
-**Effective Date / 生效日期:** 2026-12-06
+**Version / 版本:** 2.0
+**Effective Date / 生效日期:** 2026-12-11
+**Supersedes / 取代版本:** Memloom Community License v1.0 (2026-12-06)
 
 > **This license is drafted in English. A simplified Chinese translation is provided for reference and convenience only.**
 > **If there is any conflict or inconsistency between the English text and the Chinese translation, the English text prevails.**
@@ -17,82 +18,88 @@
 
 ---
 
+## The one-paragraph version
+
+**Use our published artifacts — the npm packages, the GitHub Release bundles, the plugin bundles — for anything, commercially or not, at no cost and without asking us.** A company may run Memloom in production, deliver client projects with it, and ship commercial products built on top of it. No application, no fee, no license to request.
+
+**Commercial use of the source code is what requires a paid license** — forking or modifying the source for a commercial purpose, redistributing a modified source, shipping a closed-source fork as your own product, or selling a hosted or packaged service built on the source.
+
+Attribution is required either way, and you may not sell a product whose main purpose is to replace Memloom.
+
+---
+
 This license consists of two inseparable parts:
 
-- **Part I — PolyForm Noncommercial License 1.0.0** (the "Base License"), defining permitted uses, modifications, and distribution for noncommercial purposes.
-- **Part II — Memloom Additional Terms** (the "Additional Terms"), adding mandatory attribution and upstream-notice obligations, paid commercial licensing, prohibited uses, disclaimer and limitation of liability, and third-party component notices.
+- **Part I — PolyForm Perimeter License 1.0.1** (the "Base License"), granting permission for any purpose except providing others a competing product.
+- **Part II — Memloom Additional Terms** (the "Additional Terms"), splitting the free **Artifact** grant from the paid **Source Code** commercial license, and adding mandatory attribution, prohibited uses, disclaimer and limitation of liability, trademarks, and third-party component notices.
 
 Where Part I and Part II conflict, Part II governs the conflicting matter. Matters not addressed in Part II are governed by Part I.
 
 ---
 
-## Part I — PolyForm Noncommercial License 1.0.0
+## Part I — PolyForm Perimeter License 1.0.1
 
 Copyright (c) 2026 鸿枫 (hongmaple)
 
-### Noncommercial License
-
-#### Acceptance
+### Acceptance
 
 In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
 
-#### Copyright License
+### Copyright License
 
 The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose. However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
 
-#### Distribution License
+### Distribution License
 
 The licensor grants you an additional copyright license to distribute copies of the software. Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
 
-#### Notices
+### Notices
 
 You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software. For example:
 
 > Required Notice: Copyright 2026 鸿枫 (hongmaple) — Memloom, https://github.com/hongmaple0820/memloom
 
-#### Changes and New Works License
+### Changes and New Works License
 
 The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
 
-#### Patent License
+### Patent License
 
 The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
 
-#### Noncommercial Purposes
+### Noncompete
 
-Any noncommercial purpose is a permitted purpose. **The specific test for "commercial purpose" under this license is set out in Section 3 of Part II below.**
+Any purpose is a permitted purpose, except for providing to others any product that competes with the software.
 
-#### Personal Uses
+### Competition
 
-Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+If you use this software to market a product as a substitute for the functionality or value of the software, it competes with the software. A product may compete regardless how it is designed or deployed. For example, a product may compete even if it provides its functionality via any kind of interface (including services, libraries or plug-ins), even if it is ported to a different platform or programming language, and even if it is provided free of charge.
 
-#### Noncommercial Organizations
-
-Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
-
-#### Fair Use
+### Fair Use
 
 You may have "fair use" rights for the software under the law. These terms do not limit them.
 
-#### No Other Rights
+### No Other Rights
 
 These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else. These terms do not imply any other licenses.
 
-#### Patent Defense
+### Patent Defense
 
 If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
 
-#### Violations
+### Violations
 
-The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by the licenses granted, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving the notice. Otherwise, all your licenses end immediately.
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice. Otherwise, all your licenses end immediately.
 
-#### No Liability
+### No Liability
 
-***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+*As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.*
 
-#### Definitions
+### Definitions
 
 The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+A **product** can be a good or service, or a combination of them.
 
 **You** refers to the individual or entity agreeing to these terms.
 
@@ -102,69 +109,85 @@ The **licensor** is the individual or entity offering these terms, and the **sof
 
 **Use** means anything you do with the software requiring one of your licenses.
 
-**Trademark** means trademarks, service marks, and similar rights.
-
 ---
 
 ## Part II — Memloom Additional Terms
 
-### 1. Permitted Derivative Works
+### 1. Definitions That Decide Everything
 
-For **noncommercial purposes** you may freely:
+**"Artifact"** means a build of this project that the author publishes for consumption as-is. It includes, without limitation:
 
-1. read, compile, run, and deploy this project (including locally, on an intranet, or as a public **non-profit** demo);
-2. modify the source, add or remove features, replace assets, and port it to new platforms;
-3. distribute your modified versions (including closed-source modifications), provided you fully comply with the attribution and upstream-notice obligations in Section 2;
-4. use it for personal study, technical research, classroom teaching, open-source community exchange, and internal use by nonprofit organizations.
+1. the npm packages `@hongmaple0820/memloom` and any other package the author publishes under the `@hongmaple0820` scope for this project;
+2. the prebuilt binaries, bundles, archives, plugin bundles and installers attached to GitHub Releases;
+3. the generated `dist/` output, the packaged platform plugin bundles, and the container images the author publishes;
+4. any documentation, translation, example, template or asset shipped inside those artifacts.
 
-### 2. Mandatory Attribution & Upstream Notice (Core Obligation)
+**"Source Code"** means the human-readable source from which the Artifacts are built — including the contents of `src/`, `ui/`, `plugin/`, `scripts/`, `test/`, `hooks/`, the build configuration, and any modification, derivative work, fork or partial copy of them.
 
-Anyone who copies, modifies, creates derivative works of, or distributes this project — **whether publicly or privately, commercially or not** — **must** satisfy **all** of the following:
+**"Commercial Purpose"** means any use directed toward commercial advantage or monetary compensation — including internal use by a for-profit entity in its business operations, delivery of paid client work, and sale of a product or service.
 
-1. **Retain the original files.** You may not delete, rewrite, or hide this `LICENSE` file, and you may not remove existing copyright notices from the source code.
-2. **Prominent attribution.** In every copy and derivative work you distribute or display, you must credit the original author and the upstream repository prominently in **at least two** of the following locations:
-   - the top of the project root README (or equivalent documentation);
-   - the program interface (splash / about page / footer), the release notes, or the package metadata.
+### 2. Free Grant for Artifacts (Commercial Use Included)
 
-   The attribution must include the author name and the full upstream repository URL:
+**You may use the Artifacts for any purpose, including a Commercial Purpose, free of charge and without obtaining any further license from the author.**
+
+This grant explicitly includes, and requires no application, notification, fee or approval for:
+
+1. **internal use by any company, enterprise or other organization**, in development and in production, at any scale, with any number of seats and machines;
+2. **deployment as part of your own commercial product or service**, whether sold, subscribed, metered, ad-supported, or given away — the Artifact is a dependency, and your product remains entirely yours;
+3. **delivery of paid client projects, consulting engagements, agency work and contract development** — you may install and configure Memloom for a paying client, and you may charge for that work;
+4. **paid training, paid courses and paid support** that you provide around Memloom, provided you do not misrepresent yourself as the author or an official channel;
+5. **redistribution of unmodified Artifacts** as a dependency of your own work, and inclusion of unmodified Artifacts in your own distributed product;
+6. **internal evaluation, benchmarking, security review and procurement** by any organization, including competitive analysis of the product's capabilities.
+
+**No copyleft. No source disclosure. No royalty.** Using an Artifact does not make your product, your source, or your data subject to this license, and does not require you to publish anything. Nothing in this license grants the author any right in your product, your code, or your data.
+
+The only limits on the Artifact grant are Section 5 (Prohibited Uses) and Section 6 (Competing Products).
+
+### 3. Commercial Source License (Paid)
+
+**A paid, written commercial source license from the author is required for any Commercial Purpose that involves the Source Code.** This is the paid tier, and it is the only paid tier.
+
+It applies when you:
+
+1. **modify, patch, extend or fork the Source Code for a Commercial Purpose**, including private internal forks used in a commercial product or commercial service;
+2. **distribute a modified Source Code or a work built from it**, whether publicly or privately, commercially or not-for-profit, in source or binary form;
+3. **ship a closed-source derivative as your own product**, including a rebranded, re-skinned or renamed build;
+4. **offer a paid hosted, managed, packaged or white-labelled service built on the Source Code**;
+5. **incorporate a substantial portion of the Source Code into another product** rather than consuming it as a dependency;
+6. **use the Source Code to develop a product that competes with Memloom** — this is never permitted, licensed or not, per Section 6.
+
+It does **not** apply when you:
+
+1. use an unmodified Artifact, in any way described in Section 2;
+2. read the Source Code to understand behavior, evaluate it, audit its security, or write documentation and reviews about it;
+3. build an integration, adapter, plugin, theme, importer or exporter that runs against the published interfaces without modifying the Source Code;
+4. make a private, non-distributed modification for your own personal, academic or non-commercial experimentation;
+5. submit a contribution upstream under the terms of CONTRIBUTING.md.
+
+**Terms.** The scope, term, territory, fees, support level and any exception are set only by a separate written commercial source license signed by the author. This license is not an offer or a promise of one. Contact `2496155694@qq.com` with: the legal entity, the intended commercial use, the deployment model, the expected revenue scale, and the requested term.
+
+### 4. Mandatory Attribution
+
+Anyone who distributes an Artifact or a derivative work, **whether commercially or not**, must satisfy all of the following:
+
+1. **Keep the notices.** Do not delete, rewrite or hide this `LICENSE` file, and do not remove existing copyright notices from the source code or from `THIRD-PARTY-NOTICES.md`.
+2. **Credit visibly.** Credit the original author and the upstream repository in at least **two** prominent places, chosen from: the top of your README or equivalent documentation; your product's about page, splash screen or footer; your release notes; or your package metadata.
+3. **Use this text.**
 
    ```
    This project is a derivative of Memloom
    Original author: 鸿枫 (hongmaple)
    Upstream repository: https://github.com/hongmaple0820/memloom
-   Licensed under the Memloom Community License v1.0 — see the LICENSE file
+   Licensed under the Memloom Community License v2.0 — see the LICENSE file
    ```
-3. **License travels with the work.** A derivative work may not be licensed on terms more permissive than this license. You must include the full text of this license, or a permanent link to it, and make the recipient aware of these terms.
-4. **No misleading endorsement.** You may not suggest in any way that the original author endorses, sponsors, warrants, partners with, or provides technical support for you or your derivative work.
 
-### 3. Commercial Use Test
+4. **Do not imply endorsement.** Do not suggest that the author endorses, sponsors, warrants, partners with, or supports you or your work.
 
-**Any use that generates commercial benefit, directly or indirectly, constitutes commercial use**, including without limitation:
-
-1. **selling, renting, or charging a subscription** for this project or any derivative work in any form (including re-skins, renames, or bundling into a paid product);
-2. incorporating this project or a derivative work into any **paid service, paid SaaS, paid hosting, cloud platform, or subscription platform**;
-3. using it for **ad monetization, traffic revenue sharing, donation revenue sharing, affiliate marketing, or similar monetized content or services**;
-4. use in **paid training, paid courses, paid consulting, or paid client engagements**;
-5. deploying it in a production environment or as an externally available service by **any company, enterprise, or commercial organization** (whether or not end users are charged directly);
-6. use as a **giveaway, promotional item, or bundle** for a commercial product;
-7. providing **paid services to third parties** built on this project or a derivative work.
-
-Uses that fall outside all of the above and generate no direct or indirect economic benefit are treated as noncommercial.
-
-### 4. Commercial Licensing (Paid, by Contacting the Author)
-
-1. **Any commercial use requires the author's prior written commercial license and payment of the applicable license fee.** Any unauthorized commercial use is a breach of this license, and the author reserves all legal remedies.
-2. A license application must state: the using entity, the intended use case, the deployment model, the expected revenue scale, and the license term.
-3. The scope, term, territory, fees, and technical support of a commercial license are governed by a separate written commercial license agreement between the parties. This license is not a promise or an offer of any commercial license.
-4. Contact:
-   - Email: 2496155694@qq.com
-   - Website: https://scale-os.hongmaple.top/
-   - Upstream issues: https://github.com/hongmaple0820/memloom/issues
-   - QQ Group: 628043364 (technical discussion only; for commercial licensing use email or the website)
+**Using an unmodified Artifact as a dependency does not create an attribution obligation beyond this section**, and in that case a single credit — in your dependency list, your notices file, or your documentation — is sufficient.
 
 ### 5. Prohibited Uses
 
-Whether commercial or not, you **may not** use this project or any derivative work for:
+Whether commercial or not, you may not use this project or any derivative work for:
 
 1. any activity that violates any applicable law, regulation, rule, judicial interpretation, or mandatory standard;
 2. endangering national security, disclosing state secrets, undermining national unity, or promoting terrorism or extremism;
@@ -178,45 +201,51 @@ Whether commercial or not, you **may not** use this project or any derivative wo
 
 **You bear sole responsibility** for any legal liability, administrative penalty, civil damages, or criminal liability arising from your use. The author bears none.
 
-### 6. Disclaimer & Limitation of Liability
+### 6. Competing Products
+
+You may not use this project, its Source Code or any Artifact to build, market or operate a product whose primary purpose is to substitute for the functionality or value of Memloom. A product competes even if it is delivered over a different interface, ported to another platform or language, renamed, bundled, or given away free of charge.
+
+Building a product that *uses* Memloom to do something else is not competition, and is expressly permitted under Section 2.
+
+### 7. Disclaimer & Limitation of Liability
 
 1. **AS IS.** This project is provided "AS IS", without any express or implied warranty or condition, including but not limited to warranties of merchantability, fitness for a particular purpose, non-infringement, absence of defects, uninterrupted operation, error-free operation, security, or absence of harmful components.
 2. **Assumption of risk.** You understand and agree that **all risk** of using, modifying, deploying, or distributing this project rests with you. The author is **not liable** for device damage, data loss, business interruption, lost profits, loss of goodwill, or any other direct, indirect, incidental, special, or punitive damages arising from its use.
 3. **No support obligation.** The author has no obligation to provide updates, maintenance, bug fixes, answers, or any form of technical support. Replies in issues and discussions are voluntary and constitute no commitment.
-4. **Liability cap.** To the maximum extent permitted by applicable law, the author's total aggregate liability for any claim arising from any cause shall not exceed the amount you actually paid to obtain this project; this project is provided free of charge, so that cap is zero.
+4. **Liability cap.** To the maximum extent permitted by applicable law, the author's total aggregate liability for any claim arising from any cause shall not exceed the amount you actually paid to obtain this project under this license; where the Artifact was obtained free of charge, that cap is zero.
 5. **Non-excludable liability.** Nothing in this section excludes or limits any liability that cannot be excluded or limited under applicable law.
 
-### 7. Third-Party Components
+### 8. Third-Party Components
 
-This project builds on and bundles third-party open-source components, including the **Model Context Protocol SDK** (MIT), **Preact** (MIT), **esbuild** (MIT), and **TypeScript** (Apache-2.0). Those components are **not subject to** the commercial-use restrictions in Sections 3 and 4 of this Part II, and their own license terms prevail.
+This project builds on and bundles third-party open-source components, including the **Model Context Protocol SDK** (MIT), **Preact** (MIT), **esbuild** (MIT), and **TypeScript** (Apache-2.0). Those components are **not subject to** the commercial source-license terms in Section 3 of this Part II, and their own license terms prevail.
 
-See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for the complete list of third-party components and their license texts. You must retain that file when you distribute this project.
+See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for the complete list. You must retain that file when you distribute this project.
 
-### 8. Trademarks
+### 9. Trademarks
 
-This license grants you no right to use "Memloom" or the author's name, marks, or domain as a trademark, trade name, or product name. You may state factually that your work "is a derivative of Memloom", but you may not cause others to mistake your derivative for an official release.
+This license grants you no right to use "Memloom" or the author's name, marks, or domain as a trademark, trade name, or product name. You may state factually that your work "is a derivative of Memloom", but you may not cause others to mistake your work for an official release.
 
-### 9. Termination
+### 10. Termination
 
 1. If you breach any term of this license and fail to come into full compliance within 32 days of receiving written notice, **all rights granted to you under this license terminate immediately**. Upon termination you must stop using the project and delete all copies and derivative works.
-2. A commercial license obtained under Section 4 does not automatically terminate with this license; its effect is governed by that commercial license agreement.
-3. Sections 5, 6, and 8 survive termination.
+2. A commercial source license obtained under Section 3 does not automatically terminate with this license; its effect is governed by that commercial license agreement.
+3. Sections 5, 6, 7, and 9 survive termination.
 
-### 10. Miscellaneous
+### 11. Miscellaneous
 
-1. **Severability.** If any provision of this license is held invalid or unenforceable, the remaining provisions remain in full force.
-2. **No waiver.** The author's failure or delay in exercising any right under this license is not a waiver of that right.
+1. **Severability.** If any provision is held invalid or unenforceable, the remaining provisions remain in full force.
+2. **No waiver.** The author's failure or delay in exercising any right is not a waiver of that right.
 3. **Entire agreement.** This license constitutes the entire agreement between the parties with respect to this project and supersedes all prior oral or written statements relating to it.
 4. **Language.** This license is drafted in English and prevails over any translation.
-5. **Versions.** The author may publish new versions of this license. A new version applies only to recipients who obtain the project after it is published; licenses already granted under an earlier version remain in effect.
+5. **Versions.** The author may publish new versions of this license. A new version applies only to recipients who obtain the project after it is published; licenses already granted under an earlier version remain in effect. **Copies obtained under v1.0 remain licensed under v1.0.**
 
 ---
 
-**In short:** play with it, learn from it, fork it, break it — **but say who wrote it and where upstream is**; **if you want to make money, talk to the author about a license first**; **don't do illegal things**; **if something goes wrong, that's on you**.
+**In short:** using what we ship is free — for your company, for your client work, for the product you sell. Changing our source and turning that into money is what needs a license. Say where upstream is, don't resell a clone, don't do illegal things, and if it breaks, that's on you.
 
 ---
 
-*Memloom Community License v1.0 — Part I is the PolyForm Noncommercial License 1.0.0 © PolyForm Project. Part II © 2026 鸿枫 (hongmaple).*
+*Memloom Community License v2.0 — Part I is the PolyForm Perimeter License 1.0.1 © PolyForm Project. Part II © 2026 鸿枫 (hongmaple).*
 
 ---
 ---
@@ -225,63 +254,102 @@ This license grants you no right to use "Memloom" or the author's name, marks, o
 
 > **本节为英文正文的中文参考译文。若与英文正文存在冲突，以英文正文为准。**
 
-## 第二部分 · Memloom 附加条款（Memloom Additional Terms）[译]
+## 简言之
 
-### 1. 允许二次开发（Permitted Derivative Works）
+**使用我们发布的成品（npm 包、GitHub Release 离线包、插件包）做任何事都免费，商业使用也一样，无需付费、无需申请。** 公司可以把它部署到生产环境、用它交付客户项目、在它之上构建并销售自己的商业产品 —— 不需要授权、不需要联系我们。
 
-你可以在**非商业目的**下自由地：
+**需要付费商业授权的是「源码级商业使用」** —— 为商业目的 fork 或改造源码、再分发改造后的源码、把闭源改造版当作自有产品发布、或基于源码提供收费托管与打包服务。
 
-1. 阅读、编译、运行、部署本项目（含本地、内网、公开可访问的**不盈利**演示）；
-2. 修改源码、增删功能、替换素材、适配新平台；
-3. 分发你修改后的版本（含闭源修改），但必须完整遵守第 2 条的署名与上游声明义务；
-4. 用于个人学习、技术研究、课程教学、开源社区交流、非营利组织的内部使用。
+两种情况都要求署名，并且不得售卖以「替代 Memloom」为主要目的的产品。
 
-### 2. 强制署名与上游声明（Mandatory Attribution，核心义务）
+---
 
-任何人对本项目的复制、修改、衍生、分发（无论是否公开、是否商业化与否），**必须同时满足以下全部条件**：
+本协议由两部分组成，不可分割：
 
-1. **保留原文件**：不得删除、改写或隐藏本 `LICENSE` 文件，不得移除源码中已有的版权声明。
-2. **显著署名**：在你分发或展示的所有副本与衍生作品中，须在以下至少两处显著位置注明原作者与上游仓库：
-   - 项目根目录 README（或等效的说明文档）首部；
-   - 程序界面（启动页 / 关于页面 / 页脚）、发行说明、或软件包元数据。
-   署名格式（必须包含作者名与完整上游仓库 URL）：
+- **第一部分 —— PolyForm Perimeter License 1.0.1**（基础许可）：除「向他人提供与本软件竞争的产品」外，任何用途均被允许。
+- **第二部分 —— Memloom 附加条款**：区分**【制品】免费授权**与**【源码】付费商业授权**，并规定署名义务、禁止用途、免责与责任限制、商标及第三方组件声明。
+
+两部分冲突时，以第二部分为准；第二部分未涉及的，依第一部分。
+
+---
+
+## 第二部分 · Memloom 附加条款
+
+### 1. 关键定义
+
+**「制品」（Artifact）** 指作者以「拿来即用」形式发布的构建产物，包括但不限于：
+
+1. npm 包 `@hongmaple0820/memloom`，以及作者为本项目在 `@hongmaple0820` 作用域下发布的其它包；
+2. GitHub Releases 中附带的预构建二进制、打包文件、归档、插件包与安装器；
+3. 作者发布的 `dist/` 构建输出、各平台插件包与容器镜像；
+4. 上述制品中随附的文档、译文、示例、模板与素材。
+
+**「源码」（Source Code）** 指用于构建制品的可读源代码 —— 包括 `src/`、`ui/`、`plugin/`、`scripts/`、`test/`、`hooks/` 目录内容、构建配置，以及它们的任何修改、衍生、fork 或部分拷贝。
+
+**「商业目的」（Commercial Purpose）** 指任何以商业利益或金钱报酬为目的的使用 —— 包括营利性主体在其业务运营中的内部使用、收费的项目交付、以及产品或服务的销售。
+
+### 2. 制品免费授权（含商业使用）
+
+**你可以将制品用于任何目的，包括商业目的，全部免费，且无需向作者取得任何进一步授权。**
+
+本授权明确包含以下情形，且**无需申请、无需报备、无需付费、无需审批**：
+
+1. **任何公司、企业或组织的内部使用** —— 开发与生产环境、任意规模、任意席位与机器数量；
+2. **作为你自有商业产品或服务的一部分部署** —— 无论销售、订阅、按量计费、广告变现或免费赠送；制品只是一个依赖，你的产品完全属于你；
+3. **交付收费的客户项目、咨询、外包与合同开发** —— 你可以为付费客户安装和配置 Memloom，并就此收费；
+4. **你围绕 Memloom 提供的付费培训、付费课程与付费支持** —— 前提是不得冒充作者或官方渠道；
+5. **将未修改的制品作为自有作品的依赖再分发**，以及将未修改的制品打包进你分发出去的产品；
+6. **任何组织出于评估、基准测试、安全审计与采购目的的试用**，包括对产品能力的竞品分析。
+
+**没有传染性、不要求开源、不收版税。** 使用制品不会让你的产品、源码或数据受本协议约束，也不会要求你公开任何东西。本协议不授予作者对你产品、代码或数据的任何权利。
+
+对制品授权的唯一限制，只有第 5 条（禁止用途）与第 6 条（竞争性产品）。
+
+### 3. 源码商业授权（付费）
+
+**凡涉及源码的商业目的，均须事先取得作者书面签署的付费商业源码授权。这是唯一的付费层级。**
+
+适用于你：
+
+1. **为商业目的修改、打补丁、扩展或 fork 源码**，包括用于商业产品或商业服务的私有内部 fork；
+2. **再分发修改后的源码或基于其构建的作品**，无论公开或私下、商业或非营利、源码或二进制形式；
+3. **把闭源改造版作为自有产品发布**，包括换皮、改名、重新打包的版本；
+4. **基于源码提供收费的托管、代管、打包或白标服务**；
+5. **把源码的实质性部分并进另一款产品**，而不是作为依赖使用；
+6. **用源码开发与 Memloom 竞争的产品** —— 这一项无论是否获得授权都永久禁止，见第 6 条。
+
+**不适用**于你：
+
+1. 以第 2 条所述任何方式使用未修改的制品；
+2. 阅读源码以理解行为、评估、做安全审计，或撰写相关文档与评测；
+3. 在**不修改源码**的前提下，针对已公开接口开发集成、适配器、插件、主题、导入导出工具；
+4. 为你个人的、学术的或非商业的实验，做不对外分发的私有修改；
+5. 按 CONTRIBUTING.md 的条款向上游提交贡献。
+
+**条款。** 授权范围、期限、地域、费用、支持等级与任何例外，仅由双方另行签署的书面商业源码授权协议确定。本协议不构成任何商业授权的要约或承诺。联系 `2496155694@qq.com`，并说明：法律主体、预期商业用途、部署形态、预期营收规模、期望期限。
+
+### 4. 强制署名
+
+任何分发制品或衍生作品的人，**无论是否商业化**，必须同时满足：
+
+1. **保留声明**：不得删除、改写或隐藏本 `LICENSE` 文件，不得移除源码中已有的版权声明，不得移除 `THIRD-PARTY-NOTICES.md`。
+2. **显著署名**：在以下至少**两处**显著位置注明原作者与上游仓库 —— 项目根目录 README（或等效文档）首部；产品的关于页、启动页或页脚；发行说明；软件包元数据。
+3. **使用以下文本**：
+
    ```
    本项目基于 Memloom 二次开发
    原作者：鸿枫（hongmaple）
    上游仓库：https://github.com/hongmaple0820/memloom
-   本项目遵循《Memloom 社区许可协议 v1.0》：见 LICENSE 文件
+   本项目遵循《Memloom 社区许可协议 v2.0》：见 LICENSE 文件
    ```
-3. **协议随行**：衍生产品的许可证不得放宽于本协议，必须附带本协议全文或其永久链接，并使接收方知晓这些条款。
-4. **不得误导致谢**：不得以任何方式暗示原作者为你或你的衍生品背书、担保、合作或提供技术支持。
 
-### 3. 「商用」判定标准（Commercial Use）
+4. **不得误导致谢**：不得以任何方式暗示原作者为你或你的作品背书、担保、合作或提供技术支持。
 
-**只要直接或间接产生任何商业利益，即构成商业用途**，包括但不限于：
+**把未修改的制品当作依赖使用，不产生本条之外的额外署名义务**；此种情形下，在你的依赖清单、声明文件或文档中署名一处即可。
 
-1. 以任何形式**售卖、出租、订阅收费**本项目或其衍生产品（含换皮、改名、打包进付费产品）；
-2. 本项目或其衍生品作为**付费服务、付费 SaaS、付费托管、云平台、订阅制平台**的组成部分；
-3. 用于**广告变现、流量分成、打赏分成、带货、联盟营销**等获取收益的内容或服务；
-4. 用于**收费培训、付费课程、付费咨询、付费项目交付**；
-5. 任何**公司、企业或经营性组织**将其部署于生产环境或对外提供服务（无论是否直接向终端用户收费）；
-6. 用于**商业产品的赠品、促销品、捆绑销售**；
-7. 基于本项目或其衍生品向第三方**提供付费服务**。
+### 5. 禁止用途
 
-未落入上述任一项、且不产生任何直接或间接经济收益的使用，视为非商业用途。
-
-### 4. 商业授权（Commercial Licensing，须付费联系作者）
-
-1. 任何商业用途**必须事先取得作者的书面商业授权**，并支付相应授权费用。未经授权的一切商业使用均属违约，作者保留追究法律责任的权利。
-2. 授权申请须写明：使用主体、使用场景、部署形态、预期营收规模、授权期限。
-3. 授权范围、期限、地域、费用与技术支持内容，以双方另行签署的书面商业授权协议为准。本协议不构成任何商业授权的承诺或要约。
-4. 联系方式：
-   - 邮箱：2496155694@qq.com
-   - 官网：https://scale-os.hongmaple.top/
-   - 上游仓库 Issues：https://github.com/hongmaple0820/memloom/issues
-   - QQ 群：628043364（仅限技术交流，商业授权请走邮箱或官网）
-
-### 5. 禁止违法及不当用途（Prohibited Uses）
-
-无论商业与否，你**不得**将本项目或其衍生品用于：
+无论商业与否，你不得将本项目或其衍生品用于：
 
 1. 违反任何适用法律、法规、规章、司法解释或强制性标准的行为；
 2. 危害国家安全、泄露国家秘密、破坏民族团结、宣扬恐怖主义或极端主义；
@@ -295,42 +363,48 @@ This license grants you no right to use "Memloom" or the author's name, marks, o
 
 因你的使用行为引发的任何法律责任、行政处罚、民事赔偿或刑事追责，**全部由你自行承担**，与作者无关。
 
-### 6. 免责声明与责任限制（Disclaimer & Limitation of Liability）
+### 6. 竞争性产品
+
+你不得使用本项目、其源码或任何制品，去构建、推广或运营一款以「替代 Memloom 的功能或价值」为主要目的的产品。即使换用不同的交付接口、移植到其它平台或语言、改名、打包或免费赠送，仍构成竞争。
+
+用 Memloom 去**做别的事情**的产品不构成竞争，且按第 2 条明确允许。
+
+### 7. 免责声明与责任限制
 
 1. **按原样提供（AS IS）**：本项目按「现状」提供，不附带任何明示或默示的保证，包括但不限于适销性、特定用途适用性、不侵权、无缺陷、无中断、无错误、安全或无有害组件的保证。
-2. **使用风险自负**：你理解并同意，使用、修改、部署、分发本项目的**全部风险由你自行承担**。因使用本项目导致的设备损坏、数据丢失、业务中断、利润损失、商誉损害或任何其他直接、间接、附带、特殊、惩罚性损害，作者**不承担任何责任**。
+2. **使用风险自负**：使用、修改、部署、分发本项目的**全部风险由你自行承担**。因使用本项目导致的设备损坏、数据丢失、业务中断、利润损失、商誉损害或任何其他直接、间接、附带、特殊、惩罚性损害，作者**不承担任何责任**。
 3. **无技术支持义务**：作者没有义务提供更新、维护、缺陷修复、答疑或任何形式的技术支持。Issue 与讨论区的回复属自愿行为，不构成任何承诺。
-4. **法律责任上限**：在适用法律允许的最大范围内，作者对任何原因引起的索赔所承担的责任总额，以你为获取本项目实际支付的金额为上限；本项目为免费提供，故该上限为零。
+4. **责任上限**：在适用法律允许的最大范围内，作者对任何原因引起的索赔所承担的责任总额，以你依本协议为获取本项目实际支付的金额为上限；免费取得制品的，该上限为零。
 5. **不可排除条款**：本条不排除或限制依适用法律不得排除或限制的责任。
 
-### 7. 第三方组件（Third-Party Components）
+### 8. 第三方组件
 
-本项目构建并打包了若干第三方开源组件，包括 **Model Context Protocol SDK**（MIT）、**Preact**（MIT）、**esbuild**（MIT）与 **TypeScript**（Apache-2.0）。这些组件**不受**本协议第 3、4 条商业限制的约束，其自身许可条款优先适用。
+本项目构建并打包了若干第三方开源组件，包括 **Model Context Protocol SDK**（MIT）、**Preact**（MIT）、**esbuild**（MIT）与 **TypeScript**（Apache-2.0）。这些组件**不受**本第二部分第 3 条商业源码授权的约束，其自身许可条款优先适用。
 
-完整的第三方组件清单与许可原文见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。你分发本项目时，必须一并保留该文件。
+完整清单见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。你分发本项目时，必须一并保留该文件。
 
-### 8. 商标（Trademarks）
+### 9. 商标
 
-本协议不授予你使用「Memloom」及作者姓名、标识、域名作为商标、商号或产品名的任何权利。你可以事实性说明「本项目基于 Memloom 二次开发」，但不得使他人误认你的衍生品为官方版本。
+本协议不授予你使用「Memloom」及作者姓名、标识、域名作为商标、商号或产品名的任何权利。你可以事实性说明「本项目基于 Memloom 二次开发」，但不得使他人误认你的作品为官方版本。
 
-### 9. 协议终止（Termination）
+### 10. 协议终止
 
 1. 你违反本协议任一条款，且未在收到书面通知后 32 日内完全纠正的，你依本协议取得的全部权利**立即终止**。协议终止后，你须停止使用并删除所有副本及其衍生产品。
-2. 依第 4 条取得的商业授权不因本协议终止而自动失效，其效力以该商业授权协议为准。
-3. 第 5、6、8 条在协议终止后继续有效。
+2. 依第 3 条取得的商业源码授权不因本协议终止而自动失效，其效力以该商业授权协议为准。
+3. 第 5、6、7、9 条在协议终止后继续有效。
 
-### 10. 其他（Miscellaneous）
+### 11. 其他
 
 1. **可分割性**：本协议任一条款被认定无效或不可执行的，不影响其余条款的效力。
 2. **不弃权**：作者未行使或延迟行使本协议项下任何权利，不构成对该权利的放弃。
 3. **完整协议**：本协议构成双方就本项目达成的完整约定，取代此前一切口头或书面的相关陈述。
 4. **语言**：本协议正文以英文撰写，任何译文仅供参考，与英文正文冲突时以英文正文为准。
-5. **版本**：作者有权发布本协议的新版本。新版协议仅适用于发布之后取得本项目副本的使用者；已按旧版取得的授权继续有效。
+5. **版本**：作者有权发布本协议的新版本。新版协议仅适用于发布之后取得本项目副本的使用者；已按旧版取得的授权继续有效。**按 v1.0 取得的副本，继续依 v1.0 授权。**
 
 ---
 
-**简言之：** 拿去玩、拿去学、拿去改，随便折腾 —— **但要写上是谁写的、上游在哪**；**要赚钱先找作者谈授权**；**别做违法的事**；出了事**自己担着**。
+**简言之：** 用我们发的东西是免费的 —— 你公司内部用、拿去交付客户、做进你要卖的产品，都免费。**改我们的源码并以此赚钱，才需要授权。** 写上上游在哪、别转卖一个克隆、别做违法的事，出了问题自己担着。
 
 ---
 
-*Memloom Community License v1.0 — 第一部分 PolyForm Noncommercial License 1.0.0 © PolyForm Project；第二部分 © 2026 鸿枫 (hongmaple)。*
+*Memloom 社区许可协议 v2.0 —— 第一部分为 PolyForm Perimeter License 1.0.1 © PolyForm Project；第二部分 © 2026 鸿枫 (hongmaple)。*

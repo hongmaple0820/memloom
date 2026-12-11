@@ -8,7 +8,7 @@ changes, and how to get your work merged.
 By participating in this project you agree to:
 
 - follow the [Code of Conduct](#code-of-conduct);
-- license your contributions under the **Memloom Community License v1.0** (see [LICENSE](LICENSE));
+- license your contributions under the **Memloom Community License v2.0** (see [LICENSE](LICENSE));
 - keep the mandatory attribution requirements intact.
 
 ---
@@ -136,8 +136,9 @@ Please include:
 
 ## License and attribution
 
-Memloom is distributed under the **Memloom Community License v1.0** (PolyForm Noncommercial 1.0.0 + Additional
-Terms). By submitting a contribution you agree that it is licensed under the same terms.
+Memloom is distributed under the **Memloom Community License v2.0** (PolyForm Perimeter 1.0.1 + Additional
+Terms). The published artifacts are free to use commercially; commercial use of the source code requires a paid
+license. By submitting a contribution you agree that it is licensed under the same terms.
 
 You must not remove or weaken:
 
