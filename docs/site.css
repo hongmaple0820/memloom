@@ -304,10 +304,11 @@ html[data-theme="light"] .theme-light { display: inline; }
 .rail-note {
   margin: 12px 0 0;
   font-size: 11.5px;
-  line-height: 1.55;
+  line-height: 1.5;
   color: var(--ink-soft);
   letter-spacing: 0.02em;
   text-transform: none;
+  white-space: nowrap;
 }
 
 .body { min-width: 0; }
@@ -1220,7 +1221,7 @@ button.contact { width: 100%; font: inherit; }
   .layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .rail { position: static; border-top: 1px solid var(--rule); padding-top: 8px; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: baseline; }
   .rail-k { margin: 0; }
-  .rail-note { margin: 0; flex-basis: 100%; }
+  .rail-note { margin: 0; flex-basis: 100%; white-space: normal; }
   .sec-note { margin-left: 0; max-width: none; flex-basis: 100%; }
   .method-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .installer { grid-template-columns: minmax(0, 1fr); }

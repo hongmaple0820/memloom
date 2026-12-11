@@ -76,7 +76,7 @@
       themeLight: "Light", themeDark: "Dark", menu: "Menu",
 
       heroRail: "Overview",
-      heroRailNote: "Specimen sheet · rev 5.0.4 · 2026",
+      heroRailNote: "Specimen sheet<br />rev 5.0.4 · 2026",
       heroEyebrow: "Local-first · Zero-SQLite · 100% dsh-mnemon compatible",
       heroTitle: "Tiered cognitive &amp; procedural memory OS",
       heroLede: "Declarative, episodic and procedural memory in one pure-file vault. A modular Preact Studio, a 12-agent switchboard and eight self-contained platform plugin bundles.",
@@ -280,7 +280,7 @@
       themeLight: "浅色", themeDark: "深色", menu: "目录",
 
       heroRail: "概览",
-      heroRailNote: "样本登记表 · 修订 5.0.4 · 2026",
+      heroRailNote: "样本登记表<br />修订 5.0.4 · 2026",
       heroEyebrow: "本地优先 · 零 SQLite · 100% 兼容 dsh-mnemon",
       heroTitle: "分层认知与程序性记忆 OS",
       heroLede: "在一个纯文件保险库里统一陈述性、情景与程序性记忆。模块化 Preact Studio、12 个 Agent 的接入切换台，以及 8 个自包含平台插件包。",
