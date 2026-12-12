@@ -156,14 +156,18 @@ pre code { font-size: inherit; background: none; border: 0; padding: 0; }
   flex: 0 0 auto;
 }
 .brand:hover { text-decoration: none; }
+/* The mark is the project logo (docs/assets/logo.svg, ui/magpie-icon.svg),
+   redrawn in currentColor so it obeys the monochrome palette. */
 .brand-mark {
   width: 22px;
   height: 22px;
   fill: none;
   stroke: var(--ink);
-  stroke-width: 1.2;
+  stroke-width: 6.5;
+  stroke-linecap: round;
 }
-.brand-mark .thread { stroke: var(--thread); stroke-width: 1.6; }
+.brand-mark .guide { stroke-opacity: 0.4; }
+.brand-mark .dot { fill: var(--thread); stroke: none; }
 .brand-name {
   font-family: var(--serif);
   font-size: 18px;
@@ -1191,6 +1195,7 @@ button.contact { width: 100%; font: inherit; }
   max-height: 92vh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   background: var(--paper);
   border: 1px solid var(--rule);
 }
@@ -1203,8 +1208,28 @@ button.contact { width: 100%; font: inherit; }
 }
 .lightbox-bar > span { color: var(--ink); font-size: 11px; letter-spacing: 0.1em; }
 .lightbox-controls { display: flex; gap: 6px; margin-left: auto; }
-.lightbox-body { overflow: auto; background: var(--paper-2); }
-.lightbox-body img { display: block; width: 100%; height: auto; }
+/* min-height:0 is what lets this flex child actually shrink; without it a tall
+   image overflows the dialog and the bottom becomes unreachable. */
+.lightbox-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  background: var(--paper-2);
+}
+/* Fit the whole image inside the frame: never upscaled, never cropped.
+   A 918x1024 QR and a 1200x3000 screenshot both become fully visible.
+   The cap is viewport-based on purpose: a percentage max-height resolves to
+   none here, because this flex child is sized by its content. */
+.lightbox-body img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: calc(92vh - 48px);
+}
 
 /* -------------------------------------------------------------------------
    RESPONSIVE
