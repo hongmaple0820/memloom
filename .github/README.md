@@ -1,6 +1,6 @@
 # Memloom v5.0
 
-English | [简体中文](README.zh-CN.md)
+English | [简体中文](../README.md)
 
 > **Author:** 鸿枫 / [hongmaple](https://scale-os.hongmaple.top/) · **Upstream:** [github.com/hongmaple0820/memloom](https://github.com/hongmaple0820/memloom)
 > **License:** [Memloom Community License v2.0](../LICENSE) (artifacts are free to use, including commercially; commercial use of the source requires a paid license)
