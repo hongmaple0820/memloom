@@ -245,19 +245,30 @@ describe("Memloom v5.2: 6-Platform Plugin Bundles, WorkBuddy/CodeBuddy Hooks & D
       const cliJs = path.resolve("dist/cli.js");
       const dshDest = path.join(tmp, "dsh-bridge");
       const claudeDest = path.join(tmp, "claude-plugin");
+      const isolatedEnv = { ...process.env, HOME: tmp, USERPROFILE: tmp };
 
-      const r1 = spawnSync(process.execPath, [cliJs, "install-plugin", "dsh", "--target", dshDest], {
-        encoding: "utf8",
-        timeout: 8000,
-      });
+      const r1 = spawnSync(
+        process.execPath,
+        [cliJs, "install-plugin", "dsh", "--home-dir", tmp, "--target", dshDest],
+        {
+          encoding: "utf8",
+          env: isolatedEnv,
+          timeout: 8000,
+        },
+      );
       assert.equal(r1.status, 0, r1.stderr);
       assert.ok(fs.existsSync(path.join(dshDest, "cordis.patch.yml")));
       assert.ok(fs.existsSync(path.join(dshDest, "lib", "client.js")));
 
-      const r2 = spawnSync(process.execPath, [cliJs, "install-plugin", "claude-code", "--target", claudeDest], {
-        encoding: "utf8",
-        timeout: 8000,
-      });
+      const r2 = spawnSync(
+        process.execPath,
+        [cliJs, "install-plugin", "claude-code", "--home-dir", tmp, "--target", claudeDest],
+        {
+          encoding: "utf8",
+          env: isolatedEnv,
+          timeout: 8000,
+        },
+      );
       assert.equal(r2.status, 0, r2.stderr);
       assert.ok(fs.existsSync(path.join(claudeDest, ".claude-plugin", "plugin.json")));
       assert.ok(fs.existsSync(path.join(claudeDest, "hooks", "hooks.json")));

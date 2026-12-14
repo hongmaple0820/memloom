@@ -6,6 +6,7 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import {
   createMemloomDispatcher,
+  encodeZipArchive,
   executeFullUninstall,
   inspectAllPlugins,
   inspectVersionStatus,
@@ -53,7 +54,7 @@ describe("Memloom v5.4: Standard Install, Uninstall, Update, Auto-Update & Safe 
       ) as { plugins: Array<{ spec?: string }>; prefer?: { theme?: string } };
       assert.equal(magpiePluginsAfterInstall.prefer?.theme, "dark");
       assert.ok(magpiePluginsAfterInstall.plugins.some((p) => p.spec === "@magpie-community/page-day-card@latest"));
-      assert.ok(magpiePluginsAfterInstall.plugins.some((p) => p.spec?.endsWith("memloom-plugin")));
+      assert.ok(magpiePluginsAfterInstall.plugins.some((p) => p.spec === "@hongmaple0820/magpie-memloom@latest"));
 
       const listAfterInstall = inspectAllPlugins(home);
       for (const id of ["zcode", "claude-code", "dsh", "magpie", "opencode"]) {
@@ -76,7 +77,11 @@ describe("Memloom v5.4: Standard Install, Uninstall, Update, Auto-Update & Safe 
       ) as { plugins: Array<{ spec?: string }>; prefer?: { theme?: string } };
       assert.equal(magpiePluginsAfterUninstall.prefer?.theme, "dark");
       assert.ok(magpiePluginsAfterUninstall.plugins.some((p) => p.spec === "@magpie-community/page-day-card@latest"));
-      assert.ok(!magpiePluginsAfterUninstall.plugins.some((p) => p.spec?.includes("memloom-plugin")));
+      assert.ok(
+        !magpiePluginsAfterUninstall.plugins.some(
+          (p) => p.spec?.includes("memloom-plugin") || p.spec?.includes("magpie-memloom"),
+        ),
+      );
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
@@ -247,6 +252,172 @@ describe("Memloom v5.4: Standard Install, Uninstall, Update, Auto-Update & Safe 
       });
       assert.equal(dry.status, 0, dry.stderr);
       assert.ok(dry.stdout.includes("preservedMemoryPaths"));
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("integrates DSH desktop profile, Magpie online/offline specs, OpenCode plugin array, and non-clobbering ZCode install", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "memloom-v54-host-wiring-"));
+    try {
+      const home = path.join(tmp, "home");
+      const vault = path.join(tmp, "vault");
+
+      // 1. DSH desktop profile: pre-seed existing bundles + legacy dsh-memloom-bridge
+      const dshProfileDir = path.join(home, ".dsh", "profiles", "desktop");
+      fs.mkdirSync(dshProfileDir, { recursive: true });
+      const dshPkgPath = path.join(dshProfileDir, "package.json");
+      fs.writeFileSync(
+        dshPkgPath,
+        JSON.stringify(
+          {
+            name: "dsh-profile-desktop",
+            private: true,
+            dependencies: {
+              "dsh-mnemon": "0.5.68",
+              "dsh-memloom-bridge": "5.0.0",
+            },
+            dsh: {
+              profile: {
+                bundles: ["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app", "dsh-mnemon", "dsh-memloom-bridge"],
+              },
+            },
+          },
+          null,
+          2,
+        ),
+        "utf8",
+      );
+
+      const dshInstall = installPlatformPlugin("dsh", { homeDir: home, vaultHome: vault });
+      assert.equal(dshInstall.installed, true);
+      const dshPkgAfterInstall = JSON.parse(fs.readFileSync(dshPkgPath, "utf8")) as {
+        dependencies: Record<string, string>;
+        dsh: { profile: { bundles: string[] } };
+      };
+      assert.equal(dshPkgAfterInstall.dependencies["dsh-mnemon"], "0.5.68");
+      assert.equal(dshPkgAfterInstall.dependencies["dsh-memloom-bridge"], undefined);
+      assert.ok(Boolean(dshPkgAfterInstall.dependencies["@hongmaple0820/dsh-memloom"]));
+      assert.ok(dshPkgAfterInstall.dsh.profile.bundles.includes("@deepseek-ai/dsh-base"));
+      assert.ok(dshPkgAfterInstall.dsh.profile.bundles.includes("dsh-mnemon"));
+      assert.ok(dshPkgAfterInstall.dsh.profile.bundles.includes("@hongmaple0820/dsh-memloom"));
+      assert.ok(!dshPkgAfterInstall.dsh.profile.bundles.includes("dsh-memloom-bridge"));
+      const dshNodeModDir = path.join(dshProfileDir, "node_modules", "@hongmaple0820", "dsh-memloom");
+      assert.ok(fs.existsSync(path.join(dshNodeModDir, "package.json")));
+      assert.ok(fs.existsSync(path.join(dshNodeModDir, "lib", "client.js")));
+      assert.ok(fs.existsSync(path.join(dshNodeModDir, "cordis.patch.yml")));
+
+      const dshUninstall = uninstallPlatformPlugin("dsh", { homeDir: home, vaultHome: vault });
+      assert.equal(dshUninstall.wasInstalled, true);
+      assert.equal(fs.existsSync(dshNodeModDir), false);
+      const dshPkgAfterUninstall = JSON.parse(fs.readFileSync(dshPkgPath, "utf8")) as {
+        dependencies: Record<string, string>;
+        dsh: { profile: { bundles: string[] } };
+      };
+      assert.equal(dshPkgAfterUninstall.dependencies["dsh-mnemon"], "0.5.68");
+      assert.equal(dshPkgAfterUninstall.dependencies["@hongmaple0820/dsh-memloom"], undefined);
+      assert.ok(dshPkgAfterUninstall.dsh.profile.bundles.includes("@deepseek-ai/dsh-base"));
+      assert.ok(!dshPkgAfterUninstall.dsh.profile.bundles.includes("@hongmaple0820/dsh-memloom"));
+
+      // 2. Magpie: online uses npm spec, offline ZIP uses local directory spec
+      const magpieCfgPath = path.join(home, ".config", "magpie", "plugins.json");
+      fs.mkdirSync(path.dirname(magpieCfgPath), { recursive: true });
+      fs.writeFileSync(
+        magpieCfgPath,
+        JSON.stringify({ plugins: [{ spec: "@magpie-community/page-usage@latest" }, { spec: "magpie-memloom" }] }),
+        "utf8",
+      );
+
+      installPlatformPlugin("magpie", { homeDir: home, vaultHome: vault });
+      const mpOnline = JSON.parse(fs.readFileSync(magpieCfgPath, "utf8")) as { plugins: Array<{ spec?: string }> };
+      assert.ok(mpOnline.plugins.some((p) => p.spec === "@magpie-community/page-usage@latest"));
+      assert.ok(mpOnline.plugins.some((p) => p.spec === "@hongmaple0820/magpie-memloom@latest"));
+      assert.ok(!mpOnline.plugins.some((p) => p.spec === "magpie-memloom"));
+
+      const mockMagpieZip = path.join(tmp, "memloom-magpie-offline.zip");
+      fs.writeFileSync(
+        mockMagpieZip,
+        encodeZipArchive({
+          "package.json": Buffer.from(JSON.stringify({ name: "@hongmaple0820/magpie-memloom", version: "5.0.9" })),
+          "index.mjs": Buffer.from("export default async function () { return { tool: {} }; }\n"),
+          "memloom.hooks.mjs": Buffer.from("export function onLoad() {}\n"),
+          "page/index.html": Buffer.from("<html><body>offline-magpie</body></html>"),
+          "ui/workbench.html": Buffer.from("<html><body>wb</body></html>"),
+        }),
+      );
+      const mpOfflineRes = installPlatformPlugin("magpie", {
+        homeDir: home,
+        vaultHome: vault,
+        fromZip: mockMagpieZip,
+      });
+      const mpOffline = JSON.parse(fs.readFileSync(magpieCfgPath, "utf8")) as { plugins: Array<{ spec?: string }> };
+      assert.ok(mpOffline.plugins.some((p) => p.spec === path.resolve(mpOfflineRes.pluginDir)));
+      assert.ok(!mpOffline.plugins.some((p) => p.spec === "@hongmaple0820/magpie-memloom@latest"));
+
+      uninstallPlatformPlugin("magpie", { homeDir: home, vaultHome: vault });
+      const mpAfterUninstall = JSON.parse(fs.readFileSync(magpieCfgPath, "utf8")) as { plugins: Array<{ spec?: string }> };
+      assert.deepEqual(mpAfterUninstall.plugins, [{ spec: "@magpie-community/page-usage@latest" }]);
+
+      // 3. OpenCode: syncs opencode.json plugin array on install & uninstall (online vs offline)
+      const ocCfgPath = path.join(home, ".config", "opencode", "opencode.json");
+      fs.mkdirSync(path.dirname(ocCfgPath), { recursive: true });
+      fs.writeFileSync(
+        ocCfgPath,
+        JSON.stringify({
+          plugin: ["opencode-pty", "opencode-memloom"],
+          mcp: { existing: { type: "local", command: ["echo"] } },
+        }),
+        "utf8",
+      );
+
+      installPlatformPlugin("opencode", { homeDir: home, vaultHome: vault });
+      const ocOnline = JSON.parse(fs.readFileSync(ocCfgPath, "utf8")) as {
+        plugin: string[];
+        mcp: Record<string, unknown>;
+      };
+      assert.ok(ocOnline.plugin.includes("opencode-pty"));
+      assert.ok(ocOnline.plugin.includes("@hongmaple0820/opencode-memloom@latest"));
+      assert.ok(!ocOnline.plugin.includes("opencode-memloom"));
+      assert.ok(Boolean(ocOnline.mcp.memloom));
+      assert.ok(Boolean(ocOnline.mcp.existing));
+
+      uninstallPlatformPlugin("opencode", { homeDir: home, vaultHome: vault });
+      const ocAfterUninstall = JSON.parse(fs.readFileSync(ocCfgPath, "utf8")) as {
+        plugin: string[];
+        mcp: Record<string, unknown>;
+      };
+      assert.deepEqual(ocAfterUninstall.plugin, ["opencode-pty"]);
+      assert.equal(ocAfterUninstall.mcp.memloom, undefined);
+      assert.ok(Boolean(ocAfterUninstall.mcp.existing));
+
+      // 4. ZCode: offline ZIP install with connectAgent=true must NOT be clobbered by configureAgent("zcode", "connect")
+      fs.mkdirSync(path.join(home, ".zcode"), { recursive: true });
+      const mockZcodeZip = path.join(tmp, "memloom-zcode-offline.zip");
+      fs.writeFileSync(
+        mockZcodeZip,
+        encodeZipArchive({
+          ".zcode-plugin/plugin.json": Buffer.from(
+            JSON.stringify({ name: "memloom", version: "9.9.9-offline-sentinel" }),
+          ),
+          "bin/memloom-mcp.mjs": Buffer.from("// offline-zcode-sentinel\n"),
+          "ui/workbench.html": Buffer.from("<html><body>offline-zcode</body></html>"),
+        }),
+      );
+      const zcRes = installPlatformPlugin("zcode", {
+        homeDir: home,
+        vaultHome: vault,
+        fromZip: mockZcodeZip,
+        connectAgent: true,
+      });
+      assert.equal(zcRes.installed, true);
+      assert.equal(zcRes.agentConnected, true);
+      const zcManifest = JSON.parse(
+        fs.readFileSync(path.join(zcRes.pluginDir, ".zcode-plugin", "plugin.json"), "utf8"),
+      ) as { version?: string };
+      assert.equal(zcManifest.version, "9.9.9-offline-sentinel");
+      assert.ok(
+        fs.readFileSync(path.join(zcRes.pluginDir, "bin", "memloom-mcp.mjs"), "utf8").includes("offline-zcode-sentinel"),
+      );
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

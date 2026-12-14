@@ -4,8 +4,15 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   configureAgent,
+  copyDirectoryInPlaceSafe,
   doctorAgents,
+  DSH_PLUGIN_PACKAGE_NAME,
   getAgentCapability,
+  getDshProfileBundleDir,
+  MAGPIE_PLUGIN_NPM_SPEC,
+  OPENCODE_PLUGIN_NPM_SPEC,
+  patchDshDesktopProfile,
+  patchMagpiePluginsJson,
   type AgentUiSurfaceMode,
   type SupportedAgentId,
 } from "../agents/connector.js";
@@ -296,78 +303,6 @@ function safeDeleteDirectory(targetDir: string, homeDir: string): void {
 }
 
 /**
- * 原地同步目录文件并尽最大努力清理已移除的旧文件（避免在 Windows 上删除正被宿主占用 CWD 的插件根目录引发 EBUSY）。
- */
-function copyDirectoryInPlace(srcDir: string, dstDir: string, preserveNames = new Set<string>([".memloom-install.json"])): void {
-  fs.mkdirSync(dstDir, { recursive: true });
-  const srcEntries = fs.readdirSync(srcDir, { withFileTypes: true });
-  const srcNames = new Set(srcEntries.map((e) => e.name));
-
-  if (fs.existsSync(dstDir)) {
-    for (const existing of fs.readdirSync(dstDir, { withFileTypes: true })) {
-      if (srcNames.has(existing.name) || preserveNames.has(existing.name)) continue;
-      try {
-        fs.rmSync(path.join(dstDir, existing.name), { recursive: true, force: true });
-      } catch {
-        // Windows host/IDE may lock active handle; ignore non-critical stale cleanup
-      }
-    }
-  }
-
-  for (const entry of srcEntries) {
-    const s = path.join(srcDir, entry.name);
-    const d = path.join(dstDir, entry.name);
-    if (entry.isDirectory()) {
-      copyDirectoryInPlace(s, d, new Set());
-    } else {
-      fs.copyFileSync(s, d);
-    }
-  }
-}
-
-/**
- * 无损读写 Magpie `plugins.json` 的 `plugins` 数组：仅增删 Memloom 本地插件路径条目，保留原有 `prefer` 及全部第三方插件。
- */
-function patchMagpiePluginsJson(homeDir: string, action: "connect" | "disconnect", pluginDir: string): void {
-  const cfgPath = path.join(homeDir, ".config", "magpie", "plugins.json");
-  if (action === "disconnect" && !fs.existsSync(cfgPath)) return;
-
-  fs.mkdirSync(path.dirname(cfgPath), { recursive: true });
-  const bakPath = `${cfgPath}.memloom.bak`;
-  if (fs.existsSync(cfgPath) && !fs.existsSync(bakPath)) {
-    fs.copyFileSync(cfgPath, bakPath);
-  }
-
-  const root = readJsonSafe<Record<string, unknown>>(cfgPath, {});
-  const existing = Array.isArray(root.plugins) ? (root.plugins as Array<Record<string, unknown>>) : [];
-  const targetNorm = path.resolve(pluginDir).replace(/\\/g, "/").toLowerCase();
-
-  const filtered = existing.filter((entry) => {
-    if (!entry || typeof entry !== "object") return true;
-    const rawSpec = typeof entry.spec === "string" ? entry.spec : "";
-    const norm = rawSpec.replace(/\\/g, "/").toLowerCase();
-    return !(
-      norm === targetNorm ||
-      norm.endsWith("/memloom-plugin") ||
-      norm.endsWith("/memloom-page") ||
-      norm === "magpie-memloom" ||
-      norm.startsWith("magpie-memloom@") ||
-      norm === "@hongmaple0820/magpie-memloom" ||
-      norm.startsWith("@hongmaple0820/magpie-memloom@")
-    );
-  });
-
-  if (action === "connect") {
-    filtered.push({ spec: path.resolve(pluginDir) });
-  }
-
-  atomicWriteJsonSync(cfgPath, {
-    ...root,
-    plugins: filtered,
-  });
-}
-
-/**
  * 规范化多端插件平台标识。
  */
 export function normalizePluginPlatform(raw?: string): PluginPlatformId {
@@ -392,14 +327,17 @@ export function normalizePluginPlatform(raw?: string): PluginPlatformId {
 export function inspectAllPlugins(homeDir = os.homedir()): PluginInstallStatus[] {
   const availableVersion = readPackageVersionSafe();
   return PLUGIN_SPECS.map((spec) => {
-    const installDir = spec.defaultInstallDir(homeDir);
+    const defaultDir = spec.defaultInstallDir(homeDir);
+    const dshProfileDir = spec.id === "dsh" ? getDshProfileBundleDir(homeDir) : undefined;
+    const hasDshProfileBundle = Boolean(dshProfileDir && fs.existsSync(path.join(dshProfileDir, spec.manifestRelPath)));
+    const installDir = hasDshProfileBundle && dshProfileDir ? dshProfileDir : defaultDir;
     const sourceDir = findSourceBundleDir(spec.bundleDirName);
     const manifestPath = path.join(installDir, spec.manifestRelPath);
     const installed = fs.existsSync(manifestPath);
 
     let installedVersion: string | undefined;
     if (installed) {
-      const marker = readJsonSafe<{ version?: string }>(path.join(installDir, ".memloom-install.json"), {});
+      const marker = readJsonSafe<{ version?: string }>(path.join(defaultDir, ".memloom-install.json"), {});
       const manifest = readJsonSafe<{ version?: string }>(manifestPath, {});
       installedVersion = marker.version || manifest.version || availableVersion;
     }
@@ -486,9 +424,10 @@ export function installPlatformPlugin(
     options?.targetDir ? path.resolve(options.targetDir) : spec.defaultInstallDir(homeDir),
     homeDir,
   );
+  const isOfflineInstall = Boolean(options?.fromZip || options?.offlineDir || options?.targetDir);
 
   try {
-    copyDirectoryInPlace(effectiveSrcDir, destDir);
+    copyDirectoryInPlaceSafe(effectiveSrcDir, destDir);
 
     if (platform === "antigravity") {
       const nodeBin = process.execPath;
@@ -528,12 +467,33 @@ export function installPlatformPlugin(
         homeDir,
         vaultHome: options?.vaultHome,
         withHooks: options?.withHooks,
+        skipPluginCopy: platform === "zcode" || platform === "dsh",
+        ...(platform === "opencode"
+          ? { pluginSpec: isOfflineInstall ? path.resolve(destDir) : OPENCODE_PLUGIN_NPM_SPEC }
+          : {}),
       });
       agentConnected = conn.ok;
     }
+
+    if (platform === "dsh") {
+      const profileBundleDir = getDshProfileBundleDir(homeDir);
+      if (options?.connectAgent !== false) {
+        patchDshDesktopProfile(homeDir, "connect", {
+          sourceBundleDir: effectiveSrcDir,
+          dependencySpec: isOfflineInstall ? `file:${destDir.replace(/\\/g, "/")}` : version,
+        });
+      } else if (
+        fs.existsSync(profileBundleDir) &&
+        path.resolve(profileBundleDir) !== path.resolve(destDir)
+      ) {
+        copyDirectoryInPlaceSafe(effectiveSrcDir, profileBundleDir, new Set());
+      }
+    }
+
     if (platform === "magpie") {
       if (options?.connectAgent !== false) {
-        patchMagpiePluginsJson(homeDir, "connect", destDir);
+        const magpieSpec = isOfflineInstall ? path.resolve(destDir) : MAGPIE_PLUGIN_NPM_SPEC;
+        patchMagpiePluginsJson(homeDir, "connect", magpieSpec, destDir);
       }
       try {
         writeMagpieLiveFile(path.join(destDir, "page"), buildMagpieLiveSnapshot(options?.vaultHome), {
@@ -545,7 +505,6 @@ export function installPlatformPlugin(
       }
     }
 
-    // 在 configureAgent（如 ZCode 也会拷贝插件目录）之后落盘安装元数据标记，避免被覆盖
     atomicWriteJsonSync(path.join(destDir, ".memloom-install.json"), {
       platform,
       version,
@@ -619,8 +578,18 @@ export function uninstallPlatformPlugin(
   }
 
   const destDir = options?.targetDir ? path.resolve(options.targetDir) : spec.defaultInstallDir(homeDir);
-  const wasInstalled = fs.existsSync(destDir);
-  if (wasInstalled) {
+  const dshProfileBundleDir = platform === "dsh" ? getDshProfileBundleDir(homeDir) : undefined;
+  const dshProfilePkgPath =
+    platform === "dsh" ? path.join(homeDir, ".dsh", "profiles", "desktop", "package.json") : undefined;
+  const hasDshProfileEntry = Boolean(
+    dshProfileBundleDir &&
+      (fs.existsSync(dshProfileBundleDir) ||
+        (dshProfilePkgPath &&
+          fs.existsSync(dshProfilePkgPath) &&
+          fs.readFileSync(dshProfilePkgPath, "utf8").includes(DSH_PLUGIN_PACKAGE_NAME))),
+  );
+  const wasInstalled = fs.existsSync(destDir) || hasDshProfileEntry;
+  if (fs.existsSync(destDir)) {
     safeDeleteDirectory(destDir, homeDir);
   }
 
@@ -629,11 +598,15 @@ export function uninstallPlatformPlugin(
     const disc = configureAgent(spec.agentId, "disconnect", {
       homeDir,
       vaultHome: options?.vaultHome,
+      pluginSpec: destDir,
     });
     agentDisconnected = disc.ok;
   }
   if (platform === "magpie" && options?.keepConfig !== true) {
-    patchMagpiePluginsJson(homeDir, "disconnect", destDir);
+    patchMagpiePluginsJson(homeDir, "disconnect", MAGPIE_PLUGIN_NPM_SPEC, destDir);
+  }
+  if (platform === "dsh" && options?.keepConfig !== true) {
+    patchDshDesktopProfile(homeDir, "disconnect");
   }
 
   return {

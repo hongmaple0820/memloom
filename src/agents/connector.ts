@@ -94,6 +94,11 @@ const MD_FENCE_END = "<!-- <<< memloom <<< -->";
 const HASH_FENCE_START = "# >>> memloom >>>";
 const HASH_FENCE_END = "# <<< memloom <<<";
 
+export const DSH_PLUGIN_PACKAGE_NAME = "@hongmaple0820/dsh-memloom";
+export const DSH_LEGACY_PLUGIN_PACKAGE_NAME = "dsh-memloom-bridge";
+export const OPENCODE_PLUGIN_NPM_SPEC = "@hongmaple0820/opencode-memloom@latest";
+export const MAGPIE_PLUGIN_NPM_SPEC = "@hongmaple0820/magpie-memloom@latest";
+
 const SHARED_RULE_SNIPPET = `${MD_FENCE_START}
 ## Memloom Cross-Agent Memory
 - Use \`memloom_compile_view\` or \`memloom_search\` at task start to recall user preferences, prior decisions, pitfalls, and open tasks.
@@ -539,9 +544,11 @@ export function detectInstalledAgents(homeDir = os.homedir()): DetectedAgent[] {
       id: "deepseek-harness",
       name: "DeepSeek Harness",
       detected: fs.existsSync(dshDir),
-      installed: fileContains(dshPatch, "mcp-memloom"),
+      installed:
+        fileContains(dshPatch, "mcp-memloom") ||
+        fileContains(path.join(dshDir, "profiles", "desktop", "package.json"), DSH_PLUGIN_PACKAGE_NAME),
       configPath: dshPatch,
-      capabilities: ["Cordis Patch MCP", "Task & zstd Importer"],
+      capabilities: ["Cordis Sidebar Bundle", "Cordis Patch MCP", "Task & zstd Importer"],
     },
     {
       id: "gemini-cli",
@@ -629,10 +636,280 @@ function patchStandardMcpServersJson(
   return backupPath;
 }
 
+/**
+ * 原地同步目录文件（避免在 Windows 上删除正被宿主占用 CWD 的插件根目录引发 EBUSY）。
+ */
+export function copyDirectoryInPlaceSafe(
+  srcDir: string,
+  dstDir: string,
+  preserveNames = new Set<string>([".memloom-install.json"]),
+): void {
+  fs.mkdirSync(dstDir, { recursive: true });
+  const srcEntries = fs.readdirSync(srcDir, { withFileTypes: true });
+  const srcNames = new Set(srcEntries.map((e) => e.name));
+
+  if (fs.existsSync(dstDir)) {
+    for (const existing of fs.readdirSync(dstDir, { withFileTypes: true })) {
+      if (srcNames.has(existing.name) || preserveNames.has(existing.name)) continue;
+      try {
+        fs.rmSync(path.join(dstDir, existing.name), { recursive: true, force: true });
+      } catch {
+        // Windows host/IDE may lock active handle; ignore non-critical stale cleanup
+      }
+    }
+  }
+
+  for (const entry of srcEntries) {
+    const s = path.join(srcDir, entry.name);
+    const d = path.join(dstDir, entry.name);
+    if (entry.isDirectory()) {
+      copyDirectoryInPlaceSafe(s, d, new Set());
+    } else {
+      fs.copyFileSync(s, d);
+    }
+  }
+}
+
+function findBundledPlatformDir(bundleDirName: string, manifestRelPath: string): string | undefined {
+  const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  return [
+    path.resolve(__dirname, "..", bundleDirName),
+    path.resolve(__dirname, "..", "..", "dist", bundleDirName),
+    path.resolve(__dirname, "..", "..", "..", "dist", bundleDirName),
+  ].find((p) => fs.existsSync(path.join(p, manifestRelPath)));
+}
+
+export function getDshDesktopProfileDir(homeDir: string): string {
+  return path.join(homeDir, ".dsh", "profiles", "desktop");
+}
+
+export function getDshProfileBundleDir(homeDir: string): string {
+  return path.join(getDshDesktopProfileDir(homeDir), "node_modules", "@hongmaple0820", "dsh-memloom");
+}
+
+/**
+ * 无损读写 DeepSeek Harness `profiles/desktop/package.json`（`dependencies` + `dsh.profile.bundles`）
+ * 并同步自包含 `@hongmaple0820/dsh-memloom` 到 `profiles/desktop/node_modules/@hongmaple0820/dsh-memloom`。
+ */
+export function patchDshDesktopProfile(
+  homeDir: string,
+  action: "connect" | "disconnect",
+  options?: {
+    dependencySpec?: string;
+    sourceBundleDir?: string;
+  },
+): { profilePkgPath: string; bundleInstallDir: string; changed: boolean } {
+  const profileDir = getDshDesktopProfileDir(homeDir);
+  const profilePkgPath = path.join(profileDir, "package.json");
+  const bundleInstallDir = getDshProfileBundleDir(homeDir);
+  const legacyBundleDir = path.join(profileDir, "node_modules", DSH_LEGACY_PLUGIN_PACKAGE_NAME);
+
+  if (action === "disconnect") {
+    let changed = false;
+    if (fs.existsSync(profilePkgPath)) {
+      backupOnce(profilePkgPath);
+      const root = readJsonOrJsonc(profilePkgPath);
+      const deps =
+        root.dependencies && typeof root.dependencies === "object" && !Array.isArray(root.dependencies)
+          ? { ...(root.dependencies as Record<string, unknown>) }
+          : {};
+      if (DSH_PLUGIN_PACKAGE_NAME in deps) {
+        delete deps[DSH_PLUGIN_PACKAGE_NAME];
+        changed = true;
+      }
+      if (DSH_LEGACY_PLUGIN_PACKAGE_NAME in deps) {
+        delete deps[DSH_LEGACY_PLUGIN_PACKAGE_NAME];
+        changed = true;
+      }
+      if (root.dependencies && typeof root.dependencies === "object" && !Array.isArray(root.dependencies)) {
+        root.dependencies = deps;
+      }
+
+      const dsh =
+        root.dsh && typeof root.dsh === "object" && !Array.isArray(root.dsh)
+          ? { ...(root.dsh as Record<string, unknown>) }
+          : undefined;
+      const profile =
+        dsh?.profile && typeof dsh.profile === "object" && !Array.isArray(dsh.profile)
+          ? { ...(dsh.profile as Record<string, unknown>) }
+          : undefined;
+      if (profile && Array.isArray(profile.bundles)) {
+        const before = profile.bundles.length;
+        const filtered = profile.bundles.filter(
+          (item) => item !== DSH_PLUGIN_PACKAGE_NAME && item !== DSH_LEGACY_PLUGIN_PACKAGE_NAME,
+        );
+        if (filtered.length !== before) changed = true;
+        profile.bundles = filtered;
+        dsh!.profile = profile;
+        root.dsh = dsh;
+      }
+      if (changed) {
+        atomicWriteJsonSync(profilePkgPath, root);
+      }
+    }
+
+    for (const dirToRemove of [bundleInstallDir, legacyBundleDir]) {
+      if (fs.existsSync(dirToRemove)) {
+        changed = true;
+        try {
+          fs.rmSync(dirToRemove, { recursive: true, force: true });
+        } catch {
+          // ignore locked handle on Windows
+        }
+      }
+    }
+    const scopeDir = path.dirname(bundleInstallDir);
+    try {
+      if (fs.existsSync(scopeDir) && fs.readdirSync(scopeDir).length === 0) {
+        fs.rmdirSync(scopeDir);
+      }
+    } catch {
+      // ignore non-empty or locked scope dir
+    }
+
+    return { profilePkgPath, bundleInstallDir, changed };
+  }
+
+  fs.mkdirSync(profileDir, { recursive: true });
+  if (fs.existsSync(profilePkgPath)) {
+    backupOnce(profilePkgPath);
+  }
+  const root = fs.existsSync(profilePkgPath)
+    ? readJsonOrJsonc(profilePkgPath)
+    : ({
+        name: "dsh-profile-desktop",
+        private: true,
+        dependencies: {},
+        dsh: { profile: { bundles: [] } },
+      } as Record<string, unknown>);
+
+  const sourceDir = options?.sourceBundleDir ?? findBundledPlatformDir("dsh-plugin", "package.json");
+  let versionSpec = options?.dependencySpec;
+  if (!versionSpec && sourceDir && fs.existsSync(path.join(sourceDir, "package.json"))) {
+    const bundlePkg = readJsonOrJsonc(path.join(sourceDir, "package.json"));
+    if (typeof bundlePkg.version === "string" && bundlePkg.version.trim()) {
+      versionSpec = bundlePkg.version.trim();
+    }
+  }
+
+  const deps =
+    root.dependencies && typeof root.dependencies === "object" && !Array.isArray(root.dependencies)
+      ? { ...(root.dependencies as Record<string, unknown>) }
+      : {};
+  delete deps[DSH_LEGACY_PLUGIN_PACKAGE_NAME];
+  deps[DSH_PLUGIN_PACKAGE_NAME] = versionSpec || "latest";
+  root.dependencies = deps;
+
+  const dsh =
+    root.dsh && typeof root.dsh === "object" && !Array.isArray(root.dsh)
+      ? { ...(root.dsh as Record<string, unknown>) }
+      : {};
+  const profile =
+    dsh.profile && typeof dsh.profile === "object" && !Array.isArray(dsh.profile)
+      ? { ...(dsh.profile as Record<string, unknown>) }
+      : {};
+  const existingBundles = Array.isArray(profile.bundles) ? (profile.bundles as unknown[]) : [];
+  const nextBundles = existingBundles.filter(
+    (item) => item !== DSH_PLUGIN_PACKAGE_NAME && item !== DSH_LEGACY_PLUGIN_PACKAGE_NAME,
+  );
+  nextBundles.push(DSH_PLUGIN_PACKAGE_NAME);
+  profile.bundles = nextBundles;
+  dsh.profile = profile;
+  root.dsh = dsh;
+
+  atomicWriteJsonSync(profilePkgPath, root);
+
+  if (sourceDir && fs.existsSync(sourceDir)) {
+    copyDirectoryInPlaceSafe(sourceDir, bundleInstallDir, new Set());
+  }
+  if (fs.existsSync(legacyBundleDir)) {
+    try {
+      fs.rmSync(legacyBundleDir, { recursive: true, force: true });
+    } catch {
+      // ignore locked handle on Windows
+    }
+  }
+
+  return { profilePkgPath, bundleInstallDir, changed: true };
+}
+
+/**
+ * 无损读写 Magpie `plugins.json` 的 `plugins` 数组：在线模式写入 `@hongmaple0820/magpie-memloom@latest`，
+ * 离线 ZIP 模式写入本地插件路径，保留原有 `prefer` 及全部第三方插件。
+ */
+export function patchMagpiePluginsJson(
+  homeDir: string,
+  action: "connect" | "disconnect",
+  specOrDir: string,
+  localPluginDir?: string,
+): void {
+  const cfgPath = path.join(homeDir, ".config", "magpie", "plugins.json");
+  if (action === "disconnect" && !fs.existsSync(cfgPath)) return;
+
+  fs.mkdirSync(path.dirname(cfgPath), { recursive: true });
+  backupOnce(cfgPath);
+
+  const root = readJsonOrJsonc(cfgPath);
+  const existing = Array.isArray(root.plugins) ? (root.plugins as Array<Record<string, unknown>>) : [];
+  const targetNorm = localPluginDir ? path.resolve(localPluginDir).replace(/\\/g, "/").toLowerCase() : "";
+  const specNorm = specOrDir.replace(/\\/g, "/").toLowerCase();
+
+  const filtered = existing.filter((entry) => {
+    if (!entry || typeof entry !== "object") return true;
+    const rawSpec = typeof entry.spec === "string" ? entry.spec : "";
+    const norm = rawSpec.replace(/\\/g, "/").toLowerCase();
+    return !(
+      (targetNorm && norm === targetNorm) ||
+      norm === specNorm ||
+      norm.endsWith("/memloom-plugin") ||
+      norm.endsWith("/memloom-page") ||
+      norm === "magpie-memloom" ||
+      norm.startsWith("magpie-memloom@") ||
+      norm === "@hongmaple0820/magpie-memloom" ||
+      norm.startsWith("@hongmaple0820/magpie-memloom@") ||
+      norm === "@hongmaple0820/memloom" ||
+      norm.startsWith("@hongmaple0820/memloom@")
+    );
+  });
+
+  if (action === "connect") {
+    filtered.push({ spec: specOrDir });
+  }
+
+  atomicWriteJsonSync(cfgPath, {
+    ...root,
+    plugins: filtered,
+  });
+}
+
+function isMemloomOpenCodePluginEntry(entry: unknown, extraSpec?: string): boolean {
+  if (typeof entry !== "string") return false;
+  const norm = entry.trim().replace(/\\/g, "/").toLowerCase();
+  if (!norm) return false;
+  const extraNorm = extraSpec ? extraSpec.trim().replace(/\\/g, "/").toLowerCase() : "";
+  return (
+    (Boolean(extraNorm) && norm === extraNorm) ||
+    norm === "opencode-memloom" ||
+    norm.startsWith("opencode-memloom@") ||
+    norm === "@hongmaple0820/opencode-memloom" ||
+    norm.startsWith("@hongmaple0820/opencode-memloom@") ||
+    norm === "@hongmaple0820/memloom" ||
+    norm.startsWith("@hongmaple0820/memloom@") ||
+    norm === "@hongmaple0820/memloom/opencode" ||
+    norm.endsWith("/opencode/plugins/memloom")
+  );
+}
+
 export function configureAgent(
   agentId: SupportedAgentId,
   action: "connect" | "disconnect",
-  options?: { homeDir?: string; vaultHome?: string; withHooks?: boolean },
+  options?: {
+    homeDir?: string;
+    vaultHome?: string;
+    withHooks?: boolean;
+    skipPluginCopy?: boolean;
+    pluginSpec?: string;
+  },
 ): AgentConnectionResult {
   const homeDir = options?.homeDir ?? os.homedir();
   const { nodeBin, mcpScript } = resolveSharedMcpBinary(options?.vaultHome);
@@ -697,21 +974,20 @@ export function configureAgent(
       let pluginAttached = false;
       if (action === "connect") {
         upsertFencedBlock(agentsMd, MD_FENCE_START, MD_FENCE_END, SHARED_RULE_SNIPPET);
-        const __dirname = path.dirname(fileURLToPath(import.meta.url));
-        const zcodeSrc = [
-          path.resolve(__dirname, "..", "zcode-plugin"),
-          path.resolve(__dirname, "..", "..", "dist", "zcode-plugin"),
-          path.resolve(__dirname, "..", "..", "..", "dist", "zcode-plugin"),
-        ].find((p) => fs.existsSync(path.join(p, ".zcode-plugin", "plugin.json")));
-        if (zcodeSrc) {
-          fs.mkdirSync(path.dirname(zcodePluginTarget), { recursive: true });
-          fs.rmSync(zcodePluginTarget, { recursive: true, force: true });
-          fs.cpSync(zcodeSrc, zcodePluginTarget, { recursive: true });
-          pluginAttached = true;
+        if (options?.skipPluginCopy) {
+          pluginAttached = fs.existsSync(path.join(zcodePluginTarget, ".zcode-plugin", "plugin.json"));
+        } else {
+          const zcodeSrc = findBundledPlatformDir("zcode-plugin", path.join(".zcode-plugin", "plugin.json"));
+          if (zcodeSrc) {
+            copyDirectoryInPlaceSafe(zcodeSrc, zcodePluginTarget);
+            pluginAttached = true;
+          }
         }
       } else {
         removeFencedBlock(agentsMd, MD_FENCE_START, MD_FENCE_END);
-        fs.rmSync(zcodePluginTarget, { recursive: true, force: true });
+        if (fs.existsSync(zcodePluginTarget)) {
+          fs.rmSync(zcodePluginTarget, { recursive: true, force: true });
+        }
       }
       return {
         agentId,
@@ -746,8 +1022,14 @@ export function configureAgent(
           HASH_FENCE_END,
         ].join("\n");
         upsertFencedBlock(cfg, HASH_FENCE_START, HASH_FENCE_END, block);
+        if (!options?.skipPluginCopy) {
+          patchDshDesktopProfile(homeDir, "connect", {
+            dependencySpec: options?.pluginSpec,
+          });
+        }
       } else {
         removeFencedBlock(cfg, HASH_FENCE_START, HASH_FENCE_END);
+        patchDshDesktopProfile(homeDir, "disconnect");
       }
       return {
         agentId,
@@ -756,7 +1038,9 @@ export function configureAgent(
         configPath: cfg,
         backupPath: bak,
         restartRequired: true,
-        message: `DeepSeek Harness ${action === "connect" ? "connected" : "disconnected"} (restart DSH to reload cordis.patch.yml)`,
+        message: `DeepSeek Harness ${
+          action === "connect" ? "connected (MCP + Cordis Sidebar Bundle)" : "disconnected"
+        } (restart DSH to reload desktop profile)`,
       };
     }
 
@@ -789,15 +1073,23 @@ export function configureAgent(
       const mcp = (root.mcp && typeof root.mcp === "object"
         ? { ...(root.mcp as Record<string, unknown>) }
         : {}) as Record<string, unknown>;
+      const existingPlugins = Array.isArray(root.plugin) ? (root.plugin as unknown[]) : [];
+      const filteredPlugins = existingPlugins.filter((item) => !isMemloomOpenCodePluginEntry(item, options?.pluginSpec));
+
       if (action === "connect") {
         mcp.memloom = {
           type: "local",
           command: [nodeBin, mcpScript],
           enabled: true,
         };
+        filteredPlugins.push(options?.pluginSpec || OPENCODE_PLUGIN_NPM_SPEC);
+        root.plugin = filteredPlugins;
         upsertFencedBlock(agentsMd, MD_FENCE_START, MD_FENCE_END, SHARED_RULE_SNIPPET);
       } else {
         delete mcp.memloom;
+        if (Array.isArray(root.plugin)) {
+          root.plugin = filteredPlugins;
+        }
         removeFencedBlock(agentsMd, MD_FENCE_START, MD_FENCE_END);
       }
       root.mcp = mcp;
@@ -809,7 +1101,7 @@ export function configureAgent(
         configPath: cfg,
         backupPath: bak,
         restartRequired: true,
-        message: `OpenCode ${action === "connect" ? "connected" : "disconnected"} (${cfg})`,
+        message: `OpenCode ${action === "connect" ? "connected (MCP + Plugin)" : "disconnected"} (${cfg})`,
       };
     }
 
@@ -827,6 +1119,13 @@ export function configureAgent(
           args: [mcpScript],
           agents: [],
         });
+      } else {
+        patchMagpiePluginsJson(
+          homeDir,
+          "disconnect",
+          options?.pluginSpec || MAGPIE_PLUGIN_NPM_SPEC,
+          path.join(homeDir, ".config", "magpie", "memloom-plugin"),
+        );
       }
       root.mcp = filteredMcp;
       atomicWriteJsonSync(cfg, root);
