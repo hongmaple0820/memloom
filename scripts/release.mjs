@@ -9,8 +9,9 @@
  *   E:\project\maple\memloom\release.ps1 [-Mode split|github|npm-only|pack|check] [-Version x.y.z|patch|minor|major] [-DryRun]
  *   或双击 release.cmd
  */
-import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -468,45 +469,54 @@ function npmCmd(args, opts = {}) {
   return runCmd("npm", args, { ...opts, shell: process.platform === "win32" });
 }
 
-function runCmdStreaming(cmd, args, { cwd = REPO_ROOT, env = process.env, shell = false } = {}) {
-  return new Promise((resolvePromise, rejectPromise) => {
-    const child = spawn(cmd, args, {
+function readNpmDebugLogTail(logsDir, maxChars = 16384) {
+  try {
+    const files = readdirSync(logsDir)
+      .filter((f) => f.endsWith(".log"))
+      .sort()
+      .reverse();
+    if (!files.length) return "";
+    const raw = readFileSync(join(logsDir, files[0]), "utf8");
+    return raw.length > maxChars ? raw.slice(-maxChars) : raw;
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * 以全继承 TTY（stdio: "inherit"）运行 npm publish，确保 2FA 浏览器交互授权正常弹出；
+ * 同时通过隔离的 npm_config_logs_dir 读取失败日志，精准区分瞬时网络错误与鉴权错误。
+ */
+function runNpmPublishInteractive(args, { cwd = REPO_ROOT, env = process.env } = {}) {
+  const logsDir = mkdtempSync(join(tmpdir(), "memloom-npm-pub-"));
+  try {
+    const res = spawnSync("npm", args, {
       cwd,
-      env,
-      stdio: ["inherit", "pipe", "pipe"],
-      shell,
+      env: {
+        ...env,
+        npm_config_logs_dir: logsDir,
+        npm_config_logs_max: "5",
+      },
+      stdio: "inherit",
+      shell: process.platform === "win32",
     });
-    let combined = "";
-    const append = (chunk) => {
-      const str = typeof chunk === "string" ? chunk : chunk.toString("utf8");
-      combined += str;
-      if (combined.length > 32768) {
-        combined = combined.slice(-32768);
-      }
-      return str;
-    };
-    child.stdout?.on("data", (chunk) => {
-      process.stdout.write(append(chunk));
-    });
-    child.stderr?.on("data", (chunk) => {
-      process.stderr.write(append(chunk));
-    });
-    child.on("error", (err) => {
-      rejectPromise(err);
-    });
-    child.on("close", (code) => {
-      if (code === 0) {
-        resolvePromise({ status: 0, output: combined });
-      } else {
-        const tail = combined.trim().split(/\r?\n/).slice(-12).join("\n");
-        const detail = tail ? `\n${tail}` : "";
-        const err = new Error(`命令执行失败: ${cmd} ${args.join(" ")} (exit=${code})${detail}`);
-        err.exitCode = code;
-        err.output = combined;
-        rejectPromise(err);
-      }
-    });
-  });
+    if (res.status === 0) {
+      return { status: 0, output: "" };
+    }
+    const logText = readNpmDebugLogTail(logsDir);
+    const errLines = logText
+      .split(/\r?\n/)
+      .filter((l) => /\berror\b/i.test(l) || /ECONNRESET|ETIMEDOUT|EOTP|EPUBLISHCONFLICT|socket hang up/i.test(l))
+      .slice(-8)
+      .join("\n");
+    const detail = errLines ? `\n${errLines}` : "";
+    const err = new Error(`命令执行失败: npm ${args.join(" ")} (exit=${res.status})${detail}`);
+    err.exitCode = res.status;
+    err.output = logText;
+    throw err;
+  } finally {
+    rmSync(logsDir, { recursive: true, force: true });
+  }
 }
 
 const TRANSIENT_NPM_NETWORK_PATTERNS = [
@@ -732,7 +742,7 @@ export async function publishTarball(
     deps.checkPublished || ((name, ver, reg, env) => isAlreadyOnNpm(name, ver, reg, env));
   const execPublish =
     deps.execPublish ||
-    ((args, env) => runCmdStreaming("npm", args, { env, shell: process.platform === "win32" }));
+    ((args, env) => runNpmPublishInteractive(args, { env }));
   const sleepFn = deps.sleepFn || sleep;
   const isTTY = deps.isTTY ?? Boolean(process.stdin.isTTY && process.stdout.isTTY);
   const maxRetries = Number.isInteger(opts?.publishRetries) && opts.publishRetries >= 0 ? opts.publishRetries : 3;
