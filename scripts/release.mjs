@@ -9,7 +9,7 @@
  *   E:\project\maple\memloom\release.ps1 [-Mode split|github|npm-only|pack|check] [-Version x.y.z|patch|minor|major] [-DryRun]
  *   或双击 release.cmd
  */
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -468,6 +468,98 @@ function npmCmd(args, opts = {}) {
   return runCmd("npm", args, { ...opts, shell: process.platform === "win32" });
 }
 
+function runCmdStreaming(cmd, args, { cwd = REPO_ROOT, env = process.env, shell = false } = {}) {
+  return new Promise((resolvePromise, rejectPromise) => {
+    const child = spawn(cmd, args, {
+      cwd,
+      env,
+      stdio: ["inherit", "pipe", "pipe"],
+      shell,
+    });
+    let combined = "";
+    const append = (chunk) => {
+      const str = typeof chunk === "string" ? chunk : chunk.toString("utf8");
+      combined += str;
+      if (combined.length > 32768) {
+        combined = combined.slice(-32768);
+      }
+      return str;
+    };
+    child.stdout?.on("data", (chunk) => {
+      process.stdout.write(append(chunk));
+    });
+    child.stderr?.on("data", (chunk) => {
+      process.stderr.write(append(chunk));
+    });
+    child.on("error", (err) => {
+      rejectPromise(err);
+    });
+    child.on("close", (code) => {
+      if (code === 0) {
+        resolvePromise({ status: 0, output: combined });
+      } else {
+        const tail = combined.trim().split(/\r?\n/).slice(-12).join("\n");
+        const detail = tail ? `\n${tail}` : "";
+        const err = new Error(`命令执行失败: ${cmd} ${args.join(" ")} (exit=${code})${detail}`);
+        err.exitCode = code;
+        err.output = combined;
+        rejectPromise(err);
+      }
+    });
+  });
+}
+
+const TRANSIENT_NPM_NETWORK_PATTERNS = [
+  /\bECONNRESET\b/i,
+  /\bETIMEDOUT\b/i,
+  /\bECONNREFUSED\b/i,
+  /\bEAI_AGAIN\b/i,
+  /\bENOTFOUND\b/i,
+  /\bEPIPE\b/i,
+  /socket hang up/i,
+  /network timeout/i,
+  /network request to .+ failed/i,
+  /fetch failed/i,
+  /client network socket disconnected/i,
+  /\b(?:502|503|504)\b.*(?:bad gateway|service unavailable|gateway timeout)/i,
+  /\bE50[234]\b/i,
+];
+
+export function isTransientNpmNetworkError(errOrText) {
+  const text =
+    typeof errOrText === "string"
+      ? errOrText
+      : [errOrText?.code, errOrText?.message, errOrText?.output, errOrText?.stderr]
+          .filter(Boolean)
+          .join("\n");
+  if (!text) return false;
+  return TRANSIENT_NPM_NETWORK_PATTERNS.some((re) => re.test(text));
+}
+
+function isAlreadyPublishedConflictError(errOrText) {
+  const text =
+    typeof errOrText === "string"
+      ? errOrText
+      : [errOrText?.code, errOrText?.message, errOrText?.output, errOrText?.stderr]
+          .filter(Boolean)
+          .join("\n");
+  return /cannot publish over the previously published versions|EPUBLISHCONFLICT/i.test(text);
+}
+
+async function fetchWithProxy(url, netEnv = process.env, fetcher = fetch) {
+  const proxyUrl = netEnv?.HTTPS_PROXY || netEnv?.https_proxy || netEnv?.HTTP_PROXY || netEnv?.http_proxy || "";
+  const init = { signal: AbortSignal.timeout(10000) };
+  if (proxyUrl && fetcher === fetch) {
+    try {
+      const { ProxyAgent } = await import("undici");
+      init.dispatcher = new ProxyAgent(proxyUrl);
+    } catch {
+      // Fall back to default fetch when undici is unavailable
+    }
+  }
+  return await fetcher(url, init);
+}
+
 function getDirtyLines(root = REPO_ROOT) {
   const st = runCmd("git", ["status", "--porcelain"], { cwd: root, inherit: false });
   return String(st.stdout || "")
@@ -561,74 +653,151 @@ function packPlatformTarballs(root = REPO_ROOT, destDir) {
   return results;
 }
 
-function ensureNpmAuth(registry) {
+export function ensureNpmAuth(registry, netEnv = resolveNetworkEnv(), deps = {}) {
+  const effectiveEnv = netEnv || resolveNetworkEnv();
+  const runNpm = deps.runNpm || ((args, opts) => npmCmd(args, opts));
+  const isTTY = deps.isTTY ?? Boolean(process.stdin.isTTY && process.stdout.isTTY);
   console.log(`\n==> [npm] 检查 ${registry} 登录态（绕开只读镜像）...`);
-  const check = npmCmd(["whoami", `--registry=${registry}`], { inherit: false, allowFail: true });
+  const check = runNpm(["whoami", `--registry=${registry}`], { env: effectiveEnv, inherit: false, allowFail: true });
   if (check.status === 0 && check.stdout?.trim()) {
     const who = check.stdout.trim();
     console.log(`✓ 已授权 npm 账号: ${who}`);
     return who;
   }
-  if (!process.stdin.isTTY || !process.stdout.isTTY) {
+  if (!isTTY) {
     throw new Error(
       `当前未登录 ${registry} 且处于非交互终端。请在本机终端运行 .\\release.cmd / .\\release.ps1 完成浏览器一键授权。`,
     );
   }
   console.log("当前未登录 npmjs，即将打开浏览器 Web 授权登录（在浏览器点确认即可）：");
-  npmCmd(["login", "--auth-type=web", `--registry=${registry}`], { inherit: true });
-  const verify = npmCmd(["whoami", `--registry=${registry}`], { inherit: false });
+  runNpm(["login", "--auth-type=web", `--registry=${registry}`], { env: effectiveEnv, inherit: true });
+  const verify = runNpm(["whoami", `--registry=${registry}`], { env: effectiveEnv, inherit: false });
   const user = String(verify.stdout || "").trim();
   console.log(`✓ npm 授权成功: ${user}`);
   return user;
 }
 
-async function isAlreadyOnNpm(pkgName, version, registry) {
+export async function isAlreadyOnNpm(pkgName, version, registry, netEnv = resolveNetworkEnv(), deps = {}) {
+  const effectiveEnv = netEnv || resolveNetworkEnv();
+  const base = registry.replace(/\/+$/, "");
+  const url = `${base}/${encodeURIComponent(pkgName)}/${encodeURIComponent(version)}`;
+  const fetcher = deps.fetcher || fetch;
   try {
-    const base = registry.replace(/\/+$/, "");
-    const res = await fetch(`${base}/${encodeURIComponent(pkgName)}/${encodeURIComponent(version)}`);
-    return res.status === 200;
+    const res = await fetchWithProxy(url, effectiveEnv, fetcher);
+    if (res.status === 200) return true;
+    if (res.status === 404) return false;
+  } catch {
+    // Fall back to npm view with inherited proxy env when fetch fails or proxy agent is unavailable
+  }
+  if (deps.fetcher && !deps.runNpm) {
+    return false;
+  }
+  try {
+    const runNpm = deps.runNpm || ((args, opts) => npmCmd(args, opts));
+    const view = runNpm(["view", `${pkgName}@${version}`, "version", `--registry=${registry}`], {
+      env: effectiveEnv,
+      inherit: false,
+      allowFail: true,
+    });
+    return view?.status === 0 && String(view.stdout || "").trim() === String(version).trim();
   } catch {
     return false;
   }
 }
 
-async function verifyPublishedOnRegistry(pkgName, version, registry) {
+async function verifyPublishedOnRegistry(pkgName, version, registry, netEnv = resolveNetworkEnv(), deps = {}) {
+  const checkPublished =
+    deps.checkPublished || ((name, ver, reg, env) => isAlreadyOnNpm(name, ver, reg, env));
+  const sleepFn = deps.sleepFn || sleep;
+  const waitMs = deps.verifyDelayMs ?? 2000;
   for (let attempt = 1; attempt <= 3; attempt++) {
-    if (await isAlreadyOnNpm(pkgName, version, registry)) {
+    if (await checkPublished(pkgName, version, registry, netEnv)) {
       return true;
     }
-    if (attempt < 3) await new Promise((r) => setTimeout(r, 2000));
+    if (attempt < 3 && waitMs > 0) await sleepFn(waitMs);
   }
   return false;
 }
 
-async function publishTarball(pkgName, version, tgzPath, opts) {
-  if (await isAlreadyOnNpm(pkgName, version, opts.registry)) {
+export async function publishTarball(
+  pkgName,
+  version,
+  tgzPath,
+  opts,
+  netEnv = resolveNetworkEnv(process.env, opts?.proxy),
+  deps = {},
+) {
+  const effectiveEnv = netEnv || resolveNetworkEnv(process.env, opts?.proxy);
+  const checkPublished =
+    deps.checkPublished || ((name, ver, reg, env) => isAlreadyOnNpm(name, ver, reg, env));
+  const execPublish =
+    deps.execPublish ||
+    ((args, env) => runCmdStreaming("npm", args, { env, shell: process.platform === "win32" }));
+  const sleepFn = deps.sleepFn || sleep;
+  const isTTY = deps.isTTY ?? Boolean(process.stdin.isTTY && process.stdout.isTTY);
+  const maxRetries = Number.isInteger(opts?.publishRetries) && opts.publishRetries >= 0 ? opts.publishRetries : 3;
+  const retryDelayMs =
+    Number.isFinite(opts?.retryDelayMs) && opts.retryDelayMs >= 0 ? opts.retryDelayMs : 2500;
+
+  if (await checkPublished(pkgName, version, opts.registry, effectiveEnv)) {
     console.log(`- 跳过 ${pkgName}@${version}：npmjs 上已存在该版本`);
-    return { published: false, skipped: true };
+    return { published: false, skipped: true, attempts: 0 };
   }
   const args = ["publish", tgzPath, "--access", "public", `--registry=${opts.registry}`];
   if (opts.otp) args.push(`--otp=${opts.otp}`);
   if (opts.dryRun) {
     console.log(`[dry-run] 将执行: npm ${args.join(" ")}`);
-    return { published: false, dryRun: true };
+    return { published: false, dryRun: true, attempts: 0 };
   }
-  if (!opts.otp && process.stdin.isTTY && process.stdout.isTTY) {
+  if (!opts.otp && isTTY) {
     console.log("提示：若账号开启了两步验证，终端弹出授权链接后按一次回车，在浏览器中点确认即可自动完成发布。");
   }
-  console.log(`==> [npm] 发布 ${pkgName}@${version} (${basename(tgzPath)})...`);
-  try {
-    npmCmd(args, { inherit: true });
-  } catch (err) {
-    if (!process.stdin.isTTY || !process.stdout.isTTY) {
-      throw new Error(
-        `${err.message}\n提示：非交互终端下 2FA 无法弹出浏览器确认，请在本机终端运行 .\\release.cmd / .\\release.ps1 或传入 --otp <6位验证码>。`,
-      );
+
+  let attempts = 0;
+  let recovered = false;
+  for (let retry = 0; retry <= maxRetries; retry++) {
+    if (retry > 0) {
+      if (await checkPublished(pkgName, version, opts.registry, effectiveEnv)) {
+        console.log(`✓ 幂等校验命中：${pkgName}@${version} 已在 ${opts.registry} 上线，跳过第 ${retry}/${maxRetries} 次重试`);
+        recovered = true;
+        break;
+      }
+      console.log(`==> [npm] 第 ${retry}/${maxRetries} 次重试发布 ${pkgName}@${version} (${basename(tgzPath)})...`);
+    } else {
+      console.log(`==> [npm] 发布 ${pkgName}@${version} (${basename(tgzPath)})...`);
     }
-    throw err;
+
+    attempts += 1;
+    try {
+      await execPublish(args, effectiveEnv);
+      break;
+    } catch (err) {
+      if (
+        isAlreadyPublishedConflictError(err) ||
+        (await checkPublished(pkgName, version, opts.registry, effectiveEnv))
+      ) {
+        console.log(`✓ 幂等校验命中：${pkgName}@${version} 已在 ${opts.registry} 上线（无需重试）`);
+        recovered = true;
+        break;
+      }
+      if (isTransientNpmNetworkError(err) && retry < maxRetries) {
+        const waitMs = retryDelayMs * (retry + 1);
+        console.warn(
+          `⚠ npm publish 遇到瞬时网络错误（第 ${retry + 1}/${maxRetries} 次重试将在 ${(waitMs / 1000).toFixed(1)}s 后执行）: ${err?.message || err}`,
+        );
+        if (waitMs > 0) await sleepFn(waitMs);
+        continue;
+      }
+      if (!isTTY) {
+        throw new Error(
+          `${err.message}\n提示：非交互终端下 2FA 无法弹出浏览器确认，请在本机终端运行 .\\release.cmd / .\\release.ps1 或传入 --otp <6位验证码>。`,
+        );
+      }
+      throw err;
+    }
   }
 
-  const confirmed = await verifyPublishedOnRegistry(pkgName, version, opts.registry);
+  const confirmed = recovered || (await verifyPublishedOnRegistry(pkgName, version, opts.registry, effectiveEnv, deps));
   console.log(
     confirmed
       ? `✓ 已在 ${opts.registry} 验证上线: ${pkgName}@${version}`
@@ -636,7 +805,7 @@ async function publishTarball(pkgName, version, tgzPath, opts) {
   );
   console.log(`  npx -y ${pkgName} install-plugin all`);
   console.log(`  npm install -g ${pkgName}`);
-  return { published: true };
+  return { published: true, ...(recovered ? { recovered: true } : {}), attempts };
 }
 
 function ensureGhAuth(netEnv = process.env) {
@@ -793,7 +962,8 @@ async function runCheckMode(root = REPO_ROOT, opts) {
     console.log(`标签状态: ⚠ ${tag} 指向旧提交 ${tagSha.slice(0, 7)}（当前 HEAD 为 ${headSha.slice(0, 7)}；发版需 --version patch 或 --retag）`);
   }
 
-  const npmCheck = npmCmd(["whoami", `--registry=${opts.registry}`], { inherit: false, allowFail: true });
+  const netEnv = resolveNetworkEnv(process.env, opts.proxy);
+  const npmCheck = npmCmd(["whoami", `--registry=${opts.registry}`], { env: netEnv, inherit: false, allowFail: true });
   console.log(
     "npm 授权状态:",
     npmCheck.status === 0 && npmCheck.stdout?.trim()
@@ -801,13 +971,12 @@ async function runCheckMode(root = REPO_ROOT, opts) {
       : "⚠ 未登录（运行 release.ps1 / release.cmd 时将自动拉起浏览器授权）",
   );
 
-  const netEnv = resolveNetworkEnv(process.env, opts.proxy);
   const ghCheck = runCmd("gh", ["auth", "status"], { env: netEnv, inherit: false, allowFail: true });
   console.log("GitHub CLI:", ghCheck.status === 0 ? "✓ 已授权" : "⚠ 未授权或未安装（仅 --direct-gh / --wait-ci 需要）");
 
   const allPkgNames = [PKG_NAME, ...PLATFORM_NPM_PACKAGES.map((p) => p.name)];
   for (const name of allPkgNames) {
-    const already = await isAlreadyOnNpm(name, versions.root, opts.registry);
+    const already = await isAlreadyOnNpm(name, versions.root, opts.registry, netEnv);
     console.log(`npm 线上状态 (${name}):`, already ? `${name}@${versions.root} 已存在` : `${name}@${versions.root} 尚未发布`);
   }
 
@@ -925,16 +1094,18 @@ export async function runRelease(argv = process.argv.slice(2), root = REPO_ROOT)
     releaseAssets.push(tb.path);
   }
 
+  const needsNetwork = opts.mode === "split" || opts.mode === "npm-only" || (opts.mode === "github" && !opts.skipGit);
+  const netEnv = needsNetwork ? resolveNetworkEnv(process.env, opts.proxy) : process.env;
+
   if (opts.mode === "split" || opts.mode === "npm-only") {
-    if (!opts.dryRun) ensureNpmAuth(opts.registry);
+    if (!opts.dryRun) ensureNpmAuth(opts.registry, netEnv);
     else console.log(`\n[dry-run] 将校验 ${opts.registry} 授权状态（未登录时自动打开浏览器登录）`);
     for (const tb of allTarballs) {
-      await publishTarball(tb.name, version, tb.path, opts);
+      await publishTarball(tb.name, version, tb.path, opts, netEnv);
     }
   }
 
   if ((opts.mode === "split" || opts.mode === "github") && !opts.skipGit) {
-    const netEnv = resolveNetworkEnv(process.env, opts.proxy);
     await triggerGithubRelease(tag, opts, releaseAssets, root, netEnv);
   }
 

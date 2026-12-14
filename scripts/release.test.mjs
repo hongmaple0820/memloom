@@ -6,12 +6,17 @@ import { join } from "node:path";
 import {
   computeNextVersion,
   DEFAULT_REGISTRY,
+  ensureNpmAuth,
   inspectMemloomTarball,
   inspectPlatformTarball,
+  isAlreadyOnNpm,
+  isTransientNpmNetworkError,
   parseArgs,
   parseWindowsProxyServer,
   PLATFORM_NPM_PACKAGES,
+  publishTarball,
   readRepoVersions,
+  resolveNetworkEnv,
   runRelease,
   syncRepoVersions,
   validateVersionSync,
@@ -175,4 +180,198 @@ test("parseWindowsProxyServer normalizes plain, URL, and multi-scheme Windows pr
     https: "http://127.0.0.1:7898",
   });
   assert.deepEqual(parseWindowsProxyServer(""), { http: "", https: "" });
+});
+
+test("isTransientNpmNetworkError matches transient network faults and ignores auth errors", () => {
+  assert.equal(isTransientNpmNetworkError("npm error code ECONNRESET"), true);
+  assert.equal(isTransientNpmNetworkError("reason: socket hang up"), true);
+  assert.equal(isTransientNpmNetworkError("request failed with ETIMEDOUT"), true);
+  assert.equal(
+    isTransientNpmNetworkError("network request to https://registry.npmjs.org/@hongmaple0820%2fmagpie-memloom failed"),
+    true,
+  );
+  assert.equal(isTransientNpmNetworkError(new Error("npm error code E401 Unauthorized")), false);
+  assert.equal(isTransientNpmNetworkError("npm error code EOTP This operation requires a one-time password"), false);
+  assert.equal(isTransientNpmNetworkError(""), false);
+});
+
+test("ensureNpmAuth and isAlreadyOnNpm propagate resolved proxy env cleanly", async () => {
+  const netEnv = resolveNetworkEnv({}, "127.0.0.1:7897");
+  assert.equal(netEnv.HTTPS_PROXY, "http://127.0.0.1:7897");
+  assert.equal(netEnv.HTTP_PROXY, "http://127.0.0.1:7897");
+
+  const calls = [];
+  const user = ensureNpmAuth(DEFAULT_REGISTRY, netEnv, {
+    runNpm: (args, opts) => {
+      calls.push({ args, env: opts.env });
+      return { status: 0, stdout: "hongmaple0820\n" };
+    },
+  });
+  assert.equal(user, "hongmaple0820");
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].env.HTTPS_PROXY, "http://127.0.0.1:7897");
+
+  // When fetch fails due to proxy/network, isAlreadyOnNpm falls back to npm view with the same netEnv
+  const fallbackCalls = [];
+  const foundViaFallback = await isAlreadyOnNpm("@hongmaple0820/magpie-memloom", "5.0.9", DEFAULT_REGISTRY, netEnv, {
+    fetcher: async () => {
+      throw new Error("socket hang up");
+    },
+    runNpm: (args, opts) => {
+      fallbackCalls.push({ args, env: opts.env });
+      return { status: 0, stdout: "5.0.9\n" };
+    },
+  });
+  assert.equal(foundViaFallback, true);
+  assert.equal(fallbackCalls.length, 1);
+  assert.equal(fallbackCalls[0].env.HTTPS_PROXY, "http://127.0.0.1:7897");
+  assert.equal(fallbackCalls[0].args[0], "view");
+});
+
+test("publishTarball inherits proxy env, retries up to 3 times on transient network errors, and deduplicates idempotently", async () => {
+  const netEnv = resolveNetworkEnv({}, "127.0.0.1:7897");
+  const baseOpts = { registry: DEFAULT_REGISTRY, dryRun: false, retryDelayMs: 0 };
+
+  // 1. Retries transient ECONNRESET / ETIMEDOUT / socket hang up up to 3 times and succeeds on retry #3 (4th attempt)
+  {
+    let execCount = 0;
+    let isLive = false;
+    const seenProxies = [];
+    const res = await publishTarball(
+      "@hongmaple0820/magpie-memloom",
+      "5.0.9",
+      "hongmaple0820-magpie-memloom-5.0.9.tgz",
+      baseOpts,
+      netEnv,
+      {
+        isTTY: true,
+        verifyDelayMs: 0,
+        sleepFn: async () => {},
+        checkPublished: async (_pkg, _ver, _reg, env) => {
+          seenProxies.push(env.HTTPS_PROXY);
+          return isLive;
+        },
+        execPublish: async (_args, env) => {
+          seenProxies.push(env.HTTPS_PROXY);
+          execCount += 1;
+          if (execCount === 1) throw new Error("npm error code ECONNRESET\nsocket hang up");
+          if (execCount === 2) throw new Error("npm error code ETIMEDOUT");
+          if (execCount === 3) throw new Error("network request to https://registry.npmjs.org/ failed, reason: socket hang up");
+          isLive = true;
+          return { status: 0, output: "" };
+        },
+      },
+    );
+    assert.equal(res.published, true);
+    assert.equal(res.attempts, 4);
+    assert.equal(execCount, 4);
+    assert.ok(seenProxies.every((p) => p === "http://127.0.0.1:7897"));
+  }
+
+  // 2. Exhausts 3 retries (4 total attempts) and throws when ECONNRESET persists
+  {
+    let execCount = 0;
+    await assert.rejects(
+      () =>
+        publishTarball(
+          "@hongmaple0820/magpie-memloom",
+          "5.0.9",
+          "hongmaple0820-magpie-memloom-5.0.9.tgz",
+          baseOpts,
+          netEnv,
+          {
+            isTTY: true,
+            verifyDelayMs: 0,
+            sleepFn: async () => {},
+            checkPublished: async () => false,
+            execPublish: async () => {
+              execCount += 1;
+              throw new Error("npm error code ECONNRESET");
+            },
+          },
+        ),
+      /ECONNRESET/,
+    );
+    assert.equal(execCount, 4);
+  }
+
+  // 3. Does NOT retry non-transient auth errors (stops after 1 attempt)
+  {
+    let execCount = 0;
+    await assert.rejects(
+      () =>
+        publishTarball(
+          "@hongmaple0820/magpie-memloom",
+          "5.0.9",
+          "hongmaple0820-magpie-memloom-5.0.9.tgz",
+          baseOpts,
+          netEnv,
+          {
+            isTTY: true,
+            verifyDelayMs: 0,
+            sleepFn: async () => {},
+            checkPublished: async () => false,
+            execPublish: async () => {
+              execCount += 1;
+              throw new Error("npm error code E401 Unauthorized");
+            },
+          },
+        ),
+      /E401/,
+    );
+    assert.equal(execCount, 1);
+  }
+
+  // 4. Idempotent recovery: socket drops after upload actually succeeded on npm -> no extra retry
+  {
+    let execCount = 0;
+    let checkCount = 0;
+    const res = await publishTarball(
+      "@hongmaple0820/magpie-memloom",
+      "5.0.9",
+      "hongmaple0820-magpie-memloom-5.0.9.tgz",
+      baseOpts,
+      netEnv,
+      {
+        isTTY: true,
+        verifyDelayMs: 0,
+        sleepFn: async () => {},
+        checkPublished: async () => {
+          checkCount += 1;
+          // Initial check: not published yet; post-failure idempotent check: already landed!
+          return checkCount >= 2;
+        },
+        execPublish: async () => {
+          execCount += 1;
+          throw new Error("socket hang up");
+        },
+      },
+    );
+    assert.equal(res.published, true);
+    assert.equal(res.recovered, true);
+    assert.equal(res.attempts, 1);
+    assert.equal(execCount, 1);
+  }
+
+  // 5. Idempotent skip before attempt 1 when version already exists
+  {
+    let execCount = 0;
+    const res = await publishTarball(
+      "@hongmaple0820/magpie-memloom",
+      "5.0.9",
+      "hongmaple0820-magpie-memloom-5.0.9.tgz",
+      baseOpts,
+      netEnv,
+      {
+        isTTY: true,
+        checkPublished: async () => true,
+        execPublish: async () => {
+          execCount += 1;
+        },
+      },
+    );
+    assert.equal(res.published, false);
+    assert.equal(res.skipped, true);
+    assert.equal(execCount, 0);
+  }
 });
