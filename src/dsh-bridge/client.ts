@@ -2,7 +2,7 @@ import { createElement, useEffect, useRef, useState } from "react";
 import { createDshBridgeMessageHandler } from "./bridge-core.js";
 import { DSH_MEMLOOM_CHANNEL, DSH_MEMLOOM_PANEL_ID, type ClientConnectionHandle, type DshClientContext } from "./dsh-types.js";
 
-export const name = "dsh-memloom-bridge-client";
+export const name = "dsh-memloom-client";
 export const inject = ["slots", "connection", "layout"];
 
 function MemloomSidebarIcon(props: { size?: number }) {
@@ -18,7 +18,7 @@ function MemloomSidebarIcon(props: { size?: number }) {
       strokeWidth: 2,
       strokeLinecap: "round",
       strokeLinejoin: "round",
-      "data-dsh-plugin": "dsh-memloom-bridge",
+      "data-dsh-plugin": "@hongmaple0820/dsh-memloom",
       "data-dsh-part": "sidebar-icon",
     },
     createElement("rect", { x: 2, y: 2, width: 24, height: 24, rx: 7, strokeWidth: 1.8 }),
@@ -156,7 +156,7 @@ function MemloomDshPanel(props: { connection: ClientConnectionHandle }) {
     title: "Memloom Studio",
     srcDoc: state.html,
     sandbox: "allow-scripts allow-forms allow-downloads",
-    "data-dsh-plugin": "dsh-memloom-bridge",
+    "data-dsh-plugin": "@hongmaple0820/dsh-memloom",
     "data-dsh-part": "mnemon-view",
     style: { width: "100%", height: "100%", border: 0, display: "block", background: "transparent" },
   });

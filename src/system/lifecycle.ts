@@ -351,7 +351,9 @@ function patchMagpiePluginsJson(homeDir: string, action: "connect" | "disconnect
       norm.endsWith("/memloom-plugin") ||
       norm.endsWith("/memloom-page") ||
       norm === "magpie-memloom" ||
-      norm.startsWith("magpie-memloom@")
+      norm.startsWith("magpie-memloom@") ||
+      norm === "@hongmaple0820/magpie-memloom" ||
+      norm.startsWith("@hongmaple0820/magpie-memloom@")
     );
   });
 

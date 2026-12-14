@@ -29,9 +29,11 @@ describe("Memloom v5.3: OpenCode ESM Plugin & Magpie Native Page + Library MCP",
     const ocPkg = JSON.parse(fs.readFileSync(path.join(ocDir, "package.json"), "utf8")) as {
       name?: string;
       main?: string;
+      publishConfig?: { access?: string };
     };
-    assert.equal(ocPkg.name, "opencode-memloom");
+    assert.equal(ocPkg.name, "@hongmaple0820/opencode-memloom");
     assert.equal(ocPkg.main, "./index.mjs");
+    assert.equal(ocPkg.publishConfig?.access, "public");
 
     const mpDir = path.resolve("dist/magpie-plugin");
     assert.ok(fs.existsSync(path.join(mpDir, "package.json")));
@@ -44,13 +46,15 @@ describe("Memloom v5.3: OpenCode ESM Plugin & Magpie Native Page + Library MCP",
     assert.ok(fs.existsSync(path.join(mpDir, "page", "live.js")));
     const mpPkg = JSON.parse(fs.readFileSync(path.join(mpDir, "package.json"), "utf8")) as {
       name?: string;
+      publishConfig?: { access?: string };
       magpie?: {
         page?: { file?: string; icon?: string; service?: { port?: number; option?: string } };
         hooks?: string;
         options?: { studioPort?: number };
       };
     };
-    assert.equal(mpPkg.name, "magpie-memloom");
+    assert.equal(mpPkg.name, "@hongmaple0820/magpie-memloom");
+    assert.equal(mpPkg.publishConfig?.access, "public");
     assert.equal(mpPkg.magpie?.page?.file, "page/index.html");
     assert.equal(mpPkg.magpie?.page?.icon, "page/icon.svg");
     assert.deepEqual(mpPkg.magpie?.page?.service, { port: DEFAULT_MAGPIE_STUDIO_PORT, option: "studioPort" });

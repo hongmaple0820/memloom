@@ -1,6 +1,7 @@
-import { ProxyAgent } from "proxy-agent";
+import { createRequire } from "node:module";
 
-let cachedAgent: ProxyAgent | null = null;
+let cachedAgent: unknown = null;
+let proxyAgentChecked = false;
 
 /**
  * 创建支持系统代理的 fetch 函数（自动读取 HTTP_PROXY/HTTPS_PROXY 环境变量）
@@ -16,15 +17,28 @@ export function createProxyAwareFetch(): typeof fetch {
     return fetch;
   }
 
+  if (!proxyAgentChecked) {
+    proxyAgentChecked = true;
+    try {
+      const req = createRequire(import.meta.url);
+      const mod = req("proxy-agent") as { ProxyAgent?: new () => unknown };
+      if (mod?.ProxyAgent) {
+        cachedAgent = new mod.ProxyAgent();
+      }
+    } catch {
+      // Optional dependency: fall back to native fetch when proxy-agent is not installed
+    }
+  }
+
   if (!cachedAgent) {
-    cachedAgent = new ProxyAgent();
+    return fetch;
   }
 
   return (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const finalInit = {
       ...init,
-      dispatcher: cachedAgent!,
-    };
+      dispatcher: cachedAgent,
+    } as RequestInit;
     return fetch(input, finalInit);
   };
 }

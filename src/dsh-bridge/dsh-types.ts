@@ -37,11 +37,30 @@ export interface ClientConnectionHandle {
 export interface DshBridgeConfig {
   vaultHome?: string;
   workspacePath?: string;
+  registerTools?: boolean;
+}
+
+export interface DshToolDefinition {
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
+  output?: {
+    schema?: Record<string, unknown>;
+    render?: (args: Record<string, unknown>, value: unknown) => Array<{ type: "text"; text: string }>;
+  };
+  execute: (args: Record<string, unknown>) => Promise<string>;
+}
+
+export interface DshToolsService {
+  register(tool: DshToolDefinition): (() => void) | unknown;
+  get?(name: string, scope?: unknown): unknown;
 }
 
 export interface DshHostContext {
   connection?: HostConnectionHandle;
+  tools?: DshToolsService;
   inject?(deps: string[], callback: (ctx: DshHostContext) => unknown): unknown;
+  effect?(callback: () => unknown, label?: string): unknown;
   on?(event: "dispose", listener: () => void): unknown;
 }
 

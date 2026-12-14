@@ -358,7 +358,7 @@ function readPluginOptions(here: string): {
     path.join(os.homedir(), ".config", "magpie", "plugins.yml"),
   ];
   const pkgPath = path.join(here, "package.json");
-  let ownName = "magpie-memloom";
+  let ownName = "@hongmaple0820/magpie-memloom";
   try {
     const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8")) as { name?: string };
     if (pkg.name) ownName = pkg.name;
@@ -376,9 +376,18 @@ function readPluginOptions(here: string): {
         (item) =>
           item &&
           (item.name === ownName ||
+            item.name === "magpie-memloom" ||
+            item.name === "@hongmaple0820/magpie-memloom" ||
+            item.name === "@hongmaple0820/memloom" ||
             item.package === ownName ||
+            item.package === "magpie-memloom" ||
+            item.package === "@hongmaple0820/magpie-memloom" ||
+            item.package === "@hongmaple0820/memloom" ||
             item.id === "memloom-page" ||
-            (typeof item.spec === "string" && (item.spec.includes("memloom-plugin") || item.spec.includes("magpie-memloom")))),
+            (typeof item.spec === "string" &&
+              (item.spec.includes("memloom-plugin") ||
+                item.spec.includes("magpie-memloom") ||
+                item.spec.includes("@hongmaple0820/memloom")))),
       );
       if (me?.options && typeof me.options === "object") {
         const rawPort = Number(me.options.studioPort);

@@ -1,19 +1,36 @@
 import crypto from "node:crypto";
-import { createMemloomDispatcher, loadWorkbenchHtml, type MemloomToolDispatcher } from "../mcp/dispatcher.js";
+import { createMemloomDispatcher, loadWorkbenchHtml, TOOLS, type MemloomToolDispatcher } from "../mcp/dispatcher.js";
 import { ensureStudioServer, normalizeStudioTab } from "../web/studio-launcher.js";
 import { injectDshBridgeMeta } from "./bridge-core.js";
 import {
   DSH_MEMLOOM_CHANNEL,
   type DshBridgeConfig,
   type DshHostContext,
+  type DshToolsService,
   type HostConnectionHandle,
 } from "./dsh-types.js";
 
-export const name = "dsh-memloom-bridge";
-export const inject = { optional: ["connection"] };
+export const name = "dsh-memloom";
+export const inject = { optional: ["connection", "tools"] };
+
+const DSH_NATIVE_TOOL_NAMES = new Set([
+  "memloom_status",
+  "memloom_compile_view",
+  "memloom_search",
+  "memloom_remember",
+  "memloom_inbox_add",
+  "memloom_task_upsert",
+  "memloom_handoff_save",
+  "memloom_open_workbench",
+]);
 
 export interface RegisteredDshMemloomRpc {
   token: string;
+  dispose(): void;
+}
+
+export interface RegisteredDshMemloomTools {
+  registered: string[];
   dispose(): void;
 }
 
@@ -138,24 +155,130 @@ export function registerDshMemloomRpc(
 }
 
 /**
- * Cordis 后端入口：挂载 `/memloom-studio` RPC 桥接并在插件卸载时自动清理队列与句柄。
+ * 向 DSH 原生工具注册表注册 Memloom 核心记忆工具，直接复用共享 `MemloomToolDispatcher` 与跨 Agent 存储库。
+ */
+export function registerDshMemloomTools(
+  tools: DshToolsService,
+  options?: {
+    vaultHome?: string;
+    workspacePath?: string;
+    dispatcher?: MemloomToolDispatcher;
+  },
+): RegisteredDshMemloomTools {
+  const ownDispatcher = !options?.dispatcher;
+  const dispatcher =
+    options?.dispatcher ??
+    createMemloomDispatcher({
+      vaultHome: options?.vaultHome,
+      workspacePath: options?.workspacePath,
+    });
+
+  const disposers: Array<() => void> = [];
+  const registered: string[] = [];
+
+  for (const spec of TOOLS) {
+    if (!DSH_NATIVE_TOOL_NAMES.has(spec.name)) continue;
+    try {
+      const stop = tools.register({
+        name: spec.name,
+        description: spec.description || spec.name,
+        parameters: (spec.inputSchema ?? { type: "object", properties: {} }) as Record<string, unknown>,
+        output: {
+          schema: { type: "string", description: "Memloom tool output." },
+          render(_args, value) {
+            return [{ type: "text", text: String(value ?? "") }];
+          },
+        },
+        async execute(rawArgs) {
+          const args =
+            rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs)
+              ? { ...rawArgs }
+              : {};
+          if (spec.name === "memloom_open_workbench" && args.mode === undefined) {
+            args.mode = "browser";
+          }
+          const res = await dispatcher.callTool(spec.name, args);
+          const text = res.content.map((c) => c.text).filter(Boolean).join("\n");
+          if (res.structuredContent && !text) {
+            return JSON.stringify(res.structuredContent, null, 2);
+          }
+          return text || "OK";
+        },
+      });
+      registered.push(spec.name);
+      if (typeof stop === "function") {
+        disposers.push(stop as () => void);
+      }
+    } catch {
+      // Non-blocking: ignore duplicate tool name if user also configured MCP or another provider
+    }
+  }
+
+  return {
+    registered,
+    dispose(): void {
+      for (const stop of disposers.splice(0)) {
+        try {
+          stop();
+        } catch {
+          // ignore
+        }
+      }
+      if (ownDispatcher) {
+        dispatcher.getEngine().queue.stop();
+      }
+    },
+  };
+}
+
+/**
+ * Cordis 后端入口：挂载 `/memloom-studio` RPC 桥接与核心记忆工具，并在插件卸载时自动清理队列与句柄。
  */
 export function apply(ctx: DshHostContext, config?: DshBridgeConfig): void {
-  const attach = (connection: HostConnectionHandle | undefined) => {
+  const sharedDispatcher = createMemloomDispatcher({
+    vaultHome: config?.vaultHome,
+    workspacePath: config?.workspacePath,
+  });
+  sharedDispatcher.getEngine().queue.startAutoSync();
+  ctx.on?.("dispose", () => {
+    sharedDispatcher.getEngine().queue.stop();
+  });
+
+  const attachConnection = (connection: HostConnectionHandle | undefined, targetCtx: DshHostContext) => {
     if (!connection) return;
     const reg = registerDshMemloomRpc(connection, {
       vaultHome: config?.vaultHome,
       workspacePath: config?.workspacePath,
+      dispatcher: sharedDispatcher,
     });
-    ctx.on?.("dispose", () => reg.dispose());
+    targetCtx.on?.("dispose", () => reg.dispose());
   };
 
   if (ctx.connection) {
-    attach(ctx.connection);
-    return;
+    attachConnection(ctx.connection, ctx);
+  } else {
+    ctx.inject?.(["connection"], (injectedCtx) => {
+      attachConnection(injectedCtx.connection, injectedCtx);
+    });
   }
 
-  ctx.inject?.(["connection"], (injectedCtx) => {
-    attach(injectedCtx.connection);
-  });
+  if (config?.registerTools !== false) {
+    const attachTools = (tools: DshToolsService | undefined, targetCtx: DshHostContext) => {
+      if (!tools || typeof tools.register !== "function") return;
+      const reg = registerDshMemloomTools(tools, {
+        vaultHome: config?.vaultHome,
+        workspacePath: config?.workspacePath,
+        dispatcher: sharedDispatcher,
+      });
+      targetCtx.on?.("dispose", () => reg.dispose());
+    };
+
+    if (ctx.tools) {
+      attachTools(ctx.tools, ctx);
+    } else {
+      ctx.inject?.(["tools"], (injectedCtx) => {
+        attachTools(injectedCtx.tools, injectedCtx);
+      });
+    }
+  }
 }

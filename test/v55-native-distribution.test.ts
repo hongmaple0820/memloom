@@ -221,4 +221,34 @@ describe("Memloom v5.5: Scoped npm, Root Native Plugin Manifests & GitHub Releas
       fs.rmSync(tmp3, { recursive: true, force: true });
     }
   });
+
+  it("exposes root-package dual-compat declarations for DSH, Magpie, and OpenCode alongside independent subpackages", () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "package.json"), "utf8")) as {
+      name: string;
+      main?: string;
+      exports?: Record<string, string>;
+      dsh?: { bundle?: { patch?: string }; client?: { inject?: string[]; platform?: string } };
+      magpie?: { page?: { file?: string; icon?: string }; hooks?: string };
+      engines?: Record<string, string>;
+    };
+    assert.equal(pkg.main, "./dist/index.js");
+    assert.equal(pkg.exports?.["."], "./dist/index.js");
+    assert.equal(pkg.exports?.["./dsh"], "./dist/dsh-plugin/lib/index.js");
+    assert.equal(pkg.exports?.["./client"], "./dist/dsh-root/client.js");
+    assert.equal(pkg.exports?.["./opencode"], "./dist/opencode-plugin/index.mjs");
+    assert.equal(pkg.dsh?.bundle?.patch, "./dist/dsh-root/cordis.patch.yml");
+    assert.equal(pkg.dsh?.client?.platform, "web");
+    assert.equal(pkg.magpie?.page?.file, "dist/magpie-plugin/page/index.html");
+    assert.equal(pkg.magpie?.hooks, "./dist/magpie-plugin/memloom.hooks.mjs");
+    assert.equal(pkg.engines?.dsh, undefined, "Root package must not lock engines.dsh to avoid cross-host conflicts");
+    assert.equal(pkg.engines?.magpie, undefined, "Root package must not lock engines.magpie to avoid cross-host conflicts");
+
+    const rootPatch = fs.readFileSync(path.join(ROOT_DIR, "dist", "dsh-root", "cordis.patch.yml"), "utf8");
+    assert.ok(rootPatch.includes("@hongmaple0820/memloom/dsh"));
+    const rootClient = fs.readFileSync(path.join(ROOT_DIR, "dist", "dsh-root", "client.js"), "utf8");
+    assert.ok(rootClient.includes("window.__ModuleLoader__.load("));
+    assert.ok(rootClient.includes('"@hongmaple0820/memloom"'));
+    assert.ok(fs.existsSync(path.join(ROOT_DIR, "dist", "magpie-plugin", "page", "index.html")));
+    assert.ok(fs.existsSync(path.join(ROOT_DIR, "dist", "magpie-plugin", "memloom.hooks.mjs")));
+  });
 });

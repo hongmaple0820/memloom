@@ -38,19 +38,65 @@
     "magpie",
     "workbuddy",
     "local-first",
-    "markdown"
+    "markdown",
+    "dsh-plugin",
+    "opencode-plugin",
+    "magpie-plugin"
   ],
+  "main": "./dist/index.js",
   "bin": {
     "memloom": "./dist/cli.js",
     "memloom-mcp": "./dist/mcp/server.js",
     "memloom-hook": "./dist/hooks/antigravity.js"
   },
   "exports": {
-    ".": "./dist/index.js"
+    ".": "./dist/index.js",
+    "./dsh": "./dist/dsh-plugin/lib/index.js",
+    "./client": "./dist/dsh-root/client.js",
+    "./opencode": "./dist/opencode-plugin/index.mjs",
+    "./cordis.patch.yml": "./dist/dsh-root/cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./dist/dsh-root/cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ],
+      "platform": "web"
+    }
+  },
+  "magpie": {
+    "name": "Memloom",
+    "page": {
+      "title": "Memloom Studio",
+      "titles": {
+        "zh": "Memloom ???",
+        "zh-TW": "Memloom ???"
+      },
+      "file": "dist/magpie-plugin/page/index.html",
+      "icon": "dist/magpie-plugin/page/icon.svg",
+      "service": {
+        "port": 19621,
+        "option": "studioPort"
+      }
+    },
+    "hooks": "./dist/magpie-plugin/memloom.hooks.mjs",
+    "permissions": [],
+    "options": {
+      "lang": "auto",
+      "vaultHome": "",
+      "studioPort": 19621
+    }
   },
   "files": [
     "dist",
     "!dist/release",
+    "!dist/release-npm",
     "plugin",
     "README.md",
     "LICENSE",

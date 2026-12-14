@@ -67,8 +67,8 @@ function Apply-HostHooks {
     $patchDir = Split-Path -Parent $patchPath
     if (-not (Test-Path $patchDir)) { New-Item -ItemType Directory -Force -Path $patchDir | Out-Null }
     $existingPatch = if (Test-Path $patchPath) { Get-Content -Raw $patchPath } else { "" }
-    if ($existingPatch -notmatch "dsh-memloom-bridge") {
-      $entry = "- insert:`n    - id: memloom-bridge`n      name: dsh-memloom-bridge`n"
+    if (($existingPatch -notmatch "@hongmaple0820/dsh-memloom") -and ($existingPatch -notmatch "dsh-memloom-bridge")) {
+      $entry = "- insert:`n    - id: memloom`n      name: '@hongmaple0820/dsh-memloom'`n"
       [System.IO.File]::WriteAllText($patchPath, ($existingPatch.TrimEnd() + "`n" + $entry).TrimStart("`r","`n"), [System.Text.UTF8Encoding]::new($false))
     }
   }

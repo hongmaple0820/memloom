@@ -14,9 +14,11 @@ import {
   MemloomEngine,
   probeStudioSession,
   registerDshMemloomRpc,
+  registerDshMemloomTools,
   type DshClientConnectionHandle,
   type DshHostConnectionHandle,
   type DshHostRpcHandler,
+  type DshToolDefinition,
 } from "../src/index.js";
 
 describe("Memloom v5.2: 6-Platform Plugin Bundles, WorkBuddy/CodeBuddy Hooks & DSH Cordis Shell", () => {
@@ -48,7 +50,7 @@ describe("Memloom v5.2: 6-Platform Plugin Bundles, WorkBuddy/CodeBuddy Hooks & D
     assert.ok(fs.existsSync(path.join(buddyDir, "hooks", "hooks.json")));
     assert.ok(fs.readFileSync(path.join(buddyDir, "hooks", "hooks.json"), "utf8").includes("--agent codebuddy"));
 
-    // 4. DSH Thin Cordis Shell (dsh-memloom-bridge)
+    // 4. DSH Cordis Bundle (@hongmaple0820/dsh-memloom)
     const dshDir = path.resolve("dist/dsh-plugin");
     assert.ok(fs.existsSync(path.join(dshDir, "package.json")));
     assert.ok(fs.existsSync(path.join(dshDir, "cordis.patch.yml")));
@@ -58,13 +60,23 @@ describe("Memloom v5.2: 6-Platform Plugin Bundles, WorkBuddy/CodeBuddy Hooks & D
     assert.ok(fs.existsSync(path.join(dshDir, "ui", "workbench.html")));
     const dshPkg = JSON.parse(fs.readFileSync(path.join(dshDir, "package.json"), "utf8")) as {
       name?: string;
+      publishConfig?: { access?: string };
+      engines?: { dsh?: string };
       exports?: Record<string, string>;
-      dsh?: { client?: { inject?: string[] } };
+      dsh?: { bundle?: { patch?: string }; client?: { inject?: string[] } };
     };
-    assert.equal(dshPkg.name, "dsh-memloom-bridge");
+    assert.equal(dshPkg.name, "@hongmaple0820/dsh-memloom");
+    assert.equal(dshPkg.publishConfig?.access, "public");
+    assert.equal(dshPkg.engines?.dsh, ">=0.2.0-rc.2");
+    assert.equal(dshPkg.dsh?.bundle?.patch, "./cordis.patch.yml");
     assert.equal(dshPkg.exports?.["."], "./lib/index.js");
     assert.equal(dshPkg.exports?.["./client"], "./lib/client.js");
     assert.ok(dshPkg.dsh?.client?.inject?.includes("@deepseek-ai/dsh-client-ui-sidebar"));
+    const dshPatch = fs.readFileSync(path.join(dshDir, "cordis.patch.yml"), "utf8");
+    assert.ok(dshPatch.includes("@hongmaple0820/dsh-memloom"));
+    const dshClientJs = fs.readFileSync(path.join(dshDir, "lib", "client.js"), "utf8");
+    assert.ok(dshClientJs.includes("window.__ModuleLoader__.load("));
+    assert.ok(dshClientJs.includes('"@hongmaple0820/dsh-memloom"'));
   });
 
   it("connects CodeBuddy and WorkBuddy hooks non-destructively and exposes agent capability profiles", () => {
@@ -249,6 +261,47 @@ describe("Memloom v5.2: 6-Platform Plugin Bundles, WorkBuddy/CodeBuddy Hooks & D
       assert.equal(r2.status, 0, r2.stderr);
       assert.ok(fs.existsSync(path.join(claudeDest, ".claude-plugin", "plugin.json")));
       assert.ok(fs.existsSync(path.join(claudeDest, "hooks", "hooks.json")));
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("registers native DSH Cordis tools backed by the shared Memloom vault", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "memloom-v52-dsh-tools-"));
+    try {
+      const vault = path.join(tmp, "vault");
+      const toolsMap = new Map<string, DshToolDefinition>();
+      const reg = registerDshMemloomTools(
+        {
+          register(tool) {
+            toolsMap.set(tool.name, tool);
+            return () => toolsMap.delete(tool.name);
+          },
+        },
+        { vaultHome: vault },
+      );
+      try {
+        assert.ok(reg.registered.includes("memloom_remember"));
+        assert.ok(reg.registered.includes("memloom_search"));
+        assert.ok(reg.registered.includes("memloom_status"));
+
+        const rememberTool = toolsMap.get("memloom_remember");
+        const searchTool = toolsMap.get("memloom_search");
+        assert.ok(rememberTool && searchTool);
+
+        const wrote = await rememberTool.execute({
+          content: "DSH native tools share the exact same Memloom vault with all other agents.",
+          tier: "L1",
+          kind: "decision",
+        });
+        assert.ok(wrote.length > 0);
+
+        const found = await searchTool.execute({ query: "DSH native tools", limit: 5 });
+        assert.ok(found.includes("DSH native tools"));
+      } finally {
+        reg.dispose();
+      }
+      assert.equal(toolsMap.size, 0);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

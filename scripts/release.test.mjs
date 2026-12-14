@@ -7,8 +7,10 @@ import {
   computeNextVersion,
   DEFAULT_REGISTRY,
   inspectMemloomTarball,
+  inspectPlatformTarball,
   parseArgs,
   parseWindowsProxyServer,
+  PLATFORM_NPM_PACKAGES,
   readRepoVersions,
   runRelease,
   syncRepoVersions,
@@ -118,6 +120,8 @@ test("inspectMemloomTarball validates required entries and blocks forbidden rele
     "package/dist/plugin-bundle/plugin.json",
     "package/dist/zcode-plugin/.zcode-plugin/plugin.json",
     "package/dist/dsh-plugin/package.json",
+    "package/dist/dsh-root/cordis.patch.yml",
+    "package/dist/dsh-root/client.js",
     "package/dist/claude-plugin/.claude-plugin/plugin.json",
     "package/dist/codex-plugin/.codex-plugin/plugin.json",
     "package/dist/codebuddy-plugin/.codebuddy-plugin/plugin.json",
@@ -133,6 +137,22 @@ test("inspectMemloomTarball validates required entries and blocks forbidden rele
   const leakedZip = inspectMemloomTarball([...validEntries, "package/dist/release/memloom-zcode-v5.0.0.zip"], 8 * 1024 * 1024);
   assert.equal(leakedZip.ok, false);
   assert.equal(leakedZip.forbidden.length, 1);
+});
+
+test("inspectPlatformTarball validates independent DSH, OpenCode, and Magpie npm packages", () => {
+  assert.deepEqual(
+    PLATFORM_NPM_PACKAGES.map((p) => p.name),
+    ["@hongmaple0820/dsh-memloom", "@hongmaple0820/opencode-memloom", "@hongmaple0820/magpie-memloom"],
+  );
+  for (const spec of PLATFORM_NPM_PACKAGES) {
+    assert.equal(inspectPlatformTarball(spec, spec.requiredEntries, 1024 * 1024).ok, true);
+    const missingOne = inspectPlatformTarball(spec, spec.requiredEntries.slice(1), 1024 * 1024);
+    assert.equal(missingOne.ok, false);
+    assert.deepEqual(missingOne.missing, [spec.requiredEntries[0]]);
+    const leakedEnv = inspectPlatformTarball(spec, [...spec.requiredEntries, "package/.env"], 1024 * 1024);
+    assert.equal(leakedEnv.ok, false);
+    assert.equal(leakedEnv.forbidden.length, 1);
+  }
 });
 
 test("runRelease --help returns cleanly", async () => {

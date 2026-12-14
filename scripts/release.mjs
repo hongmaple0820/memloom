@@ -20,6 +20,51 @@ export const DEFAULT_REGISTRY = "https://registry.npmjs.org/";
 export const GITHUB_REPO = "hongmaple0820/memloom";
 export const PKG_NAME = "@hongmaple0820/memloom";
 
+export const PLATFORM_NPM_PACKAGES = [
+  {
+    id: "dsh",
+    name: "@hongmaple0820/dsh-memloom",
+    dir: "dist/dsh-plugin",
+    requiredEntries: [
+      "package/package.json",
+      "package/cordis.patch.yml",
+      "package/lib/index.js",
+      "package/lib/client.js",
+      "package/bin/memloom-mcp.mjs",
+      "package/ui/workbench.html",
+      "package/LICENSE",
+    ],
+  },
+  {
+    id: "opencode",
+    name: "@hongmaple0820/opencode-memloom",
+    dir: "dist/opencode-plugin",
+    requiredEntries: [
+      "package/package.json",
+      "package/index.mjs",
+      "package/bin/memloom-mcp.mjs",
+      "package/ui/workbench.html",
+      "package/LICENSE",
+    ],
+  },
+  {
+    id: "magpie",
+    name: "@hongmaple0820/magpie-memloom",
+    dir: "dist/magpie-plugin",
+    requiredEntries: [
+      "package/package.json",
+      "package/index.mjs",
+      "package/memloom.hooks.mjs",
+      "package/page/index.html",
+      "package/page/style.css",
+      "package/page/app.js",
+      "package/page/icon.svg",
+      "package/ui/workbench.html",
+      "package/LICENSE",
+    ],
+  },
+];
+
 const MODE_ALIAS = {
   split: "split",
   ci: "split",
@@ -61,6 +106,8 @@ const REQUIRED_TARBALL_ENTRIES = [
   "package/dist/plugin-bundle/plugin.json",
   "package/dist/zcode-plugin/.zcode-plugin/plugin.json",
   "package/dist/dsh-plugin/package.json",
+  "package/dist/dsh-root/cordis.patch.yml",
+  "package/dist/dsh-root/client.js",
   "package/dist/claude-plugin/.claude-plugin/plugin.json",
   "package/dist/codex-plugin/.codex-plugin/plugin.json",
   "package/dist/codebuddy-plugin/.codebuddy-plugin/plugin.json",
@@ -275,6 +322,29 @@ export function inspectMemloomTarball(entries = [], sizeBytes = 0) {
   };
 }
 
+/**
+ * 校验独立平台插件 npm tarball（DSH / OpenCode / Magpie）：检查必备清单、入口脚本与 LICENSE，禁止夹带 .env 或 node_modules。
+ */
+export function inspectPlatformTarball(pkgSpec, entries = [], sizeBytes = 0) {
+  const clean = entries.map((s) => String(s).trim().replace(/^\.\//, "")).filter(Boolean);
+  const set = new Set(clean);
+  const required = Array.isArray(pkgSpec?.requiredEntries) ? pkgSpec.requiredEntries : [];
+  const missing = required.filter((req) => !set.has(req));
+  const forbidden = clean.filter(
+    (item) =>
+      item === "package/.env" ||
+      item.startsWith("package/.env.") ||
+      item.startsWith("package/node_modules/"),
+  );
+  const sizeOk = sizeBytes === 0 || (sizeBytes > 0 && sizeBytes < MAX_TARBALL_BYTES);
+  return {
+    ok: missing.length === 0 && forbidden.length === 0 && sizeOk,
+    missing,
+    forbidden,
+    sizeOk,
+  };
+}
+
 function listTarEntries(tgzPath) {
   const dir = dirname(tgzPath);
   const name = basename(tgzPath);
@@ -456,7 +526,39 @@ function packNpmTarball(root = REPO_ROOT, destDir) {
       `npm tarball 合约校验失败: missing=[${check.missing.join(", ")}], forbidden=[${check.forbidden.join(", ")}], sizeOk=${check.sizeOk}`,
     );
   }
-  return { path: tgzPath, filename: info.filename, size: info.size || 0 };
+  return { name: PKG_NAME, path: tgzPath, filename: info.filename, size: info.size || 0 };
+}
+
+function packPlatformTarballs(root = REPO_ROOT, destDir) {
+  mkdirSync(destDir, { recursive: true });
+  const results = [];
+  for (const spec of PLATFORM_NPM_PACKAGES) {
+    const pkgDir = join(root, spec.dir);
+    const pkgJsonPath = join(pkgDir, "package.json");
+    if (!existsSync(pkgJsonPath)) {
+      throw new Error(`缺少已构建平台包目录 '${pkgDir}'，请先运行 npm run build。`);
+    }
+    const pkgMeta = JSON.parse(readFileSync(pkgJsonPath, "utf8"));
+    if (pkgMeta.name !== spec.name) {
+      throw new Error(`平台包名不匹配 (${spec.dir}): 期望 ${spec.name}，实际 ${pkgMeta.name}`);
+    }
+    const res = npmCmd(["pack", "--json", "--pack-destination", destDir], { cwd: pkgDir, inherit: false });
+    const parsed = JSON.parse(String(res.stdout || "[]").trim());
+    const info = Array.isArray(parsed) ? parsed[0] : parsed;
+    if (!info?.filename) {
+      throw new Error(`npm pack (${spec.name}) 未返回 tarball 文件名: ${res.stdout}`);
+    }
+    const tgzPath = join(destDir, info.filename);
+    const entries = listTarEntries(tgzPath);
+    const check = inspectPlatformTarball(spec, entries, info.size || 0);
+    if (!check.ok) {
+      throw new Error(
+        `平台包 tarball 合约校验失败 (${spec.name}): missing=[${check.missing.join(", ")}], forbidden=[${check.forbidden.join(", ")}], sizeOk=${check.sizeOk}`,
+      );
+    }
+    results.push({ id: spec.id, name: spec.name, path: tgzPath, filename: info.filename, size: info.size || 0 });
+  }
+  return results;
 }
 
 function ensureNpmAuth(registry) {
@@ -703,8 +805,11 @@ async function runCheckMode(root = REPO_ROOT, opts) {
   const ghCheck = runCmd("gh", ["auth", "status"], { env: netEnv, inherit: false, allowFail: true });
   console.log("GitHub CLI:", ghCheck.status === 0 ? "✓ 已授权" : "⚠ 未授权或未安装（仅 --direct-gh / --wait-ci 需要）");
 
-  const already = await isAlreadyOnNpm(PKG_NAME, versions.root, opts.registry);
-  console.log(`npm 线上状态:`, already ? `${PKG_NAME}@${versions.root} 已存在` : `${PKG_NAME}@${versions.root} 尚未发布`);
+  const allPkgNames = [PKG_NAME, ...PLATFORM_NPM_PACKAGES.map((p) => p.name)];
+  for (const name of allPkgNames) {
+    const already = await isAlreadyOnNpm(name, versions.root, opts.registry);
+    console.log(`npm 线上状态 (${name}):`, already ? `${name}@${versions.root} 已存在` : `${name}@${versions.root} 尚未发布`);
+  }
 
   npmCmd(["run", "typecheck"], { cwd: root });
   console.log("TypeScript 类型检查: ✓ 通过");
@@ -799,24 +904,33 @@ export async function runRelease(argv = process.argv.slice(2), root = REPO_ROOT)
 
   runVerification(root, opts.testScope);
 
-  console.log("\n==> [4/4] 打包 8 平台离线 ZIP 与 npm tarball...");
+  console.log("\n==> [4/4] 打包 8 平台离线 ZIP 与 4 个独立 npm tarball（核心 + DSH / OpenCode / Magpie）...");
   npmCmd(["run", "package:release"], { cwd: root });
 
   const npmReleaseDir = join(root, "dist", "release-npm");
   rmSync(npmReleaseDir, { recursive: true, force: true });
   const tgz = packNpmTarball(root, npmReleaseDir);
-  console.log(`✓ 已打包 npm tarball -> ${tgz.path} (${(tgz.size / (1024 * 1024)).toFixed(2)} MiB)`);
+  console.log(`✓ 已打包主包 tarball -> ${tgz.path} (${(tgz.size / (1024 * 1024)).toFixed(2)} MiB)`);
+  const platformTarballs = packPlatformTarballs(root, npmReleaseDir);
+  for (const pt of platformTarballs) {
+    console.log(`✓ 已打包平台包 tarball (${pt.name}) -> ${pt.path} (${(pt.size / (1024 * 1024)).toFixed(2)} MiB)`);
+  }
+  const allTarballs = [tgz, ...platformTarballs];
 
   const releaseZipsDir = join(root, "dist", "release");
   const releaseAssets = readdirSync(releaseZipsDir)
     .filter((n) => n.endsWith(".zip") || n === "SHA256SUMS.txt")
     .map((n) => join(releaseZipsDir, n));
-  releaseAssets.push(tgz.path);
+  for (const tb of allTarballs) {
+    releaseAssets.push(tb.path);
+  }
 
   if (opts.mode === "split" || opts.mode === "npm-only") {
     if (!opts.dryRun) ensureNpmAuth(opts.registry);
     else console.log(`\n[dry-run] 将校验 ${opts.registry} 授权状态（未登录时自动打开浏览器登录）`);
-    await publishTarball(PKG_NAME, version, tgz.path, opts);
+    for (const tb of allTarballs) {
+      await publishTarball(tb.name, version, tb.path, opts);
+    }
   }
 
   if ((opts.mode === "split" || opts.mode === "github") && !opts.skipGit) {
@@ -829,7 +943,15 @@ export async function runRelease(argv = process.argv.slice(2), root = REPO_ROOT)
   }
 
   console.log("\n=== 发版流程完成 ===");
-  return { ok: true, mode: opts.mode, version, tag, tarball: tgz, releaseAssetsCount: releaseAssets.length };
+  return {
+    ok: true,
+    mode: opts.mode,
+    version,
+    tag,
+    tarball: tgz,
+    platformTarballs,
+    releaseAssetsCount: releaseAssets.length,
+  };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

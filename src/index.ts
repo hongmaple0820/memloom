@@ -181,6 +181,8 @@ export {
   type DshBridgeConfig,
   type DshClientContext,
   type DshHostContext,
+  type DshToolDefinition,
+  type DshToolsService,
   type HostConnectionHandle as DshHostConnectionHandle,
   type HostRpcHandler as DshHostRpcHandler,
   type RpcError as DshRpcError,
@@ -193,11 +195,14 @@ export {
 } from "./dsh-bridge/bridge-core.js";
 export {
   registerDshMemloomRpc,
+  registerDshMemloomTools,
   type RegisteredDshMemloomRpc,
+  type RegisteredDshMemloomTools,
 } from "./dsh-bridge/host.js";
 export {
   createMemloomPlugin,
   MemloomPlugin,
+  MemloomPlugin as default,
   type MemloomDualPluginInstance,
   type OpenCodeMagpiePluginContext,
   type OpenCodeMagpieToolDef,

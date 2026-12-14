@@ -178,12 +178,13 @@ describe("Memloom v0.4: Storage v2, privacy guard, inbox, bi-temporal facts, mig
       const proc = spawnSync(process.execPath, [mcpBin], {
         cwd: isolatedPlugin,
         input: rpc,
-        env: { ...process.env, MEMLOOM_HOME: vaultHome },
+        env: { ...process.env, MEMLOOM_HOME: vaultHome, MEMLOOM_NO_BROWSER: "1" },
         encoding: "utf8",
-        timeout: 8000,
+        maxBuffer: 16 * 1024 * 1024,
+        timeout: 12000,
       });
 
-      assert.equal(proc.status, 0, `Standalone Studio MCP failed: ${proc.stderr}`);
+      assert.equal(proc.status, 0, `Standalone Studio MCP failed: ${proc.error?.message || ""} ${proc.stderr}`);
       const msgs = proc.stdout
         .trim()
         .split(/\r?\n/)

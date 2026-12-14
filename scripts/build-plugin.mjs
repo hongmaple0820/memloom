@@ -300,7 +300,23 @@ async function buildPluginBundle() {
   });
   console.log(`Built CodeBuddy/WorkBuddy plugin bundle: ${codebuddyOutDir}`);
 
-  // 10. Emit DSH thin Cordis shell plugin bundle (dsh-memloom-bridge)
+  const rootNotices = path.join(rootDir, "THIRD-PARTY-NOTICES.md");
+  const sharedMeta = {
+    license: "SEE LICENSE IN LICENSE",
+    author: pkgJson.author || "鸿枫 (hongmaple)",
+    publishConfig: { access: "public" },
+    homepage: pkgJson.homepage || "https://hongmaple0820.github.io/memloom/",
+    repository: pkgJson.repository || {
+      type: "git",
+      url: "https://github.com/hongmaple0820/memloom.git",
+    },
+    bugs: pkgJson.bugs || {
+      url: "https://github.com/hongmaple0820/memloom/issues",
+    },
+  };
+
+  // 10. Emit DSH Cordis bundle plugin (@hongmaple0820/dsh-memloom)
+  const dshPkgName = "@hongmaple0820/dsh-memloom";
   const dshOutDir = path.join(rootDir, "dist", "dsh-plugin");
   fs.rmSync(dshOutDir, { recursive: true, force: true });
   fs.mkdirSync(path.join(dshOutDir, "lib"), { recursive: true });
@@ -319,40 +335,61 @@ async function buildPluginBundle() {
     banner: { js: ESM_CJS_BANNER },
     outfile: path.join(dshOutDir, "lib", "index.js"),
   });
-  await esbuild.build({
+  const dshClientRes = await esbuild.build({
     entryPoints: [path.join(rootDir, "src", "dsh-bridge", "client.ts")],
     bundle: true,
     minify: true,
+    write: false,
     platform: "browser",
-    format: "esm",
+    format: "cjs",
     target: ["es2022"],
     charset: "utf8",
     external: ["react", "react-dom"],
-    outfile: path.join(dshOutDir, "lib", "client.js"),
   });
+  const dshClientRaw = dshClientRes.outputFiles?.[0]?.text || "";
+  const wrapDshClient = (moduleId) =>
+    `window.__ModuleLoader__.load({\n  id: ${JSON.stringify(moduleId)},\n  factory: (require) => {\n    var module = { exports: {} };\n    var exports = module.exports;\n    Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });\n${dshClientRaw}\n    return module.exports;\n  }\n});\n`;
+  fs.writeFileSync(path.join(dshOutDir, "lib", "client.js"), wrapDshClient(dshPkgName), "utf8");
+
+  // Emit root-package DSH bundle adapter (dist/dsh-root/) so installing @hongmaple0820/memloom directly in DSH works cleanly
+  const rootPkgName = pkgJson.name || "@hongmaple0820/memloom";
+  const dshRootDir = path.join(rootDir, "dist", "dsh-root");
+  fs.rmSync(dshRootDir, { recursive: true, force: true });
+  fs.mkdirSync(dshRootDir, { recursive: true });
+  fs.writeFileSync(path.join(dshRootDir, "client.js"), wrapDshClient(rootPkgName), "utf8");
+  fs.writeFileSync(
+    path.join(dshRootDir, "cordis.patch.yml"),
+    `- insert:\n    - id: memloom\n      name: '${rootPkgName}/dsh'\n`,
+    "utf8",
+  );
+
   fs.copyFileSync(path.join(binDir, "memloom-mcp.mjs"), path.join(dshOutDir, "bin", "memloom-mcp.mjs"));
   fs.copyFileSync(builtHtml, path.join(dshOutDir, "ui", "workbench.html"));
   if (fs.existsSync(rootLicense)) {
     fs.copyFileSync(rootLicense, path.join(dshOutDir, "LICENSE"));
   }
+  if (fs.existsSync(rootNotices)) {
+    fs.copyFileSync(rootNotices, path.join(dshOutDir, "THIRD-PARTY-NOTICES.md"));
+  }
   writeJson(path.join(dshOutDir, "package.json"), {
-    name: "dsh-memloom-bridge",
+    name: dshPkgName,
     version,
-    description: "Thin Cordis sidebar shell & RPC bridge hosting Memloom Studio inside DeepSeek Harness.",
-    license: "SEE LICENSE IN LICENSE",
-    author: "鸿枫 (hongmaple)",
+    description: "Memloom Cordis sidebar shell, RPC bridge & shared memory tools for DeepSeek Harness (100% shared vault across all Memloom agents).",
+    ...sharedMeta,
     type: "module",
+    keywords: ["deepseek-harness", "deepseek-harness-plugin", "dsh-plugin", "ai-agent", "memory", "memloom", "mnemon"],
     engines: {
       node: ">=20",
-      dsh: ">=0.2.0-rc.2 <0.2.1-0 || >=0.2.1-rc.1 <0.3.0-0",
+      dsh: ">=0.2.0-rc.2",
     },
-    main: "lib/index.js",
+    main: "./lib/index.js",
     exports: {
       ".": "./lib/index.js",
       "./client": "./lib/client.js",
       "./package.json": "./package.json",
+      "./cordis.patch.yml": "./cordis.patch.yml",
     },
-    files: ["lib", "bin", "ui", "cordis.patch.yml", "README.md", "LICENSE"],
+    files: ["lib", "bin", "ui", "cordis.patch.yml", "README.md", "LICENSE", "THIRD-PARTY-NOTICES.md"],
     dsh: {
       bundle: {
         patch: "./cordis.patch.yml",
@@ -368,24 +405,32 @@ async function buildPluginBundle() {
     },
     peerDependencies: {
       "@deepseek-ai/cordis": "^4.0.4",
-      react: "^18.2.0",
+      react: "^18.2.0 || ^19.0.0",
+    },
+    peerDependenciesMeta: {
+      "@deepseek-ai/cordis": { optional: true },
+      react: { optional: true },
     },
   });
   fs.writeFileSync(
     path.join(dshOutDir, "cordis.patch.yml"),
-    `- insert:\n    - id: memloom-bridge\n      name: dsh-memloom-bridge\n`,
+    `- insert:\n    - id: memloom\n      name: '${dshPkgName}'\n`,
     "utf8",
   );
   fs.writeFileSync(
     path.join(dshOutDir, "README.md"),
-    `# dsh-memloom-bridge\n\nThin Cordis UI shell for DeepSeek Harness that embeds Memloom Studio over \`/memloom-studio\` RPC without duplicating UI code.\n\nInstall into a DSH plugin directory with \`memloom install-plugin dsh\`.\n`,
+    `# ${dshPkgName}\n\nMemloom Cordis plugin for DeepSeek Harness: embeds Memloom Studio in the sidebar over \`/memloom-studio\` RPC and registers core Memloom memory tools backed by the shared cross-agent vault (\`~/.mnemon\` / \`~/.memloom\`).\n\nInstall directly in DeepSeek Harness Plugin Manager:\n\n\`\`\`text\n${dshPkgName}\n\`\`\`\n`,
     "utf8",
   );
-  console.log(`Built DSH Cordis shell bundle: ${dshOutDir}`);
+  console.log(`Built DSH Cordis shell bundle (${dshPkgName}): ${dshOutDir}`);
 
-  // 11. Emit OpenCode ESM plugin bundle (tools + system.transform + session.idle)
+  // 11. Emit OpenCode ESM plugin bundle (@hongmaple0820/opencode-memloom)
+  const opencodePkgName = "@hongmaple0820/opencode-memloom";
   const opencodeOutDir = path.join(rootDir, "dist", "opencode-plugin");
   seedRuntimeAssets(opencodeOutDir, false);
+  if (fs.existsSync(rootNotices)) {
+    fs.copyFileSync(rootNotices, path.join(opencodeOutDir, "THIRD-PARTY-NOTICES.md"));
+  }
   await esbuild.build({
     entryPoints: [path.join(rootDir, "src", "opencode-magpie", "plugin.ts")],
     bundle: true,
@@ -399,30 +444,34 @@ async function buildPluginBundle() {
     outfile: path.join(opencodeOutDir, "index.mjs"),
   });
   writeJson(path.join(opencodeOutDir, "package.json"), {
-    name: "opencode-memloom",
+    name: opencodePkgName,
     version,
-    description,
-    license: "SEE LICENSE IN LICENSE",
-    author: "鸿枫 (hongmaple)",
+    description: "Memloom OpenCode plugin exposing shared memory tools, L0/L1 context injection, skills, and Browser Studio fallback.",
+    ...sharedMeta,
     type: "module",
     main: "./index.mjs",
     exports: {
       ".": "./index.mjs",
       "./package.json": "./package.json",
     },
-    keywords: ["opencode", "opencode-plugin", "mcp", "memory", "memloom"],
+    files: ["index.mjs", "bin", "ui", "skills", "README.md", "LICENSE", "THIRD-PARTY-NOTICES.md"],
+    keywords: ["opencode", "opencode-plugin", "mcp", "memory", "memloom", "mnemon"],
     engines: { node: ">=20" },
   });
   fs.writeFileSync(
     path.join(opencodeOutDir, "README.md"),
-    `# opencode-memloom\n\nOpenCode plugin exposing Memloom tools, L0/L1 context injection, skills, and automatic Browser Studio fallback.\n\nInstall via \`memloom install-plugin opencode\`.\n`,
+    `# ${opencodePkgName}\n\nOpenCode plugin exposing Memloom tools, L0/L1 context injection, skills, and automatic Browser Studio fallback backed by the shared cross-agent vault.\n\nInstall via OpenCode plugin config (\`${opencodePkgName}\`) or \`npx -y @hongmaple0820/memloom install-plugin opencode\`.\n`,
     "utf8",
   );
-  console.log(`Built OpenCode plugin bundle: ${opencodeOutDir}`);
+  console.log(`Built OpenCode plugin bundle (${opencodePkgName}): ${opencodeOutDir}`);
 
-  // 12. Emit Magpie Page + Tools plugin bundle (magpie.page + magpie.hooks + shared tools entry)
+  // 12. Emit Magpie Page + Tools plugin bundle (@hongmaple0820/magpie-memloom)
+  const magpiePkgName = "@hongmaple0820/magpie-memloom";
   const magpieOutDir = path.join(rootDir, "dist", "magpie-plugin");
   seedRuntimeAssets(magpieOutDir, false);
+  if (fs.existsSync(rootNotices)) {
+    fs.copyFileSync(rootNotices, path.join(magpieOutDir, "THIRD-PARTY-NOTICES.md"));
+  }
   fs.copyFileSync(path.join(opencodeOutDir, "index.mjs"), path.join(magpieOutDir, "index.mjs"));
   await esbuild.build({
     entryPoints: [path.join(rootDir, "src", "opencode-magpie", "magpie-hooks.ts")],
@@ -448,15 +497,18 @@ async function buildPluginBundle() {
     "utf8",
   );
   writeJson(path.join(magpieOutDir, "package.json"), {
-    name: "magpie-memloom",
+    name: magpiePkgName,
     version,
-    description: "Memloom Cognitive & Procedural Memory page and shared tools plugin for Magpie.",
-    license: "SEE LICENSE IN LICENSE",
-    author: "鸿枫 (hongmaple)",
+    description: "Memloom Cognitive & Procedural Memory page and shared tools plugin for Magpie (100% shared vault across all Memloom agents).",
+    ...sharedMeta,
     type: "module",
     main: "./index.mjs",
-    files: ["index.mjs", "memloom.hooks.mjs", "page", "bin", "ui", "skills", "README.md", "LICENSE"],
-    keywords: ["magpie", "magpie-plugin", "magpie-page", "magpie-tools", "opencode-plugin", "memloom"],
+    exports: {
+      ".": "./index.mjs",
+      "./package.json": "./package.json",
+    },
+    files: ["index.mjs", "memloom.hooks.mjs", "page", "bin", "ui", "skills", "README.md", "LICENSE", "THIRD-PARTY-NOTICES.md"],
+    keywords: ["magpie", "magpie-plugin", "magpie-page", "magpie-tools", "opencode-plugin", "memloom", "mnemon"],
     engines: {
       magpie: ">=0.1.1318",
       node: ">=20",
@@ -486,10 +538,10 @@ async function buildPluginBundle() {
   });
   fs.writeFileSync(
     path.join(magpieOutDir, "README.md"),
-    `# magpie-memloom\n\nMagpie native dashboard page (\`magpie.page\` + \`magpie.hooks\`) + dual-compatible Memloom Tools plugin.\n\nInstall via \`memloom install-plugin magpie\`.\n`,
+    `# ${magpiePkgName}\n\nMagpie native dashboard page (\`magpie.page\` + \`magpie.hooks\`) + dual-compatible Memloom Tools plugin backed by the shared cross-agent vault.\n\nInstall in Magpie via \`${magpiePkgName}@latest\` or \`npx -y @hongmaple0820/memloom install-plugin magpie\`.\n`,
     "utf8",
   );
-  console.log(`Built Magpie plugin bundle: ${magpieOutDir}`);
+  console.log(`Built Magpie plugin bundle (${magpiePkgName}): ${magpieOutDir}`);
 }
 
 buildPluginBundle().catch((err) => {

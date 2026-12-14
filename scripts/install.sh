@@ -152,8 +152,8 @@ apply_host_hooks() {
     local patch_dir="${HOME_DIR}/.dsh/profiles/desktop"
     local patch_file="${patch_dir}/cordis.patch.yml"
     mkdir -p "$patch_dir"
-    if [ ! -f "$patch_file" ] || ! grep -q "dsh-memloom-bridge" "$patch_file"; then
-      printf "\n- insert:\n    - id: memloom-bridge\n      name: dsh-memloom-bridge\n" >> "$patch_file"
+    if [ ! -f "$patch_file" ] || ! grep -Eq "@hongmaple0820/dsh-memloom|dsh-memloom-bridge" "$patch_file"; then
+      printf "\n- insert:\n    - id: memloom\n      name: '@hongmaple0820/dsh-memloom'\n" >> "$patch_file"
     fi
   fi
 
