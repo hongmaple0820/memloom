@@ -1,7 +1,8 @@
 # Memloom 双轨自动化发版与离线分发指南
 
 > 适用仓库：`hongmaple0820/memloom`（`@hongmaple0820/memloom`）  
-> 核心目标：**一条命令完成构建校验、npm 浏览器一键授权发布、全仓 8 处版本号同步、8 平台离线 ZIP 与 `.tgz` 打包，以及 GitHub Releases 分发。**
+> 核心目标：**一条命令完成构建校验、npm 浏览器一键授权发布、全仓版本号同步（含官网数据、CHANGELOG、ROADMAP 与三份 README）、8 平台离线 ZIP 与 `.tgz` 打包，以及 GitHub Releases 分发。**
+> 发版前门禁：`npm run docs:health` 校验 i18n / DOM 契约 / CLI 命令契约 / 发布面版本同步 / `docs/pages` 清单哈希；`npm run build` 会自动重新生成文档清单。
 
 ---
 

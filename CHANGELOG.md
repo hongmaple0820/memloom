@@ -10,13 +10,19 @@
 - **官网**：新增「更新路线图 / Roadmap」与「版本更新说明 / Changelog」板块，导航直达，中英双语，数据由 `docs/releases.js` 单一维护。
 - **交互式 CLI 2.0**：`memloom` 无参数进入品牌化交互中心；`setup` 向导增加品牌横幅（版本、作者、官网、协议）、步骤进度与结果摘要；`update` / `uninstall` 在 TTY 下改为「预览 → 确认 → 执行 → 总结」流程，非 TTY 保持纯 JSON 输出。
 - **开源规范**：补充官网路线图/更新日志与交互式安装/更新/卸载体验的规范条款。
+- **站内文档中心**：新增双语教程（`TUTORIALS.md`）、FAQ（`FAQ.md`）与零依赖 Markdown 阅读器（`#doc/<slug>` 深链、目录、代码复制、图片放大），README / LICENSE / ROADMAP / CHANGELOG / 发版指南均可站内阅读。
+- **在线留言与访问统计**：留言板读取真实 GitHub Issues（`guestbook` 标签），发布走预填 Issue；页脚接入 Vercount 主备端点的聚合访问计数，两端不可用时明确降级为 `—`。
+- **文档质量门禁**：新增 `docs:health`（i18n 对齐、DOM 契约、CLI 命令契约、教程四要素、发版同步、清单哈希），`build` 自动预渲染文档，`release:check` 与发版流程强制校验。
 
 ### English
 - **Website**: added Roadmap and Changelog sections with bilingual content driven by a single `docs/releases.js` data file.
 - **Interactive CLI 2.0**: running `memloom` with no arguments opens a branded interactive hub; `setup` gains a branded banner (version, author, website, license), step progress and a result summary; `update` / `uninstall` now follow a preview → confirm → execute → summary flow in a TTY while keeping pure JSON output for non-TTY automation.
 - **Open-source spec**: documented roadmap/changelog and interactive install/update/uninstall UX requirements.
+- **In-site docs center**: added bilingual tutorials (`TUTORIALS.md`), FAQ (`FAQ.md`) and a zero-dependency Markdown reader (`#doc/<slug>` deep links, TOC, copy buttons, image zoom); README / LICENSE / ROADMAP / CHANGELOG / release guide are readable on the site.
+- **Guestbook and visit counters**: the guestbook reads real GitHub Issues (`guestbook` label) and publishes through a prefilled issue; the footer shows aggregate Vercount counters with a primary + CN fallback and an explicit `—` degraded state.
+- **Docs quality gate**: added `docs:health` (i18n parity, DOM contract, CLI command contract, tutorial four elements, release sync, manifest hashes); `build` prerenders the docs and `release:check` plus the release flow enforce the gate.
 
-## [5.0.12] — 2026-12-15
+## 5.0.12 - 2026-12-15
 
 ### 中文
 - 新增 **Orca v2 原生侧边栏面板插件**（`orca` 平台，随 `install-plugin orca` 安装），修复 Studio 空闲竞态。
@@ -32,7 +38,7 @@
 - **Studio v5.7**: fixed-shell sticky toolbars, Skill Market 2.0, batch self-healing and layout refinements.
 - Bound every `[data-version]` placeholder on the website to `package.json` and refreshed the six Studio plates.
 
-## [5.0.11] — 2026-12-15
+## 5.0.11 - 2026-12-15
 
 ### 中文
 - 对齐 DSH Cordis `webServer` 扩展方式，补全错误详情。
@@ -42,7 +48,7 @@
 - Aligned the DSH Cordis `webServer` extension contract and surfaced richer error details.
 - Fixed the Magpie page title and launcher timeout handling.
 
-## [5.0.10] — 2026-12-14
+## 5.0.10 - 2026-12-14
 
 ### 中文
 - 接入 DSH 桌面 profile、Magpie npm 规格与 OpenCode 插件数组，ZCode 安装改为非覆盖式复制。
@@ -52,7 +58,7 @@
 - Wired the DSH desktop profile, Magpie npm spec and OpenCode plugin array; ZCode installs now copy without clobbering existing files.
 - Release scripts keep a full TTY for npm web 2FA, inherit the Windows proxy and retry idempotently.
 
-## [5.0.9] — 2026-12-14
+## 5.0.9 - 2026-12-14
 
 ### 中文
 - 根包双兼容与 9 个独立作用域平台插件包拆分发布。
@@ -62,7 +68,7 @@
 - Shipped the dual-compatible root package plus nine independent scoped platform plugin packages.
 - Collapsed the Chinese README to one source of truth with an English mirror and restored the Star History chart.
 
-## [5.0.4] — 2026-12-07
+## 5.0.4 - 2026-12-07
 
 ### 中文
 - 协议升级为 **Memloom Community License v2.0**（制品免费含商用 / 源码商用付费双轨）。
@@ -74,7 +80,7 @@
 - Rebuilt the site in the "Loom Archive" design language: zero-build, bilingual, light and dark themes.
 - Added X, Bilibili and the 鸿枫技术栈 WeChat Official Account QR code plus author contacts.
 
-## [5.0.1] — 2026-12-07
+## 5.0.1 - 2026-12-07
 
 ### 中文
 - 新增双轨发版脚本（npm 浏览器授权发布 + GitHub Releases 离线 ZIP / `.tgz`）。
@@ -84,7 +90,7 @@
 - Added dual-track release scripts (npm browser-auth publishing + GitHub Releases offline ZIP / `.tgz`).
 - Added six Studio plates and four install modes (npx / npm / offline ZIP / source) to the site and fixed QR rendering.
 
-## [5.0.0] — 2026-12-03
+## 5.0.0 - 2026-12-03
 
 ### 中文
 - 首个 v5 正式版：Preact Studio、12 Agent 插件矩阵、自动更新中心、纯文件分层记忆引擎与 MCP 服务。

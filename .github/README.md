@@ -6,6 +6,7 @@ English | [简体中文](../README.md)
 > **License:** [Memloom Community License v2.0](../LICENSE) (artifacts are free to use, including commercially; commercial use of the source requires a paid license)
 > **Website / Docs:** <https://hongmaple0820.github.io/memloom/> · **Issues:** <https://github.com/hongmaple0820/memloom/issues> · **Commercial licensing:** 2496155694@qq.com
 > **Changelog:** [CHANGELOG.md](../CHANGELOG.md) · [site #changelog](https://hongmaple0820.github.io/memloom/#changelog) · **Roadmap:** [ROADMAP.md](../ROADMAP.md) · [site #roadmap](https://hongmaple0820.github.io/memloom/#roadmap)
+> **Tutorials:** [TUTORIALS.md](../TUTORIALS.md) · [site #learn](https://hongmaple0820.github.io/memloom/#learn) · **FAQ:** [FAQ.md](../FAQ.md) · [site #faq](https://hongmaple0820.github.io/memloom/#faq) · **Docs & guestbook:** [site #guestbook](https://hongmaple0820.github.io/memloom/#guestbook)
 
 ## Visual Tour of Memloom Studio v5.8
 
@@ -261,6 +262,9 @@ Copyright (c) 2026 鸿枫 (hongmaple). Third-party components are listed in [THI
 
 - **Changelog**: [CHANGELOG.md](../CHANGELOG.md) · site [hongmaple0820.github.io/memloom/#changelog](https://hongmaple0820.github.io/memloom/#changelog)
 - **Roadmap**: [ROADMAP.md](../ROADMAP.md) · site [hongmaple0820.github.io/memloom/#roadmap](https://hongmaple0820.github.io/memloom/#roadmap)
+- **Tutorials**: [TUTORIALS.md](../TUTORIALS.md) · site [hongmaple0820.github.io/memloom/#learn](https://hongmaple0820.github.io/memloom/#learn) (prerequisites / commands / expected result / rollback)
+- **FAQ**: [FAQ.md](../FAQ.md) · site [hongmaple0820.github.io/memloom/#faq](https://hongmaple0820.github.io/memloom/#faq)
+- **In-site docs & guestbook**: [reader](https://hongmaple0820.github.io/memloom/#doc/readme) · [guestbook](https://hongmaple0820.github.io/memloom/#guestbook) · [visitor counters](https://hongmaple0820.github.io/memloom/#sitePulse)
 
 ---
 

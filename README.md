@@ -6,6 +6,7 @@
 > **许可证：** [Memloom 社区许可协议 v2.0](LICENSE)（使用发布的制品免费，含商业使用；源码商用需付费授权）
 > **官网 / 文档：** <https://hongmaple0820.github.io/memloom/> · **问题反馈：** <https://github.com/hongmaple0820/memloom/issues> · **商业授权：** 2496155694@qq.com
 > **更新日志：** [CHANGELOG.md](CHANGELOG.md) · [官网 #changelog](https://hongmaple0820.github.io/memloom/#changelog) · **更新路线图：** [ROADMAP.md](ROADMAP.md) · [官网 #roadmap](https://hongmaple0820.github.io/memloom/#roadmap)
+> **教程：** [TUTORIALS.md](TUTORIALS.md) · [官网 #learn](https://hongmaple0820.github.io/memloom/#learn) · **常见问题：** [FAQ.md](FAQ.md) · [官网 #faq](https://hongmaple0820.github.io/memloom/#faq) · **站内文档 / 留言：** [官网 #guestbook](https://hongmaple0820.github.io/memloom/#guestbook)
 
 ## Memloom Studio v5.8 核心界面一览
 
@@ -261,6 +262,9 @@ npm 包（`@hongmaple0820/memloom`）、GitHub Release 离线包、插件包，*
 
 - **更新日志**：[CHANGELOG.md](CHANGELOG.md) · 官网 [hongmaple0820.github.io/memloom/#changelog](https://hongmaple0820.github.io/memloom/#changelog)
 - **更新路线图**：[ROADMAP.md](ROADMAP.md) · 官网 [hongmaple0820.github.io/memloom/#roadmap](https://hongmaple0820.github.io/memloom/#roadmap)
+- **教程**：[TUTORIALS.md](TUTORIALS.md) · 官网 [hongmaple0820.github.io/memloom/#learn](https://hongmaple0820.github.io/memloom/#learn)（四要素：前置条件 / 命令 / 预期结果 / 注意事项）
+- **常见问题**：[FAQ.md](FAQ.md) · 官网 [hongmaple0820.github.io/memloom/#faq](https://hongmaple0820.github.io/memloom/#faq)
+- **站内文档与留言**：官网 [阅读器](https://hongmaple0820.github.io/memloom/#doc/readme) · [留言板](https://hongmaple0820.github.io/memloom/#guestbook) · [访问统计](https://hongmaple0820.github.io/memloom/#sitePulse)
 
 ---
 
