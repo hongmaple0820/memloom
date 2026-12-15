@@ -270,91 +270,103 @@ export function CompositionView(props: {
   };
 
   return (
-    <div>
-      <div class="page-head">
-        <div>
-          <h1>{t("compTitle")}</h1>
-          <p>{t("compSub")}</p>
-        </div>
-        <div class="head-actions">
-          <button type="button" class="btn btn-soft btn-sm" onClick={() => setDrawer("extensions")}>
-            <Icon name="plus" size={13} />
-            <span>{t("compAddExtension")}</span>
-          </button>
+    <div class="view-shell">
+      <div class="view-header">
+        <div class="page-head">
+          <div>
+            <h1>{t("compTitle")}</h1>
+            <p>{t("compSub")}</p>
+          </div>
+          <div class="head-actions">
+            <button type="button" class="btn btn-soft btn-sm" onClick={() => setDrawer("extensions")}>
+              <Icon name="plus" size={13} />
+              <span>{t("compAddExtension")}</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      <section class="comp-section">
-        <h2 class="comp-section-title">{t("compMainStrategies")}</h2>
-        <div class="comp-grid">{strategies.map((s) => renderCard(s, "strategy"))}</div>
-      </section>
+      <div class="view-scroll">
+        <section class="comp-section">
+          <h2 class="comp-section-title">{t("compMainStrategies")}</h2>
+          <div class="comp-grid">{strategies.map((s) => renderCard(s, "strategy"))}</div>
+        </section>
 
-      <section class="comp-section">
-        <h2 class="comp-section-title">{t("compSources")}</h2>
-        <div class="comp-grid">{sources.map((s) => renderCard(s, "source"))}</div>
-      </section>
+        <section class="comp-section">
+          <h2 class="comp-section-title">{t("compSources")}</h2>
+          <div class="comp-grid">{sources.map((s) => renderCard(s, "source"))}</div>
+        </section>
 
-      <section class="comp-section">
-        <h2 class="comp-section-title">{t("compEnhancements")}</h2>
-        <div class="comp-grid">{enhancements.map((e) => renderCard(e, "enhancement"))}</div>
-      </section>
+        <section class="comp-section">
+          <h2 class="comp-section-title">{t("compEnhancements")}</h2>
+          <div class="comp-grid">{enhancements.map((e) => renderCard(e, "enhancement"))}</div>
+        </section>
 
-      <section class="comp-section">
-        <h2 class="comp-section-title">{t("compProviders")}</h2>
-        <div class="comp-grid">{providers.map((p) => renderCard(p, "provider"))}</div>
-      </section>
+        <section class="comp-section">
+          <h2 class="comp-section-title">{t("compProviders")}</h2>
+          <div class="comp-grid">{providers.map((p) => renderCard(p, "provider"))}</div>
+        </section>
 
-      <section class="comp-section">
-        <div class="row" style={{ justifyContent: "space-between", marginBottom: "8px" }}>
-          <h2 class="comp-section-title" style={{ margin: 0 }}>{t("compExtensions")} ({extensions.length})</h2>
-          <button type="button" class="btn btn-sm" onClick={() => setDrawer("extensions")}>
-            <Icon name="plus" size={12} />
-            <span>{t("compAddExtension")}</span>
-          </button>
-        </div>
-        {extensions.length === 0 ? (
-          <div class="empty-box">{t("compExtEmpty")}</div>
-        ) : (
-          <div class="list-group">
-            {extensions.map((ex) => (
-              <div key={ex.id} class="list-row">
-                <div class="row" style={{ justifyContent: "space-between" }}>
-                  <div class="row">
-                    <strong>{ex.name}</strong>
-                    <span class="chip chip-indigo">{ex.kind}</span>
-                    <span class="mono">{ex.endpointOrPath}</span>
-                  </div>
-                  <div class="row">
-                    <Switch
-                      checked={ex.enabled}
-                      onChange={async () => {
-                        await callServer("memloom_app_extension_action", {
-                          op: "toggle",
-                          id: ex.id,
-                          enabled: !ex.enabled,
-                        });
-                        await props.onRefresh();
-                      }}
-                    />
-                    <ConfirmButton
-                      label={t("btnDelete")}
-                      t={t}
-                      onConfirm={async () => {
-                        await callServer("memloom_app_extension_action", { op: "remove", id: ex.id });
-                        props.onToast(t("toastDeleted"));
-                        await props.onRefresh();
-                      }}
-                    />
-                  </div>
-                </div>
-                {ex.description && (
-                  <div style={{ fontSize: "12px", color: "var(--ink-2)", marginTop: "4px" }}>{ex.description}</div>
-                )}
-              </div>
-            ))}
+        <section class="comp-section">
+          <div class="row" style={{ justifyContent: "space-between", marginBottom: "8px" }}>
+            <h2 class="comp-section-title" style={{ margin: 0 }}>{t("compExtensions")} ({extensions.length})</h2>
+            <button type="button" class="btn btn-sm" onClick={() => setDrawer("extensions")}>
+              <Icon name="plus" size={12} />
+              <span>{t("compAddExtension")}</span>
+            </button>
           </div>
-        )}
-      </section>
+          {extensions.length === 0 ? (
+            <div class="empty-box">{t("compExtEmpty")}</div>
+          ) : (
+            <div class="list-group">
+              {extensions.map((ex) => (
+                <div key={ex.id} class="list-row">
+                  <div class="row" style={{ justifyContent: "space-between" }}>
+                    <div class="row">
+                      <strong>{ex.name}</strong>
+                      <span class="chip chip-indigo">{ex.kind}</span>
+                      <span class="mono">{ex.endpointOrPath}</span>
+                    </div>
+                    <div class="row">
+                      <Switch
+                        checked={ex.enabled}
+                        onChange={async () => {
+                          try {
+                            await callServer("memloom_app_extension_action", {
+                              op: "toggle",
+                              id: ex.id,
+                              enabled: !ex.enabled,
+                            });
+                            await props.onRefresh();
+                          } catch (err) {
+                            props.onToast(String(err), true);
+                          }
+                        }}
+                      />
+                      <ConfirmButton
+                        label={t("btnDelete")}
+                        t={t}
+                        onConfirm={async () => {
+                          try {
+                            await callServer("memloom_app_extension_action", { op: "remove", id: ex.id });
+                            props.onToast(t("toastDeleted"));
+                            await props.onRefresh();
+                          } catch (err) {
+                            props.onToast(String(err), true);
+                          }
+                        }}
+                      />
+                    </div>
+                  </div>
+                  {ex.description && (
+                    <div style={{ fontSize: "12px", color: "var(--ink-2)", marginTop: "4px" }}>{ex.description}</div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
 
       <Drawer
         open={drawer === "strategy"}
@@ -588,18 +600,22 @@ export function CompositionView(props: {
             class="btn btn-primary"
             onClick={async () => {
               if (!extName.trim()) return;
-              await callServer("memloom_app_extension_action", {
-                op: "upsert",
-                name: extName.trim(),
-                kind: extKind,
-                endpointOrPath: extEndpoint.trim(),
-                description: extDesc.trim() || undefined,
-              });
-              setExtName("");
-              setExtEndpoint("");
-              setExtDesc("");
-              setDrawer(null);
-              await props.onRefresh();
+              try {
+                await callServer("memloom_app_extension_action", {
+                  op: "upsert",
+                  name: extName.trim(),
+                  kind: extKind,
+                  endpointOrPath: extEndpoint.trim(),
+                  description: extDesc.trim() || undefined,
+                });
+                setExtName("");
+                setExtEndpoint("");
+                setExtDesc("");
+                setDrawer(null);
+                await props.onRefresh();
+              } catch (err) {
+                props.onToast(String(err), true);
+              }
             }}
           >
             {t("btnSave")}

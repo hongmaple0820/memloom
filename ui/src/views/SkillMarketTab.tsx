@@ -89,30 +89,51 @@ export function SkillMarketTab(props: {
   t: TranslatorFn;
   deployTargets: Record<string, boolean>;
   onToggleDeployTarget: (tg: string, checked: boolean) => void;
+  onOpenInLibrary: (slug: string) => void;
   onRefresh: () => Promise<void>;
   onToast: (msg: string, isError?: boolean) => void;
 }) {
   const { t, locale } = props;
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
+  const [stateFilter, setStateFilter] = useState<"all" | "available" | "installed" | "update">("all");
+  const [sortBy, setSortBy] = useState<"popular" | "name" | "state">("popular");
   const [items, setItems] = useState<MarketItem[]>([]);
+  const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>({});
   const [sources, setSources] = useState(props.data.marketSources ?? []);
-  const [searching, setSearching] = useState(false);
+  const [searching, setSearching] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize] = useState(20);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
+  const [showBackTop, setShowBackTop] = useState(false);
 
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [preview, setPreview] = useState<PreviewData | null>(null);
   const [installing, setInstalling] = useState(false);
+  const [installingSlug, setInstallingSlug] = useState("");
 
   const [sourcesDrawer, setSourcesDrawer] = useState(false);
   const [newSourceLoc, setNewSourceLoc] = useState("");
   const [addingSource, setAddingSource] = useState(false);
 
   const mountedRef = useRef(true);
+  const reqSeqRef = useRef(0);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const cacheRef = useRef<
+    Map<
+      string,
+      {
+        items: MarketItem[];
+        total: number;
+        page: number;
+        totalPages: number;
+        categoryCounts: Record<string, number>;
+      }
+    >
+  >(new Map());
+
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -120,36 +141,86 @@ export function SkillMarketTab(props: {
     };
   }, []);
 
-  const runSearch = async (qVal: string, catVal: string, pageNum = 1) => {
+  const runSearch = async (
+    qVal: string,
+    catVal: string,
+    pageNum = 1,
+    stFilter = stateFilter,
+    sortVal = sortBy,
+    bypassCache = false,
+  ) => {
+    const cacheKey = `${qVal.trim().toLowerCase()}|${catVal}|${stFilter}|${sortVal}|${pageNum}`;
+    const cached = !bypassCache ? cacheRef.current.get(cacheKey) : undefined;
+    if (cached) {
+      setItems(cached.items);
+      setTotal(cached.total);
+      setPage(cached.page);
+      setTotalPages(cached.totalPages);
+      setCategoryCounts(cached.categoryCounts);
+      setSearching(false);
+      return;
+    }
+
+    const seq = ++reqSeqRef.current;
     setSearching(true);
     try {
       const res = await callServer("memloom_app_skill_action", {
         op: "market_search",
         query: qVal,
         category: catVal === "all" ? undefined : catVal,
+        stateFilter: stFilter,
+        sortBy: sortVal,
         page: pageNum,
         pageSize,
       });
-      if (!mountedRef.current) return;
-      setItems((res.items as MarketItem[]) || []);
-      setTotal(typeof res.total === "number" ? res.total : 0);
-      setPage(typeof res.page === "number" ? res.page : 1);
-      setTotalPages(typeof res.totalPages === "number" ? res.totalPages : 0);
+      if (!mountedRef.current || seq !== reqSeqRef.current) return;
+      const nextItems = (res.items as MarketItem[]) || [];
+      const nextTotal = typeof res.total === "number" ? res.total : 0;
+      const nextPage = typeof res.page === "number" ? res.page : 1;
+      const nextTotalPages = typeof res.totalPages === "number" ? res.totalPages : 0;
+      const nextCatCounts = (res.categoryCounts as Record<string, number> | undefined) || {};
+      setItems(nextItems);
+      setTotal(nextTotal);
+      setPage(nextPage);
+      setTotalPages(nextTotalPages);
+      setCategoryCounts(nextCatCounts);
       if (Array.isArray(res.sources)) setSources(res.sources as typeof sources);
+      cacheRef.current.set(cacheKey, {
+        items: nextItems,
+        total: nextTotal,
+        page: nextPage,
+        totalPages: nextTotalPages,
+        categoryCounts: nextCatCounts,
+      });
     } catch (err) {
-      if (mountedRef.current) props.onToast(String(err), true);
+      if (mountedRef.current && seq === reqSeqRef.current) props.onToast(String(err), true);
     } finally {
-      if (mountedRef.current) setSearching(false);
+      if (mountedRef.current && seq === reqSeqRef.current) setSearching(false);
     }
   };
 
+  const prevSkillsLenRef = useRef(props.data.skills.length);
   useEffect(() => {
-    setPage(1); // Reset to page 1 when search changes
+    if (prevSkillsLenRef.current !== props.data.skills.length) {
+      prevSkillsLenRef.current = props.data.skills.length;
+      cacheRef.current.clear();
+      void runSearch(query, category, page, stateFilter, sortBy, true);
+    }
+  }, [props.data.skills.length]);
+
+  useEffect(() => {
+    setPage(1);
+    const delay = !query.trim() ? 0 : 200;
     const timer = window.setTimeout(() => {
-      void runSearch(query, category, 1);
-    }, 280);
+      void runSearch(query, category, 1, stateFilter, sortBy, false);
+    }, delay);
     return () => window.clearTimeout(timer);
-  }, [query, category, props.data.skills.length]);
+  }, [query, category, stateFilter, sortBy]);
+
+  const activeTargets = () =>
+    Object.entries(props.deployTargets)
+      .filter(([, v]) => v)
+      .map(([k]) => k);
 
   const openPreview = async (item: MarketItem) => {
     setPreviewOpen(true);
@@ -168,23 +239,41 @@ export function SkillMarketTab(props: {
     }
   };
 
+  const quickInstall = async (item: MarketItem) => {
+    setInstallingSlug(item.slug);
+    try {
+      const res = await callServer("memloom_app_skill_action", {
+        op: "market_install",
+        item,
+        targets: activeTargets(),
+      });
+      const sk = res.skill as { slug?: string } | undefined;
+      props.onToast(t("marketQuickInstallOk", { slug: String(sk?.slug || item.slug) }));
+      cacheRef.current.clear();
+      await props.onRefresh();
+      await runSearch(query, category, page, stateFilter, sortBy, true);
+    } catch (err) {
+      props.onToast(String(err), true);
+    } finally {
+      if (mountedRef.current) setInstallingSlug("");
+    }
+  };
+
   const installFromPreview = async () => {
     if (!preview) return;
     setInstalling(true);
     try {
-      const targets = Object.entries(props.deployTargets)
-        .filter(([, v]) => v)
-        .map(([k]) => k);
       const res = await callServer("memloom_app_skill_action", {
         op: "market_install",
         item: preview.item,
-        targets,
+        targets: activeTargets(),
       });
       const sk = res.skill as { slug?: string } | undefined;
       props.onToast(t("toastMarketInstalled", { slug: String(sk?.slug || preview.item.slug) }));
       setPreviewOpen(false);
+      cacheRef.current.clear();
       await props.onRefresh();
-      await runSearch(query, category);
+      await runSearch(query, category, page, stateFilter, sortBy, true);
     } catch (err) {
       props.onToast(String(err), true);
     } finally {
@@ -210,7 +299,8 @@ export function SkillMarketTab(props: {
       if (count > 0) {
         props.onToast(t("toastMarketRefreshed", { count }));
       }
-      await runSearch(query, category);
+      cacheRef.current.clear();
+      await runSearch(query, category, 1, stateFilter, sortBy, true);
     } catch (err) {
       if (mountedRef.current) {
         props.onToast(String(err), true);
@@ -227,8 +317,13 @@ export function SkillMarketTab(props: {
     const displayTitle = locale === "zh-CN" && it.titleZh ? it.titleZh : it.title || it.slug;
     const displayDesc = locale === "zh-CN" && it.descriptionZh ? it.descriptionZh : it.description;
     const installsBadge = fmtInstalls(it.installs);
+    const isInstalled = it.installState === "installed";
+    const isBusyCard = installingSlug === it.slug;
     return (
-      <div key={`${it.sourceId}:${it.origin || ""}:${it.slug}`} class="market-card">
+      <div
+        key={`${it.sourceId}:${it.origin || ""}:${it.slug}`}
+        class={`market-card ${isInstalled ? "is-installed" : ""}`}
+      >
         <div class="row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
           <div style={{ minWidth: 0 }}>
             <div class="domain-name">{displayTitle}</div>
@@ -243,146 +338,266 @@ export function SkillMarketTab(props: {
           </div>
         </div>
 
-        <div style={{ fontSize: "12px", color: "var(--ink-2)", lineHeight: 1.5, flex: 1 }}>
-          {displayDesc}
-        </div>
+        <div class="market-card-desc">{displayDesc}</div>
 
-        <div class="row" style={{ justifyContent: "space-between", marginTop: "4px" }}>
-          <span class="mono">
+        <div class="market-card-actions">
+          <span class="mono" style={{ fontSize: "11px" }}>
             {installsBadge
               ? t("marketInstalls", { count: installsBadge })
               : it.sha256
                 ? `SHA256:${it.sha256.slice(0, 10)}`
                 : t("verifiedOnInstall")}
           </span>
-          <button
-            type="button"
-            class={`btn btn-sm ${it.installState === "update" ? "btn-primary" : it.installState === "installed" ? "btn-soft" : "btn-primary"}`}
-            onClick={() => void openPreview(it)}
-          >
-            <Icon name={it.installState === "update" ? "refresh" : "download"} size={12} />
-            <span>{it.installState === "update" ? t("btnUpdateSkill") : t("btnPreviewInstall")}</span>
-          </button>
+          <div class="row" style={{ flexShrink: 0 }}>
+            {isInstalled ? (
+              <button
+                type="button"
+                class="btn btn-soft btn-sm"
+                onClick={() => props.onOpenInLibrary(it.slug)}
+              >
+                <Icon name="book" size={12} />
+                <span>{t("btnOpenInLib")}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                class={`btn btn-primary btn-sm ${isBusyCard ? "is-loading" : ""}`}
+                disabled={Boolean(installingSlug)}
+                onClick={() => void quickInstall(it)}
+              >
+                <Icon name={it.installState === "update" ? "refresh" : "download"} size={12} />
+                <span>{it.installState === "update" ? t("btnUpdateSkill") : t("btnQuickInstall")}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              class="btn btn-sm"
+              onClick={() => void openPreview(it)}
+            >
+              <Icon name="search" size={12} />
+              <span>{t("btnAuditPreview")}</span>
+            </button>
+          </div>
         </div>
       </div>
     );
   };
 
-  return (
-    <div class="panel">
-      <div class="row" style={{ gap: "8px", marginBottom: "10px", flexWrap: "wrap" }}>
-        <input
-          class="input"
-          style={{ flex: 1, minWidth: "220px" }}
-          value={query}
-          placeholder={t("phMarketSearch")}
-          onInput={(e) => setQuery((e.currentTarget as HTMLInputElement).value)}
-        />
-        <button type="button" class={`btn btn-sm ${searching ? "is-loading" : ""}`} onClick={() => void refreshCatalog()}>
-          <Icon name="refresh" size={13} />
-          <span>{t("btnRefreshMarket")}</span>
-        </button>
-        <button type="button" class="btn btn-soft btn-sm" onClick={() => setSourcesDrawer(true)}>
-          <Icon name="sliders" size={13} />
-          <span>{t("btnManageSources", { count: sources.filter((s) => s.enabled).length })}</span>
-        </button>
-      </div>
+  const goPage = (nextPage: number) => {
+    scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    void runSearch(query, category, nextPage, stateFilter, sortBy, false);
+  };
 
-      {detectedSource && (
-        <div
-          class="inset-box row"
-          style={{ justifyContent: "space-between", marginBottom: "10px", padding: "8px 12px", gap: "8px" }}
-        >
-          <span class="mono" style={{ fontSize: "12px" }}>
-            {t("marketDetectSource", { label: detectedSource.label })}
-          </span>
-          <button
-            type="button"
-            class={`btn btn-primary btn-sm ${addingSource ? "is-loading" : ""}`}
-            disabled={addingSource}
-            onClick={async () => {
-              setAddingSource(true);
-              try {
-                const res = await callServer("memloom_app_skill_action", {
-                  op: "market_add_source",
-                  location: detectedSource.location,
-                });
-                if (Array.isArray(res.sources)) setSources(res.sources as typeof sources);
-                setQuery("");
-                props.onToast(t("toastMarketSourceAdded"));
-              } catch (err) {
-                props.onToast(String(err), true);
-              } finally {
-                setAddingSource(false);
-              }
-            }}
+  return (
+    <div class="market-shell">
+      <div class="market-toolbar">
+        <div class="row" style={{ gap: "8px", flexWrap: "wrap" }}>
+          <div class="search-box">
+            <span class="search-box-ico"><Icon name="search" size={14} /></span>
+            <input
+              class="input"
+              data-view-search
+              value={query}
+              placeholder={t("phMarketSearch")}
+              onInput={(e) => setQuery((e.currentTarget as HTMLInputElement).value)}
+            />
+            {query && (
+              <button
+                type="button"
+                class="search-box-clear"
+                title={t("btnClear")}
+                onClick={() => setQuery("")}
+              >
+                <Icon name="x" size={12} />
+              </button>
+            )}
+          </div>
+          <select
+            class="rail-select compact"
+            style={{ width: "auto" }}
+            aria-label="Install state filter"
+            value={stateFilter}
+            onChange={(e) => setStateFilter((e.currentTarget as HTMLSelectElement).value as typeof stateFilter)}
           >
-            {t("btnAddDetectedSource")}
+            <option value="all">{t("marketFilterAll")}</option>
+            <option value="available">{t("marketFilterAvailable")}</option>
+            <option value="installed">{t("marketFilterInstalled")}</option>
+            <option value="update">{t("marketFilterUpdate")}</option>
+          </select>
+          <select
+            class="rail-select compact"
+            style={{ width: "auto" }}
+            aria-label="Sort skills"
+            value={sortBy}
+            onChange={(e) => setSortBy((e.currentTarget as HTMLSelectElement).value as typeof sortBy)}
+          >
+            <option value="popular">{t("marketSortPopular")}</option>
+            <option value="name">{t("marketSortName")}</option>
+            <option value="state">{t("marketSortState")}</option>
+          </select>
+          <button type="button" class={`btn btn-sm ${searching ? "is-loading" : ""}`} onClick={() => void refreshCatalog()}>
+            <Icon name="refresh" size={13} />
+            <span>{t("btnRefreshMarket")}</span>
+          </button>
+          <button type="button" class="btn btn-soft btn-sm" onClick={() => setSourcesDrawer(true)}>
+            <Icon name="sliders" size={13} />
+            <span>{t("btnManageSources", { count: sources.filter((s) => s.enabled).length })}</span>
           </button>
         </div>
-      )}
 
-      <div class="cat-pills">
-        {CAT_LIST.map(([catId, lblKey]) => (
-          <button
-            type="button"
-            key={catId}
-            class={`cat-pill ${category === catId ? "active" : ""}`}
-            onClick={() => setCategory(catId)}
+        {detectedSource && (
+          <div
+            class="inset-box row"
+            style={{ justifyContent: "space-between", padding: "7px 12px", gap: "8px" }}
           >
-            {t(lblKey)}
-          </button>
-        ))}
+            <span class="mono" style={{ fontSize: "12px" }}>
+              {t("marketDetectSource", { label: detectedSource.label })}
+            </span>
+            <button
+              type="button"
+              class={`btn btn-primary btn-sm ${addingSource ? "is-loading" : ""}`}
+              disabled={addingSource}
+              onClick={async () => {
+                setAddingSource(true);
+                try {
+                  const res = await callServer("memloom_app_skill_action", {
+                    op: "market_add_source",
+                    location: detectedSource.location,
+                  });
+                  if (Array.isArray(res.sources)) setSources(res.sources as typeof sources);
+                  cacheRef.current.clear();
+                  setQuery("");
+                  props.onToast(t("toastMarketSourceAdded"));
+                  await runSearch("", category, 1, stateFilter, sortBy, true);
+                } catch (err) {
+                  props.onToast(String(err), true);
+                } finally {
+                  setAddingSource(false);
+                }
+              }}
+            >
+              {t("btnAddDetectedSource")}
+            </button>
+          </div>
+        )}
+
+        <div class="cat-pills-bar">
+          {CAT_LIST.map(([catId, lblKey]) => {
+            const cnt = categoryCounts[catId];
+            return (
+              <button
+                type="button"
+                key={catId}
+                class={`cat-pill ${category === catId ? "active" : ""}`}
+                onClick={() => setCategory(catId)}
+              >
+                <span>{t(lblKey)}</span>
+                {typeof cnt === "number" && <span class="cat-pill-count">{cnt}</span>}
+              </button>
+            );
+          })}
+        </div>
+
+        <div class="target-strip">
+          <span class="mono" style={{ fontSize: "11px", color: "var(--ink-3)" }}>
+            {t("marketDeployTargetsShort")}
+          </span>
+          {(["antigravity", "agents", "codex", "claude", "dsh"] as const).map((tg) => {
+            const active = Boolean(props.deployTargets[tg]);
+            return (
+              <button
+                type="button"
+                key={tg}
+                class={`target-pill ${active ? "active" : ""}`}
+                onClick={() => props.onToggleDeployTarget(tg, !active)}
+              >
+                {active && <Icon name="check" size={10} />}
+                <span>{tg}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {items.length === 0 ? (
-        <div class="empty-box">{searching ? t("loading") : t("marketEmpty")}</div>
-      ) : skillsShItems.length > 0 ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-          {listedItems.length > 0 && (
+      <div
+        ref={scrollRef}
+        class="market-scroll"
+        onScroll={(e) => {
+          const top = (e.currentTarget as HTMLDivElement).scrollTop;
+          setShowBackTop(top > 260);
+        }}
+      >
+        {searching && items.length === 0 ? (
+          <div class="skeleton-grid">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <div key={i} class="skeleton-card" />
+            ))}
+          </div>
+        ) : items.length === 0 ? (
+          <div class="empty-box">{t("marketEmpty")}</div>
+        ) : skillsShItems.length > 0 ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+            {listedItems.length > 0 && (
+              <div>
+                <div class="mono" style={{ fontSize: "11px", color: "var(--ink-3)", marginBottom: "8px" }}>
+                  {t("marketSectionListed", { count: listedItems.length })}
+                </div>
+                <div class="domain-grid">{listedItems.map(renderCard)}</div>
+              </div>
+            )}
             <div>
               <div class="mono" style={{ fontSize: "11px", color: "var(--ink-3)", marginBottom: "8px" }}>
-                {t("marketSectionListed", { count: listedItems.length })}
+                {t("marketSectionSkillsSh", { count: skillsShItems.length })}
               </div>
-              <div class="domain-grid">{listedItems.map(renderCard)}</div>
+              <div class="domain-grid">{skillsShItems.map(renderCard)}</div>
             </div>
-          )}
-          <div>
-            <div class="mono" style={{ fontSize: "11px", color: "var(--ink-3)", marginBottom: "8px" }}>
-              {t("marketSectionSkillsSh", { count: skillsShItems.length })}
-            </div>
-            <div class="domain-grid">{skillsShItems.map(renderCard)}</div>
           </div>
-        </div>
-      ) : (
-        <div class="domain-grid">{listedItems.map(renderCard)}</div>
-      )}
+        ) : (
+          <div class="domain-grid">{listedItems.map(renderCard)}</div>
+        )}
 
-      {totalPages > 1 && (
-        <div class="row" style={{ marginTop: "16px", alignItems: "center", justifyContent: "center", gap: "12px" }}>
+        {showBackTop && (
           <button
             type="button"
-            class="btn btn-sm"
-            disabled={page <= 1 || searching}
-            onClick={() => void runSearch(query, category, page - 1)}
+            class="back-top-btn"
+            onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" })}
           >
-            <Icon name="chevronLeft" size={12} />
-            <span>{t("btnPrevPage")}</span>
+            <Icon name="arrowUp" size={13} />
+            <span>{t("btnBackToTop")}</span>
           </button>
-          <span class="mono" style={{ fontSize: "13px", color: "var(--fg-muted)" }}>
-            {page} / {totalPages} ({total})
-          </span>
-          <button
-            type="button"
-            class="btn btn-sm"
-            disabled={page >= totalPages || searching}
-            onClick={() => void runSearch(query, category, page + 1)}
-          >
-            <span>{t("btnNextPage")}</span>
-            <Icon name="chevronRight" size={12} />
-          </button>
-        </div>
-      )}
+        )}
+      </div>
+
+      <div class="market-footer">
+        <span class="mono" style={{ fontSize: "12px", color: "var(--ink-3)" }}>
+          {t("marketShowingCount", { shown: items.length, total })}
+        </span>
+        {totalPages > 1 && (
+          <div class="row" style={{ gap: "10px" }}>
+            <button
+              type="button"
+              class="btn btn-sm"
+              disabled={page <= 1 || searching}
+              onClick={() => goPage(page - 1)}
+            >
+              <Icon name="chevronLeft" size={12} />
+              <span>{t("btnPrevPage")}</span>
+            </button>
+            <span class="mono num" style={{ fontSize: "12.5px", color: "var(--ink-2)" }}>
+              {page} / {totalPages}
+            </span>
+            <button
+              type="button"
+              class="btn btn-sm"
+              disabled={page >= totalPages || searching}
+              onClick={() => goPage(page + 1)}
+            >
+              <span>{t("btnNextPage")}</span>
+              <Icon name="chevronRight" size={12} />
+            </button>
+          </div>
+        )}
+      </div>
 
       <Drawer
         open={previewOpen}
@@ -495,9 +710,10 @@ export function SkillMarketTab(props: {
                   location: newSourceLoc.trim(),
                 });
                 if (Array.isArray(res.sources)) setSources(res.sources as typeof sources);
+                cacheRef.current.clear();
                 setNewSourceLoc("");
                 props.onToast(t("toastMarketSourceAdded"));
-                await runSearch(query, category);
+                await runSearch(query, category, 1, stateFilter, sortBy, true);
               } catch (err) {
                 props.onToast(String(err), true);
               } finally {
@@ -530,7 +746,8 @@ export function SkillMarketTab(props: {
                         enabled: !src.enabled,
                       });
                       if (Array.isArray(res.sources)) setSources(res.sources as typeof sources);
-                      await runSearch(query, category);
+                      cacheRef.current.clear();
+                      await runSearch(query, category, 1, stateFilter, sortBy, true);
                     }}
                   />
                   {!src.builtin && (
@@ -543,7 +760,8 @@ export function SkillMarketTab(props: {
                           id: src.id,
                         });
                         if (Array.isArray(res.sources)) setSources(res.sources as typeof sources);
-                        await runSearch(query, category);
+                        cacheRef.current.clear();
+                        await runSearch(query, category, 1, stateFilter, sortBy, true);
                       }}
                     >
                       {t("btnRemoveSource")}

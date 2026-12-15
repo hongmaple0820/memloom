@@ -4,6 +4,84 @@ import type { DashboardPayload, WriteGatePolicy } from "../../ui-helpers.js";
 
 export type ThemeSetting = "auto" | "light" | "dark";
 export const THEME_STORAGE_KEY = "memloom-theme";
+const DASHBOARD_CACHE_KEY = "memloom-dashboard-swr-v1";
+const DEPLOY_TARGETS_KEY = "memloom-skill-deploy-targets-v1";
+
+export const DEFAULT_DEPLOY_TARGETS: Record<string, boolean> = {
+  antigravity: true,
+  agents: true,
+  codex: false,
+  claude: false,
+  dsh: false,
+};
+
+export function loadSavedDeployTargets(): Record<string, boolean> {
+  try {
+    const raw = window.localStorage?.getItem(DEPLOY_TARGETS_KEY);
+    if (!raw) return { ...DEFAULT_DEPLOY_TARGETS };
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== "object") throw new Error("corrupt");
+    return {
+      antigravity: typeof parsed.antigravity === "boolean" ? parsed.antigravity : true,
+      agents: typeof parsed.agents === "boolean" ? parsed.agents : true,
+      codex: typeof parsed.codex === "boolean" ? parsed.codex : false,
+      claude: typeof parsed.claude === "boolean" ? parsed.claude : false,
+      dsh: typeof parsed.dsh === "boolean" ? parsed.dsh : false,
+    };
+  } catch {
+    try {
+      window.localStorage?.removeItem(DEPLOY_TARGETS_KEY);
+    } catch {
+      // ignore
+    }
+    return { ...DEFAULT_DEPLOY_TARGETS };
+  }
+}
+
+export function saveDeployTargets(targets: Record<string, boolean>): void {
+  try {
+    window.localStorage?.setItem(DEPLOY_TARGETS_KEY, JSON.stringify(targets));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function loadCachedDashboard(): DashboardPayload | null {
+  try {
+    const raw = window.sessionStorage?.getItem(DASHBOARD_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { ts?: number; payload?: DashboardPayload };
+    if (!parsed?.payload?.status || !parsed?.payload?.tierStats) {
+      window.sessionStorage?.removeItem(DASHBOARD_CACHE_KEY);
+      return null;
+    }
+    // Use cached snapshot if newer than 30 minutes
+    if (typeof parsed.ts === "number" && Date.now() - parsed.ts > 30 * 60 * 1000) {
+      window.sessionStorage?.removeItem(DASHBOARD_CACHE_KEY);
+      return null;
+    }
+    return parsed.payload;
+  } catch {
+    try {
+      window.sessionStorage?.removeItem(DASHBOARD_CACHE_KEY);
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+}
+
+export function saveCachedDashboard(payload: DashboardPayload): void {
+  try {
+    const serialized = JSON.stringify({ ts: Date.now(), payload });
+    // Avoid exceeding sessionStorage quotas on very large vaults
+    if (serialized.length < 1_800_000) {
+      window.sessionStorage?.setItem(DASHBOARD_CACHE_KEY, serialized);
+    }
+  } catch {
+    // ignore quota errors
+  }
+}
 
 const webStudioMeta = typeof document !== "undefined" ? document.querySelector('meta[name="memloom-web-studio"]') : null;
 const webStudioToken =
@@ -188,15 +266,29 @@ async function invokeHttpTool(
   token: string,
   name: string,
   args: Record<string, unknown>,
+  timeoutMs = 25000,
 ): Promise<{ status: number; payload: Record<string, unknown> }> {
-  const resp = await fetch(`${baseUrl}/api/tool`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-Memloom-Token": token,
-    },
-    body: JSON.stringify({ name, arguments: args }),
-  });
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? window.setTimeout(() => controller.abort(), timeoutMs) : 0;
+  let resp: Response;
+  try {
+    resp = await fetch(`${baseUrl}/api/tool`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Memloom-Token": token,
+      },
+      body: JSON.stringify({ name, arguments: args }),
+      ...(controller ? { signal: controller.signal } : {}),
+    });
+  } catch (err) {
+    if (controller?.signal.aborted) {
+      throw new Error(`Request timeout (${Math.round(timeoutMs / 1000)}s): ${name}`);
+    }
+    throw err;
+  } finally {
+    if (timer) window.clearTimeout(timer);
+  }
   const res = (await resp.json()) as {
     ok?: boolean;
     structuredContent?: Record<string, unknown>;

@@ -1,5 +1,5 @@
 import { applyDocumentTheme, applyHostStyleVariables } from "@modelcontextprotocol/ext-apps";
-import { useCallback, useEffect, useState } from "preact/hooks";
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { type LocaleSetting } from "../i18n.js";
 import type { DashboardPayload, FullNote, IconName, MainTab, MemoryTier, SkillItem } from "../ui-helpers.js";
 import {
@@ -11,21 +11,24 @@ import {
   isDshBridge,
   isMagpiePage,
   isWebStudio,
+  loadCachedDashboard,
   loadSavedTheme,
   makeTranslator,
   mcpApp,
   reloadMagpieLiveScript,
+  saveCachedDashboard,
   saveThemeSetting,
   tAntiRotStatus,
   tEnum,
   type ThemeSetting,
 } from "./api/client.js";
 import { CommandPalette } from "./components/CommandPalette.js";
+import { ErrorBoundary } from "./components/ErrorBoundary.js";
 import { Icon } from "./components/Icon.js";
 import { VersionDialog } from "./components/VersionDialog.js";
 import { CompositionView } from "./views/CompositionView.js";
 import { InspectorView } from "./views/InspectorView.js";
-import { SkillsView } from "./views/SkillsView.js";
+import { SkillsView, type SkillsSubTab } from "./views/SkillsView.js";
 import { SpacesView } from "./views/SpacesView.js";
 import { SyncView } from "./views/SyncView.js";
 import { TiersView } from "./views/TiersView.js";
@@ -72,8 +75,11 @@ function parseTabFromUrl(): MainTab | null {
 }
 
 export function App() {
-  const [data, setData] = useState<DashboardPayload | null>(null);
+  const [data, setData] = useState<DashboardPayload | null>(() =>
+    isMagpiePage ? (getMagpieInitialDashboard() as DashboardPayload | null) : loadCachedDashboard(),
+  );
   const [tab, setTab] = useState<MainTab>(() => parseTabFromUrl() ?? "tiers");
+  const [skillsSubTab, setSkillsSubTab] = useState<SkillsSubTab>("lib");
   const [localeSetting, setLocaleSetting] = useState<LocaleSetting>("auto");
   const [hostLocale, setHostLocale] = useState<string | undefined>(undefined);
   const [theme, setTheme] = useState<ThemeSetting>(() => loadSavedTheme());
@@ -90,6 +96,16 @@ export function App() {
   const [versionOpen, setVersionOpen] = useState(false);
   const [toast, setToast] = useState<{ msg: string; err: boolean } | null>(null);
   const [govBusy, setGovBusy] = useState("");
+  const [alertsCollapsed, setAlertsCollapsed] = useState(false);
+  const [connState, setConnState] = useState<"live" | "reconnecting" | "offline">(() =>
+    typeof navigator !== "undefined" && navigator.onLine === false ? "offline" : "live",
+  );
+
+  const spaceFilterRef = useRef(spaceFilter);
+  spaceFilterRef.current = spaceFilter;
+  const inFlightRefreshRef = useRef<Promise<void> | null>(null);
+  const pendingRefreshRef = useRef<{ space?: string; forceFresh?: boolean } | null>(null);
+  const reconnectTriggerRef = useRef<(() => void) | null>(null);
 
   const { locale, t } = makeTranslator(localeSetting, hostLocale);
 
@@ -128,51 +144,136 @@ export function App() {
 
   const applyDashboardPayload = useCallback((payload: DashboardPayload) => {
     setData(payload);
+    saveCachedDashboard(payload);
     const savedLoc = payload.settings?.locale;
     if (savedLoc === "zh-CN" || savedLoc === "en" || savedLoc === "auto") {
       setLocaleSetting(savedLoc);
     }
   }, []);
 
+  const optimisticPatch = useCallback((updater: (prev: DashboardPayload) => DashboardPayload) => {
+    setData((prev) => {
+      if (!prev) return prev;
+      const next = updater(prev);
+      saveCachedDashboard(next);
+      return next;
+    });
+  }, []);
+
   const refreshDashboard = useCallback(
-    async (explicitSpace?: string) => {
-      const targetSpace = explicitSpace !== undefined ? explicitSpace : spaceFilter;
-      const payload = (await callServer("memloom_app_dashboard", {
-        spaceId: targetSpace || undefined,
-        includeClosedTasks: true,
-        includeArchivedDocs: true,
-        includeSupersededFacts: true,
-      })) as unknown as DashboardPayload;
-      if (payload?.status) applyDashboardPayload(payload);
+    async (explicitSpace?: string, forceFresh = false): Promise<void> => {
+      if (inFlightRefreshRef.current) {
+        pendingRefreshRef.current = {
+          space: explicitSpace !== undefined ? explicitSpace : pendingRefreshRef.current?.space,
+          forceFresh: forceFresh || pendingRefreshRef.current?.forceFresh,
+        };
+        return inFlightRefreshRef.current;
+      }
+
+      const run = (async () => {
+        const targetSpace = explicitSpace !== undefined ? explicitSpace : spaceFilterRef.current;
+        try {
+          const payload = (await callServer("memloom_app_dashboard", {
+            spaceId: targetSpace || undefined,
+            includeClosedTasks: true,
+            includeArchivedDocs: true,
+            includeSupersededFacts: true,
+            ...(forceFresh ? { forceFresh: true } : {}),
+          })) as unknown as DashboardPayload;
+          if (payload?.status) {
+            applyDashboardPayload(payload);
+            if (typeof navigator === "undefined" || navigator.onLine !== false) {
+              setConnState("live");
+            }
+          }
+        } catch (err) {
+          if (typeof navigator !== "undefined" && navigator.onLine === false) {
+            setConnState("offline");
+          } else {
+            setConnState("reconnecting");
+          }
+          throw err;
+        } finally {
+          inFlightRefreshRef.current = null;
+          const nextPending = pendingRefreshRef.current;
+          if (nextPending) {
+            pendingRefreshRef.current = null;
+            void refreshDashboard(nextPending.space, Boolean(nextPending.forceFresh)).catch(() => {});
+          }
+        }
+      })();
+
+      inFlightRefreshRef.current = run;
+      return run;
     },
-    [spaceFilter, applyDashboardPayload],
+    [applyDashboardPayload],
   );
+
+  // Browser online/offline self-healing listeners
+  useEffect(() => {
+    const onOnline = () => {
+      setConnState("reconnecting");
+      reconnectTriggerRef.current?.();
+      void refreshDashboard(undefined, true).catch(() => {});
+    };
+    const onOffline = () => setConnState("offline");
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, [refreshDashboard]);
 
   // Startup connection: Web Studio SSE + REST vs Antigravity MCP App
   useEffect(() => {
     if (isWebStudio) {
+      let active = true;
       let refreshDebounce = 0;
+      let reconnectTimer = 0;
       let es: EventSource | null = null;
-      try {
-        es = new EventSource(`/api/events?token=${encodeURIComponent(getWebStudioToken())}`);
-        es.addEventListener("update", () => {
-          window.clearTimeout(refreshDebounce);
-          refreshDebounce = window.setTimeout(() => {
-            void refreshDashboard();
-          }, 280);
-        });
-      } catch {
-        // EventSource unavailable
-      }
-      void refreshDashboard();
+
+      const connectSse = () => {
+        if (!active) return;
+        es?.close();
+        try {
+          es = new EventSource(`/api/events?token=${encodeURIComponent(getWebStudioToken())}`);
+          es.onopen = () => {
+            if (active) setConnState("live");
+          };
+          es.onerror = () => {
+            if (!active) return;
+            setConnState(typeof navigator !== "undefined" && navigator.onLine === false ? "offline" : "reconnecting");
+            if (es && es.readyState === EventSource.CLOSED) {
+              window.clearTimeout(reconnectTimer);
+              reconnectTimer = window.setTimeout(connectSse, 2500);
+            }
+          };
+          es.addEventListener("update", () => {
+            window.clearTimeout(refreshDebounce);
+            refreshDebounce = window.setTimeout(() => {
+              void refreshDashboard().catch(() => {});
+            }, 240);
+          });
+        } catch {
+          setConnState("offline");
+        }
+      };
+
+      reconnectTriggerRef.current = connectSse;
+      connectSse();
+      void refreshDashboard().catch((err) => showToast(String(err), true));
       return () => {
+        active = false;
+        reconnectTriggerRef.current = null;
         window.clearTimeout(refreshDebounce);
+        window.clearTimeout(reconnectTimer);
         es?.close();
       };
     }
 
     if (isDshBridge) {
-      void refreshDashboard();
+      void refreshDashboard().catch((err) => showToast(String(err), true));
       return;
     }
 
@@ -207,19 +308,29 @@ export function App() {
           es = new EventSource(`${apiBase}/api/events?token=${encodeURIComponent(token)}`);
           es.onopen = () => {
             sseOpen = true;
+            if (active) setConnState("live");
           };
           es.onerror = () => {
             sseOpen = false;
+            if (active) setConnState("reconnecting");
           };
           es.addEventListener("update", () => {
             window.clearTimeout(refreshDebounce);
             refreshDebounce = window.setTimeout(() => {
               void refreshDashboard().catch(() => {});
-            }, 280);
+            }, 240);
           });
         } catch {
           sseOpen = false;
+          if (active) setConnState("reconnecting");
         }
+      };
+
+      reconnectTriggerRef.current = () => {
+        es?.close();
+        es = null;
+        sseOpen = false;
+        void reloadMagpieLiveScript().then(() => connectSse());
       };
 
       const m = (globalThis as unknown as {
@@ -267,6 +378,7 @@ export function App() {
 
       return () => {
         active = false;
+        reconnectTriggerRef.current = null;
         window.clearTimeout(refreshDebounce);
         window.clearInterval(pollTimer);
         es?.close();
@@ -300,15 +412,73 @@ export function App() {
       });
   }, []);
 
-  // Global keyboard shortcut: Ctrl+K / Cmd+K
+  const loadFullNote = async (id: string) => {
+    try {
+      const res = (await callServer("memloom_app_doc_get", { id })) as unknown as FullNote;
+      if (res?.id) setSelectedNote(res);
+    } catch (err) {
+      showToast(String(err), true);
+    }
+  };
+
+  const loadFullSkill = async (id: string) => {
+    try {
+      const res = (await callServer("memloom_app_skill_action", { op: "read", id })) as unknown as SkillItem;
+      if (res?.id) setSelectedSkill(res);
+    } catch (err) {
+      showToast(String(err), true);
+    }
+  };
+
+  const navigateTab = useCallback(
+    (next: MainTab) => {
+      setTab(next);
+      try {
+        window.history.replaceState(null, "", `#${next}`);
+      } catch {
+        // ignore sandboxed history error
+      }
+      if (next === "vault" && !selectedNote && data?.docs?.length) {
+        void loadFullNote(data.docs[0].id);
+      }
+      if (next === "skills" && !selectedSkill && data?.skills?.length) {
+        void loadFullSkill(data.skills[0].id);
+      }
+    },
+    [selectedNote, selectedSkill, data],
+  );
+
+  // Global keyboard shortcuts: Ctrl/Cmd+K, Alt+1..8, / search focus, Escape
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
       if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") {
         ev.preventDefault();
         setCmdOpen((v) => !v);
-      } else if (ev.key === "Escape") {
+        return;
+      }
+      if (ev.key === "Escape") {
         setCmdOpen(false);
         setVersionOpen(false);
+        return;
+      }
+      if (ev.altKey && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) {
+        const idx = Number(ev.key) - 1;
+        if (idx >= 0 && idx < NAV_TABS.length) {
+          ev.preventDefault();
+          navigateTab(NAV_TABS[idx]!.id);
+          return;
+        }
+      }
+      if (ev.key === "/" && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !cmdOpen && !versionOpen) {
+        const ae = document.activeElement as HTMLElement | null;
+        const tag = ae?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || ae?.isContentEditable) return;
+        const target = document.querySelector<HTMLInputElement>(".stage-body [data-view-search]");
+        if (target) {
+          ev.preventDefault();
+          target.focus();
+          target.select();
+        }
       }
     };
     window.addEventListener("keydown", onKey);
@@ -321,27 +491,7 @@ export function App() {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("hashchange", onHash);
     };
-  }, []);
-
-  const loadFullNote = async (id: string) => {
-    const res = (await callServer("memloom_app_doc_get", { id })) as unknown as FullNote;
-    if (res?.id) setSelectedNote(res);
-  };
-
-  const loadFullSkill = async (id: string) => {
-    const res = (await callServer("memloom_app_skill_action", { op: "read", id })) as unknown as SkillItem;
-    if (res?.id) setSelectedSkill(res);
-  };
-
-  const navigateTab = (next: MainTab) => {
-    setTab(next);
-    if (next === "vault" && !selectedNote && data?.docs?.length) {
-      void loadFullNote(data.docs[0].id);
-    }
-    if (next === "skills" && !selectedSkill && data?.skills?.length) {
-      void loadFullSkill(data.skills[0].id);
-    }
-  };
+  }, [navigateTab, cmdOpen, versionOpen]);
 
   const runSleepCycle = async () => {
     setGovBusy("sleep");
@@ -354,7 +504,7 @@ export function App() {
           digests: String((rep.synthesizedDigestNotes as unknown[] | undefined)?.length ?? 0),
         }),
       );
-      await refreshDashboard();
+      await refreshDashboard(undefined, true);
     } catch (err) {
       showToast(String(err), true);
     } finally {
@@ -373,7 +523,7 @@ export function App() {
           stale: String(rep.suspectStaleCount ?? 0),
         }),
       );
-      await refreshDashboard();
+      await refreshDashboard(undefined, true);
     } catch (err) {
       showToast(String(err), true);
     } finally {
@@ -501,225 +651,347 @@ export function App() {
               </button>
             </div>
           </div>
+          <div class="rail-kbd-hint">{t("kbdShortcutHint")}</div>
         </div>
       </aside>
 
       <main class="stage">
         {data && (
-          <div id="global-gov-bar" class="gov-bar">
-            <div class="gov-left">
-              <span class="chip chip-ok"><span class="loop-dot" /> {t("loopLive")}</span>
-              <button
-                type="button"
-                class={`ver-pill ${verSum?.hasAttention ? "attention" : ""}`}
-                onClick={() => setVersionOpen(true)}
-              >
-                <Icon name="zap" size={11} />
-                <span>
-                  {verSum?.updateAvailable && verSum.remoteLatest
-                    ? `v${verSum.currentVersion} → v${verSum.remoteLatest}`
-                    : t("verPillLabel", { ver: verSum?.currentVersion || "5.0.0" })}
-                </span>
-                {attentionCount > 0 && <span>· {t("verPillAttention", { count: attentionCount })}</span>}
-              </button>
-              <button
-                type="button"
-                class="chip mono"
-                style={{ border: "1px solid var(--line-1)", cursor: "pointer", background: "var(--surface-2)" }}
-                title={data.storageScope?.effectiveRoot || ""}
-                onClick={() => navigateTab("sync")}
-              >
-                <Icon name="folder" size={12} /> <span>{scopeName}</span>
-              </button>
-              {activeSpace && (
-                <span class={`chip ${activeSpace.recallEnabled ? "chip-brand" : ""}`}>
-                  {activeSpace.name}: {activeSpace.recallEnabled ? t("recallSwitchOn") : t("recallSwitchOff")}
-                </span>
-              )}
-              {data.teamPack && (
-                <span class="chip chip-indigo" title={data.teamPack.teamDir}>
-                  {data.teamPack.teamDir.split(/[/\\]/).pop() || "team"}: {data.teamPack.factsCount}/{data.teamPack.docsCount}
-                </span>
-              )}
-            </div>
+          <div class="gov-bar-wrap">
+            <div id="global-gov-bar" class="gov-bar">
+              <div class="gov-left">
+                <button
+                  type="button"
+                  class={`chip conn-btn ${connState === "live" ? "chip-ok" : connState === "reconnecting" ? "chip-warn" : "chip-danger"}`}
+                  title={t("connClickReconnect")}
+                  onClick={() => {
+                    setConnState("reconnecting");
+                    reconnectTriggerRef.current?.();
+                    void refreshDashboard(undefined, true).catch((err) => showToast(String(err), true));
+                  }}
+                >
+                  <span class={`loop-dot ${connState === "reconnecting" ? "warn" : connState === "offline" ? "err" : ""}`} />
+                  <span>
+                    {connState === "live"
+                      ? t("connLive")
+                      : connState === "reconnecting"
+                        ? t("connReconnecting")
+                        : t("connOffline")}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  class={`ver-pill ${verSum?.hasAttention ? "attention" : ""}`}
+                  onClick={() => setVersionOpen(true)}
+                >
+                  <Icon name="zap" size={11} />
+                  <span>
+                    {verSum?.updateAvailable && verSum.remoteLatest
+                      ? `v${verSum.currentVersion} → v${verSum.remoteLatest}`
+                      : t("verPillLabel", { ver: verSum?.currentVersion || "5.0.0" })}
+                  </span>
+                  {attentionCount > 0 && <span>· {t("verPillAttention", { count: attentionCount })}</span>}
+                </button>
+                <button
+                  type="button"
+                  class="chip mono"
+                  style={{ border: "1px solid var(--line-1)", cursor: "pointer", background: "var(--surface-2)" }}
+                  title={data.storageScope?.effectiveRoot || ""}
+                  onClick={() => navigateTab("sync")}
+                >
+                  <Icon name="folder" size={12} /> <span>{scopeName}</span>
+                </button>
+                {activeSpace && (
+                  <span class={`chip ${activeSpace.recallEnabled ? "chip-brand" : ""}`}>
+                    {activeSpace.name}: {activeSpace.recallEnabled ? t("recallSwitchOn") : t("recallSwitchOff")}
+                  </span>
+                )}
+                {data.teamPack && (
+                  <span class="chip chip-indigo" title={data.teamPack.teamDir}>
+                    {data.teamPack.teamDir.split(/[/\\]/).pop() || "team"}: {data.teamPack.factsCount}/{data.teamPack.docsCount}
+                  </span>
+                )}
+              </div>
 
-            <div class="gov-right">
-              <select
-                class="rail-select compact"
-                style={{ width: "auto" }}
-                value={curPolicy}
-                onChange={async (e) => {
-                  await callServer("memloom_app_settings_update", { writePolicy: (e.currentTarget as HTMLSelectElement).value });
-                  await refreshDashboard();
-                }}
-              >
-                <option value="smart_gate">{t("policySmartGate")}</option>
-                <option value="confirm_all">{t("policyConfirmAll")}</option>
-                <option value="auto">{t("policyAuto")}</option>
-                <option value="readonly">{t("policyReadonly")}</option>
-              </select>
-              <button type="button" class="btn btn-sm" onClick={() => navigateTab("spaces")}>
-                <Icon name="radar" size={13} />
-                <span>{t("btnQuickBootstrap")}</span>
-              </button>
-              <button type="button" class={`btn btn-soft btn-sm ${govBusy === "sleep" ? "is-loading" : ""}`} onClick={() => void runSleepCycle()}>
-                <Icon name="moon" size={13} />
-                <span>{t("btnQuickSleep")}</span>
-              </button>
-              <button type="button" class={`btn btn-sm ${govBusy === "antirot" ? "is-loading" : ""}`} onClick={() => void scanAntiRot()}>
-                <Icon name="shield" size={13} />
-                <span>{t("btnScanAntiRot")}</span>
-              </button>
-              <button
-                type="button"
-                class={`btn btn-sm ${govBusy === "refresh" ? "is-loading" : ""}`}
-                onClick={async () => {
-                  setGovBusy("refresh");
-                  try {
-                    await refreshDashboard();
-                    showToast(t("toastRefreshed"));
-                  } finally {
-                    setGovBusy("");
-                  }
-                }}
-              >
-                <Icon name="refresh" size={13} />
-                <span>{t("btnRefresh")}</span>
-              </button>
+              <div class="gov-right">
+                <select
+                  class="rail-select compact"
+                  style={{ width: "auto" }}
+                  value={curPolicy}
+                  onChange={async (e) => {
+                    try {
+                      await callServer("memloom_app_settings_update", { writePolicy: (e.currentTarget as HTMLSelectElement).value });
+                      await refreshDashboard(undefined, true);
+                    } catch (err) {
+                      showToast(String(err), true);
+                    }
+                  }}
+                >
+                  <option value="smart_gate">{t("policySmartGate")}</option>
+                  <option value="confirm_all">{t("policyConfirmAll")}</option>
+                  <option value="auto">{t("policyAuto")}</option>
+                  <option value="readonly">{t("policyReadonly")}</option>
+                </select>
+                <button type="button" class="btn btn-sm" onClick={() => navigateTab("spaces")}>
+                  <Icon name="radar" size={13} />
+                  <span>{t("btnQuickBootstrap")}</span>
+                </button>
+                <button type="button" class={`btn btn-soft btn-sm ${govBusy === "sleep" ? "is-loading" : ""}`} onClick={() => void runSleepCycle()}>
+                  <Icon name="moon" size={13} />
+                  <span>{t("btnQuickSleep")}</span>
+                </button>
+                <button type="button" class={`btn btn-sm ${govBusy === "antirot" ? "is-loading" : ""}`} onClick={() => void scanAntiRot()}>
+                  <Icon name="shield" size={13} />
+                  <span>{t("btnScanAntiRot")}</span>
+                </button>
+                <button
+                  type="button"
+                  class={`btn btn-sm ${govBusy === "refresh" ? "is-loading" : ""}`}
+                  onClick={async () => {
+                    setGovBusy("refresh");
+                    try {
+                      await refreshDashboard(undefined, true);
+                      showToast(t("toastRefreshed"));
+                    } catch (err) {
+                      showToast(String(err), true);
+                    } finally {
+                      setGovBusy("");
+                    }
+                  }}
+                >
+                  <Icon name="refresh" size={13} />
+                  <span>{t("btnRefresh")}</span>
+                </button>
+              </div>
             </div>
           </div>
         )}
 
-        {data && (data.antiRotAlerts?.length ?? 0) > 0 && (
-          <div class="antirot-bar">
-            <div class="row" style={{ justifyContent: "space-between", marginBottom: "6px" }}>
-              <div class="row">
-                <span class="chip chip-danger"><Icon name="alert" size={12} /> <span>{t("antiRotAlertTitle", { count: data.antiRotAlerts!.length })}</span></span>
-                <span style={{ fontSize: "12px", color: "var(--ink-2)" }}>{t("antiRotAlertDesc")}</span>
-              </div>
-            </div>
-            <div class="antirot-list">
-              {data.antiRotAlerts!.slice(0, 6).map((a) => (
-                <div key={a.id} class="antirot-item">
-                  <div class="row" style={{ minWidth: 0, flex: 1, overflow: "hidden" }}>
-                    <span class="chip chip-danger">{tAntiRotStatus(t, a.rotStatus)}</span>
-                    <span class="mono">{a.brokenAnchors.join(", ") || a.brokenSymbols?.join(", ") || a.id}</span>
-                    <span style={{ fontSize: "12px", color: "var(--ink-2)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                      {a.rotReason || a.title}
-                    </span>
-                  </div>
-                  <div class="row" style={{ flexShrink: 0 }}>
-                    {Object.keys(a.suggestedAnchors || {}).length > 0 && (
+        {data && (data.antiRotAlerts?.length ?? 0) > 0 && (() => {
+          const alerts = data.antiRotAlerts!;
+          const healableCount = alerts.filter((a) => Object.keys(a.suggestedAnchors || {}).length > 0).length;
+          return (
+            <div class="antirot-bar-wrap">
+              {alertsCollapsed ? (
+                <div class="antirot-collapsed">
+                  <span class="chip chip-danger">
+                    <Icon name="alert" size={12} />
+                    <span>{t("antiRotAlertTitle", { count: alerts.length })}</span>
+                  </span>
+                  <div class="row">
+                    {healableCount > 0 && (
                       <button
                         type="button"
-                        class="btn btn-primary btn-sm"
+                        class={`btn btn-primary btn-sm ${govBusy === "heal_all" ? "is-loading" : ""}`}
                         onClick={async () => {
-                          await callServer("memloom_anti_rot", { op: "heal", recordKind: a.recordKind, id: a.id });
-                          showToast(t("toastHealed"));
-                          await refreshDashboard();
+                          setGovBusy("heal_all");
+                          try {
+                            const rep = await callServer("memloom_anti_rot", {
+                              op: "heal_all",
+                              spaceId: spaceFilter || undefined,
+                            });
+                            showToast(t("toastHealedAll", { count: String(rep.healedCount ?? healableCount) }));
+                            await refreshDashboard(undefined, true);
+                          } catch (err) {
+                            showToast(String(err), true);
+                          } finally {
+                            setGovBusy("");
+                          }
                         }}
                       >
                         <Icon name="sparkles" size={12} />
-                        <span>{t("btnSelfHeal")}</span>
+                        <span>{t("btnHealAll", { count: healableCount })}</span>
                       </button>
                     )}
-                    <button
-                      type="button"
-                      class="btn btn-sm"
-                      onClick={async () => {
-                        await callServer("memloom_anti_rot", { op: "ack", recordKind: a.recordKind, id: a.id });
-                        showToast(t("toastAcked"));
-                        await refreshDashboard();
-                      }}
-                    >
-                      <Icon name="check" size={12} />
-                      <span>{t("btnAckFresh")}</span>
+                    <button type="button" class="btn btn-sm" onClick={() => setAlertsCollapsed(false)}>
+                      {t("btnExpandAlerts", { count: alerts.length })}
                     </button>
                   </div>
                 </div>
-              ))}
+              ) : (
+                <div class="antirot-bar">
+                  <div class="row" style={{ justifyContent: "space-between", marginBottom: "6px", flexWrap: "wrap", gap: "8px" }}>
+                    <div class="row" style={{ flexWrap: "wrap" }}>
+                      <span class="chip chip-danger"><Icon name="alert" size={12} /> <span>{t("antiRotAlertTitle", { count: alerts.length })}</span></span>
+                      <span style={{ fontSize: "12px", color: "var(--ink-2)" }}>{t("antiRotAlertDesc")}</span>
+                    </div>
+                    <div class="row">
+                      {healableCount > 0 && (
+                        <button
+                          type="button"
+                          class={`btn btn-primary btn-sm ${govBusy === "heal_all" ? "is-loading" : ""}`}
+                          onClick={async () => {
+                            setGovBusy("heal_all");
+                            try {
+                              const rep = await callServer("memloom_anti_rot", {
+                                op: "heal_all",
+                                spaceId: spaceFilter || undefined,
+                              });
+                              showToast(t("toastHealedAll", { count: String(rep.healedCount ?? healableCount) }));
+                              await refreshDashboard(undefined, true);
+                            } catch (err) {
+                              showToast(String(err), true);
+                            } finally {
+                              setGovBusy("");
+                            }
+                          }}
+                        >
+                          <Icon name="sparkles" size={12} />
+                          <span>{t("btnHealAll", { count: healableCount })}</span>
+                        </button>
+                      )}
+                      <button type="button" class="btn btn-sm" onClick={() => setAlertsCollapsed(true)}>
+                        {t("btnCollapseAlerts")}
+                      </button>
+                    </div>
+                  </div>
+                  <div class="antirot-list">
+                    {alerts.slice(0, 6).map((a) => (
+                      <div key={a.id} class="antirot-item">
+                        <div class="row" style={{ minWidth: 0, flex: 1, overflow: "hidden" }}>
+                          <span class="chip chip-danger">{tAntiRotStatus(t, a.rotStatus)}</span>
+                          <span class="mono">{a.brokenAnchors.join(", ") || a.brokenSymbols?.join(", ") || a.id}</span>
+                          <span style={{ fontSize: "12px", color: "var(--ink-2)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                            {a.rotReason || a.title}
+                          </span>
+                        </div>
+                        <div class="row" style={{ flexShrink: 0 }}>
+                          {Object.keys(a.suggestedAnchors || {}).length > 0 && (
+                            <button
+                              type="button"
+                              class="btn btn-primary btn-sm"
+                              onClick={async () => {
+                                try {
+                                  await callServer("memloom_anti_rot", { op: "heal", recordKind: a.recordKind, id: a.id });
+                                  showToast(t("toastHealed"));
+                                  await refreshDashboard(undefined, true);
+                                } catch (err) {
+                                  showToast(String(err), true);
+                                }
+                              }}
+                            >
+                              <Icon name="sparkles" size={12} />
+                              <span>{t("btnSelfHeal")}</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            class="btn btn-sm"
+                            onClick={async () => {
+                              try {
+                                await callServer("memloom_anti_rot", { op: "ack", recordKind: a.recordKind, id: a.id });
+                                showToast(t("toastAcked"));
+                                await refreshDashboard(undefined, true);
+                              } catch (err) {
+                                showToast(String(err), true);
+                              }
+                            }}
+                          >
+                            <Icon name="check" size={12} />
+                            <span>{t("btnAckFresh")}</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
-          </div>
-        )}
+          );
+        })()}
 
-        {!data ? (
-          <div class="empty-box">{t("loading")}</div>
-        ) : tab === "composition" ? (
-          <CompositionView data={data} t={t} onNavigate={navigateTab} onRefresh={refreshDashboard} onToast={showToast} />
-        ) : tab === "tiers" ? (
-          <TiersView
-            data={data}
-            t={t}
-            spaceFilter={spaceFilter}
-            tierFilter={tierFilter}
-            onTierFilterChange={setTierFilter}
-            newFactOpen={newFactOpen}
-            onOpenNewFact={setNewFactOpen}
-            onRefresh={refreshDashboard}
-            onToast={showToast}
-          />
-        ) : tab === "spaces" ? (
-          <SpacesView
-            data={data}
-            t={t}
-            onRefresh={refreshDashboard}
-            onToast={showToast}
-            onInspectSpace={(spId) => {
-              setSpaceFilter(spId);
-              setTab("tiers");
-              void refreshDashboard(spId);
-            }}
-            onJumpEntity={(entityName) => {
-              setSimJumpQuery(entityName.replace(/^#/, ""));
-              setTab("inspector");
-            }}
-            onOpenNoteById={(nid) => {
-              setTab("vault");
-              void loadFullNote(nid);
-            }}
-          />
-        ) : tab === "vault" ? (
-          <VaultView
-            data={data}
-            t={t}
-            spaceFilter={spaceFilter}
-            selectedNote={selectedNote}
-            onSelectNote={loadFullNote}
-            onClearNote={() => setSelectedNote(null)}
-            onRefresh={refreshDashboard}
-            onToast={showToast}
-          />
-        ) : tab === "inspector" ? (
-          <InspectorView
-            data={data}
-            t={t}
-            spaceFilter={spaceFilter}
-            initialSimQuery={simJumpQuery}
-            onRefresh={refreshDashboard}
-            onToast={showToast}
-          />
-        ) : tab === "skills" ? (
-          <SkillsView
-            data={data}
-            locale={locale}
-            t={t}
-            selectedSkill={selectedSkill}
-            onSelectSkill={loadFullSkill}
-            onClearSkill={() => setSelectedSkill(null)}
-            onRefresh={refreshDashboard}
-            onToast={showToast}
-          />
-        ) : tab === "timeline" ? (
-          <TimelineView data={data} t={t} spaceFilter={spaceFilter} onRefresh={refreshDashboard} onToast={showToast} />
-        ) : (
-          <SyncView
-            data={data}
-            t={t}
-            onRefresh={refreshDashboard}
-            onToast={showToast}
-            onOpenVersions={() => setVersionOpen(true)}
-          />
-        )}
+        <div class="stage-body">
+          {!data ? (
+            <div class="view-shell">
+              <div class="view-scroll">
+                <div class="empty-box">{t("loading")}</div>
+              </div>
+            </div>
+          ) : (
+            <ErrorBoundary resetKey={`${tab}:${spaceFilter}`} t={t} onReload={() => refreshDashboard(undefined, true)}>
+              {tab === "composition" ? (
+                <CompositionView data={data} t={t} onNavigate={navigateTab} onRefresh={refreshDashboard} onToast={showToast} />
+              ) : tab === "tiers" ? (
+                <TiersView
+                  data={data}
+                  t={t}
+                  spaceFilter={spaceFilter}
+                  tierFilter={tierFilter}
+                  onTierFilterChange={setTierFilter}
+                  newFactOpen={newFactOpen}
+                  onOpenNewFact={setNewFactOpen}
+                  onRefresh={refreshDashboard}
+                  onOptimisticPatch={optimisticPatch}
+                  onToast={showToast}
+                />
+              ) : tab === "spaces" ? (
+                <SpacesView
+                  data={data}
+                  t={t}
+                  onRefresh={refreshDashboard}
+                  onToast={showToast}
+                  onInspectSpace={(spId) => {
+                    setSpaceFilter(spId);
+                    setTab("tiers");
+                    void refreshDashboard(spId);
+                  }}
+                  onJumpEntity={(entityName) => {
+                    setSimJumpQuery(entityName.replace(/^#/, ""));
+                    setTab("inspector");
+                  }}
+                  onOpenNoteById={(nid) => {
+                    setTab("vault");
+                    void loadFullNote(nid);
+                  }}
+                />
+              ) : tab === "vault" ? (
+                <VaultView
+                  data={data}
+                  t={t}
+                  spaceFilter={spaceFilter}
+                  selectedNote={selectedNote}
+                  onSelectNote={loadFullNote}
+                  onClearNote={() => setSelectedNote(null)}
+                  onRefresh={refreshDashboard}
+                  onToast={showToast}
+                />
+              ) : tab === "inspector" ? (
+                <InspectorView
+                  data={data}
+                  t={t}
+                  spaceFilter={spaceFilter}
+                  initialSimQuery={simJumpQuery}
+                  onRefresh={refreshDashboard}
+                  onToast={showToast}
+                />
+              ) : tab === "skills" ? (
+                <SkillsView
+                  data={data}
+                  locale={locale}
+                  t={t}
+                  subTab={skillsSubTab}
+                  onSubTabChange={setSkillsSubTab}
+                  selectedSkill={selectedSkill}
+                  onSelectSkill={loadFullSkill}
+                  onClearSkill={() => setSelectedSkill(null)}
+                  onRefresh={refreshDashboard}
+                  onOptimisticPatch={optimisticPatch}
+                  onToast={showToast}
+                />
+              ) : tab === "timeline" ? (
+                <TimelineView data={data} t={t} spaceFilter={spaceFilter} onRefresh={refreshDashboard} onToast={showToast} />
+              ) : (
+                <SyncView
+                  data={data}
+                  t={t}
+                  onRefresh={refreshDashboard}
+                  onToast={showToast}
+                  onOpenVersions={() => setVersionOpen(true)}
+                />
+              )}
+            </ErrorBoundary>
+          )}
+        </div>
       </main>
 
       {toast && (
@@ -752,6 +1024,10 @@ export function App() {
         onNewFact={() => {
           setTab("tiers");
           setNewFactOpen(true);
+        }}
+        onOpenMarket={() => {
+          setSkillsSubTab("market");
+          navigateTab("skills");
         }}
         onOpenVersions={() => setVersionOpen(true)}
         onToggleTheme={() => setTheme((cur) => (cur === "dark" ? "light" : cur === "light" ? "auto" : "dark"))}

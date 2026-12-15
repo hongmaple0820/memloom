@@ -21,112 +21,122 @@ export function TimelineView(props: {
   const [handoffBusy, setHandoffBusy] = useState(false);
 
   return (
-    <div>
-      <div class="page-head">
-        <div>
-          <h1>{t("timelineTitle")}</h1>
-          <p>{t("timelineSub")}</p>
-        </div>
-        <div class="head-actions">
-          <button
-            type="button"
-            class={`btn btn-soft ${handoffBusy ? "is-loading" : ""}`}
-            disabled={handoffBusy}
-            onClick={async () => {
-              setHandoffBusy(true);
-              try {
-                const res = await callServer("memloom_handoff_export", { project: props.spaceFilter || "memloom" });
-                setHandoffText(String(res.text || ""));
-              } finally {
-                setHandoffBusy(false);
-              }
-            }}
-          >
-            <Icon name="file" size={14} />
-            <span>{t("btnExportHandoff")}</span>
-          </button>
-          <button
-            type="button"
-            class="btn btn-primary"
-            onClick={() => {
-              setTkProj(props.spaceFilter || "memloom");
-              setNewTaskOpen(true);
-            }}
-          >
-            <Icon name="plus" size={14} />
-            <span>{t("btnNewTask")}</span>
-          </button>
+    <div class="view-shell">
+      <div class="view-header">
+        <div class="page-head">
+          <div>
+            <h1>{t("timelineTitle")}</h1>
+            <p>{t("timelineSub")}</p>
+          </div>
+          <div class="head-actions">
+            <button
+              type="button"
+              class={`btn btn-soft ${handoffBusy ? "is-loading" : ""}`}
+              disabled={handoffBusy}
+              onClick={async () => {
+                setHandoffBusy(true);
+                try {
+                  const res = await callServer("memloom_handoff_export", { project: props.spaceFilter || "memloom" });
+                  setHandoffText(String(res.text || ""));
+                } catch (err) {
+                  props.onToast(String(err), true);
+                } finally {
+                  setHandoffBusy(false);
+                }
+              }}
+            >
+              <Icon name="file" size={14} />
+              <span>{t("btnExportHandoff")}</span>
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary"
+              onClick={() => {
+                setTkProj(props.spaceFilter || "memloom");
+                setNewTaskOpen(true);
+              }}
+            >
+              <Icon name="plus" size={14} />
+              <span>{t("btnNewTask")}</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      <div class="grid-2">
-        <div class="panel">
-          <h3 class="panel-title" style={{ marginBottom: "10px" }}>{t("tasksSectionTitle", { count: d.tasks.length })}</h3>
-          {d.tasks.length === 0 ? (
-            <div class="empty-box">{t("tasksEmpty")}</div>
-          ) : (
-            <div class="list-group">
-              {d.tasks.map((tk) => (
-                <div key={String(tk.id)} class="list-row">
-                  <div class="row" style={{ justifyContent: "space-between" }}>
-                    <strong style={{ fontSize: "13px" }}>{String(tk.title || "")}</strong>
-                    <select
-                      class="rail-select compact"
-                      style={{ width: "auto" }}
-                      value={String(tk.status || "todo")}
-                      onChange={async (e) => {
-                        await callServer("memloom_app_task_update", {
-                          id: tk.id,
-                          status: (e.currentTarget as HTMLSelectElement).value,
-                        });
-                        await props.onRefresh();
-                      }}
-                    >
-                      {["todo", "in_progress", "blocked", "done", "cancelled"].map((st) => (
-                        <option key={st} value={st}>{tEnum(t, "task_", st)}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div class="row" style={{ marginTop: "5px" }}>
-                    <span class="chip chip-brand num">{String(tk.priority || "p1").toUpperCase()}</span>
-                    <span class="chip">{String(tk.project || "personal")}</span>
-                  </div>
-                  {tk.nextStep && (
-                    <div style={{ fontSize: "12px", color: "var(--ink-2)", marginTop: "6px" }}>
-                      <span class="mono">{t("lblNextStep")}:</span> {String(tk.nextStep)}
+      <div class="view-scroll">
+        <div class="grid-2">
+          <div class="panel">
+            <h3 class="panel-title" style={{ marginBottom: "10px" }}>{t("tasksSectionTitle", { count: d.tasks.length })}</h3>
+            {d.tasks.length === 0 ? (
+              <div class="empty-box">{t("tasksEmpty")}</div>
+            ) : (
+              <div class="list-group">
+                {d.tasks.map((tk) => (
+                  <div key={String(tk.id)} class="list-row">
+                    <div class="row" style={{ justifyContent: "space-between" }}>
+                      <strong style={{ fontSize: "13px" }}>{String(tk.title || "")}</strong>
+                      <select
+                        class="rail-select compact"
+                        style={{ width: "auto" }}
+                        value={String(tk.status || "todo")}
+                        onChange={async (e) => {
+                          try {
+                            await callServer("memloom_app_task_update", {
+                              id: tk.id,
+                              status: (e.currentTarget as HTMLSelectElement).value,
+                            });
+                            await props.onRefresh();
+                          } catch (err) {
+                            props.onToast(String(err), true);
+                          }
+                        }}
+                      >
+                        {["todo", "in_progress", "blocked", "done", "cancelled"].map((st) => (
+                          <option key={st} value={st}>{tEnum(t, "task_", st)}</option>
+                        ))}
+                      </select>
                     </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+                    <div class="row" style={{ marginTop: "5px" }}>
+                      <span class="chip chip-brand num">{String(tk.priority || "p1").toUpperCase()}</span>
+                      <span class="chip">{String(tk.project || "personal")}</span>
+                    </div>
+                    {tk.nextStep && (
+                      <div style={{ fontSize: "12px", color: "var(--ink-2)", marginTop: "6px" }}>
+                        <span class="mono">{t("lblNextStep")}:</span> {String(tk.nextStep)}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
-        <div class="panel">
-          <h3 class="panel-title" style={{ marginBottom: "10px" }}>{t("timelineSectionTitle", { count: d.timeline.length })}</h3>
-          {d.timeline.length === 0 ? (
-            <div class="empty-box">{t("timelineEmpty")}</div>
-          ) : (
-            <div class="tl-list">
-              {d.timeline.slice(0, 35).map((item, idx) => (
-                <div key={`${String(item.id || idx)}-${idx}`} class="tl-item">
-                  <span class={`tl-dot ${String(item.kind || "fact")}`} />
-                  <div class="row" style={{ justifyContent: "space-between" }}>
-                    <strong style={{ fontSize: "13px" }}>{String(item.title || "")}</strong>
-                    <span class="mono num">{fmtDate(String(item.timestamp || ""))}</span>
+          <div class="panel">
+            <h3 class="panel-title" style={{ marginBottom: "10px" }}>{t("timelineSectionTitle", { count: d.timeline.length })}</h3>
+            {d.timeline.length === 0 ? (
+              <div class="empty-box">{t("timelineEmpty")}</div>
+            ) : (
+              <div class="tl-list">
+                {d.timeline.slice(0, 35).map((item, idx) => (
+                  <div key={`${String(item.id || idx)}-${idx}`} class="tl-item">
+                    <span class={`tl-dot ${String(item.kind || "fact")}`} />
+                    <div class="row" style={{ justifyContent: "space-between" }}>
+                      <strong style={{ fontSize: "13px" }}>{String(item.title || "")}</strong>
+                      <span class="mono num">{fmtDate(String(item.timestamp || ""))}</span>
+                    </div>
+                    <div class="row" style={{ margin: "4px 0" }}>
+                      <span class="chip">{tEnum(t, "tl_", String(item.kind || "fact"))}</span>
+                      <span class="chip">{String(item.domain || "personal")}</span>
+                      <span class="mono">{String(item.sourceAgent || "")}</span>
+                    </div>
+                    <div style={{ fontSize: "12px", color: "var(--ink-2)", lineHeight: 1.5 }}>
+                      {String(item.summary || "").slice(0, 200)}
+                    </div>
                   </div>
-                  <div class="row" style={{ margin: "4px 0" }}>
-                    <span class="chip">{tEnum(t, "tl_", String(item.kind || "fact"))}</span>
-                    <span class="chip">{String(item.domain || "personal")}</span>
-                    <span class="mono">{String(item.sourceAgent || "")}</span>
-                  </div>
-                  <div style={{ fontSize: "12px", color: "var(--ink-2)", lineHeight: 1.5 }}>
-                    {String(item.summary || "").slice(0, 200)}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -155,18 +165,23 @@ export function TimelineView(props: {
               <button
                 type="button"
                 class="btn btn-primary"
+                disabled={!tkTitle.trim()}
                 onClick={async () => {
-                  await callServer("memloom_task_upsert", {
-                    title: tkTitle,
-                    project: tkProj || "personal",
-                    priority: tkPrio,
-                    status: "in_progress",
-                    nextStep: tkNext,
-                  });
-                  setNewTaskOpen(false);
-                  setTkTitle("");
-                  setTkNext("");
-                  await props.onRefresh();
+                  try {
+                    await callServer("memloom_task_upsert", {
+                      title: tkTitle.trim(),
+                      project: tkProj || "personal",
+                      priority: tkPrio,
+                      status: "in_progress",
+                      nextStep: tkNext,
+                    });
+                    setNewTaskOpen(false);
+                    setTkTitle("");
+                    setTkNext("");
+                    await props.onRefresh();
+                  } catch (err) {
+                    props.onToast(String(err), true);
+                  }
                 }}
               >
                 {t("btnSave")}

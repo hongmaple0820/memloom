@@ -49,49 +49,52 @@ export function SyncView(props: {
   };
 
   return (
-    <div>
-      <div class="page-head">
-        <div>
-          <h1>{t("syncTitle")}</h1>
-          <p>{t("syncSub")}</p>
-        </div>
-        <div class="head-actions">
-          <button type="button" class="btn btn-sm" onClick={props.onOpenVersions}>
-            <Icon name="zap" size={13} />
-            <span>{t("verBtnManageCenter")}</span>
-          </button>
-          <button
-            type="button"
-            class={`btn btn-sm ${busyKey === "doctor" ? "is-loading" : ""}`}
-            onClick={() =>
-              void runBusy("doctor", async () => {
-                const res = await callServer("memloom_app_agent_action", { op: "doctor" });
-                props.onToast(String(res.message || t("toastAgentUpdated")));
-                await props.onRefresh();
-              })
-            }
-          >
-            <Icon name="shield" size={13} />
-            <span>{t("btnDoctor")}</span>
-          </button>
-          <button
-            type="button"
-            class={`btn btn-soft btn-sm ${busyKey === "backup" ? "is-loading" : ""}`}
-            onClick={() =>
-              void runBusy("backup", async () => {
-                const res = await callServer("memloom_backup_create", { label: "studio-ui" });
-                props.onToast(t("toastBackupCreated", { count: String(res.fileCount ?? 0) }));
-                await props.onRefresh();
-              })
-            }
-          >
-            <Icon name="boxes" size={13} />
-            <span>{t("btnCreateBackup")}</span>
-          </button>
+    <div class="view-shell">
+      <div class="view-header">
+        <div class="page-head">
+          <div>
+            <h1>{t("syncTitle")}</h1>
+            <p>{t("syncSub")}</p>
+          </div>
+          <div class="head-actions">
+            <button type="button" class="btn btn-sm" onClick={props.onOpenVersions}>
+              <Icon name="zap" size={13} />
+              <span>{t("verBtnManageCenter")}</span>
+            </button>
+            <button
+              type="button"
+              class={`btn btn-sm ${busyKey === "doctor" ? "is-loading" : ""}`}
+              onClick={() =>
+                void runBusy("doctor", async () => {
+                  const res = await callServer("memloom_app_agent_action", { op: "doctor" });
+                  props.onToast(String(res.message || t("toastAgentUpdated")));
+                  await props.onRefresh();
+                })
+              }
+            >
+              <Icon name="shield" size={13} />
+              <span>{t("btnDoctor")}</span>
+            </button>
+            <button
+              type="button"
+              class={`btn btn-soft btn-sm ${busyKey === "backup" ? "is-loading" : ""}`}
+              onClick={() =>
+                void runBusy("backup", async () => {
+                  const res = await callServer("memloom_backup_create", { label: "studio-ui" });
+                  props.onToast(t("toastBackupCreated", { count: String(res.fileCount ?? 0) }));
+                  await props.onRefresh();
+                })
+              }
+            >
+              <Icon name="boxes" size={13} />
+              <span>{t("btnCreateBackup")}</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      <div class="grid-2">
+      <div class="view-scroll">
+        <div class="grid-2">
         <div class="panel">
           <div class="panel-head">
             <h3 class="panel-title">{t("scopePanelTitle")}</h3>
@@ -515,25 +518,29 @@ export function SyncView(props: {
                       <div class="row">
                         <button
                           type="button"
-                          class="btn btn-primary btn-sm"
-                          onClick={async () => {
-                            const selectedIndices = pl.operations
-                              .filter((op) => !pl.appliedOperations.includes(op.index) && checks[op.index] !== false)
-                              .map((op) => op.index);
-                            const res = await callServer("memloom_app_sync_action", { op: "review_plan_apply", planId: pl.id, selectedIndices });
-                            props.onToast(t("toastReviewApplied", { count: String(res.appliedNow ?? 0) }));
-                            await props.onRefresh();
-                          }}
+                          class={`btn btn-primary btn-sm ${busyKey === `apply-${pl.id}` ? "is-loading" : ""}`}
+                          onClick={() =>
+                            void runBusy(`apply-${pl.id}`, async () => {
+                              const selectedIndices = pl.operations
+                                .filter((op) => !pl.appliedOperations.includes(op.index) && checks[op.index] !== false)
+                                .map((op) => op.index);
+                              const res = await callServer("memloom_app_sync_action", { op: "review_plan_apply", planId: pl.id, selectedIndices });
+                              props.onToast(t("toastReviewApplied", { count: String(res.appliedNow ?? 0) }));
+                              await props.onRefresh();
+                            })
+                          }
                         >
                           {t("btnApplyChecked")}
                         </button>
                         <button
                           type="button"
                           class="btn btn-sm"
-                          onClick={async () => {
-                            await callServer("memloom_app_sync_action", { op: "review_plan_status", planId: pl.id, status: "rejected" });
-                            await props.onRefresh();
-                          }}
+                          onClick={() =>
+                            void runBusy(`reject-${pl.id}`, async () => {
+                              await callServer("memloom_app_sync_action", { op: "review_plan_status", planId: pl.id, status: "rejected" });
+                              await props.onRefresh();
+                            })
+                          }
                         >
                           {t("btnRejectPlan")}
                         </button>
@@ -559,9 +566,11 @@ export function SyncView(props: {
                         label={t("btnRestoreSnap")}
                         t={t}
                         onConfirm={async () => {
-                          await callServer("memloom_app_backup_restore", { snapshotDir: bk.snapshotDir });
-                          props.onToast(t("toastSnapRestored"));
-                          await props.onRefresh();
+                          await runBusy(`restore-${String(bk.snapshotDir)}`, async () => {
+                            await callServer("memloom_app_backup_restore", { snapshotDir: bk.snapshotDir });
+                            props.onToast(t("toastSnapRestored"));
+                            await props.onRefresh();
+                          });
                         }}
                       />
                     </div>
@@ -574,6 +583,7 @@ export function SyncView(props: {
             )}
           </div>
         </div>
+      </div>
       </div>
 
       <Drawer
@@ -613,20 +623,22 @@ export function SyncView(props: {
               <button type="button" class="btn" onClick={() => setProvModal(null)}>{t("btnCancel")}</button>
               <button
                 type="button"
-                class="btn btn-primary"
-                onClick={async () => {
-                  await callServer("memloom_pack_action", {
-                    op: "update_provider",
-                    providerId: provModal.id,
-                    enabled: provModal.enabled,
-                    endpoint: provModal.endpoint,
-                    ...(provKey ? { apiKey: provKey } : {}),
-                  });
-                  const pid = provModal.id;
-                  setProvModal(null);
-                  props.onToast(t("toastProviderUpdated", { id: pid }));
-                  await props.onRefresh();
-                }}
+                class={`btn btn-primary ${busyKey === "save-prov" ? "is-loading" : ""}`}
+                onClick={() =>
+                  void runBusy("save-prov", async () => {
+                    await callServer("memloom_pack_action", {
+                      op: "update_provider",
+                      providerId: provModal.id,
+                      enabled: provModal.enabled,
+                      endpoint: provModal.endpoint,
+                      ...(provKey ? { apiKey: provKey } : {}),
+                    });
+                    const pid = provModal.id;
+                    setProvModal(null);
+                    props.onToast(t("toastProviderUpdated", { id: pid }));
+                    await props.onRefresh();
+                  })
+                }
               >
                 {t("btnSave")}
               </button>

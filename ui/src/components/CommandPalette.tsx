@@ -23,6 +23,7 @@ export function CommandPalette(props: {
   onRunSleep: () => void;
   onScanAntiRot: () => void;
   onNewFact: () => void;
+  onOpenMarket: () => void;
   onOpenVersions: () => void;
   onToggleTheme: () => void;
   onToggleLang: () => void;
@@ -49,6 +50,7 @@ export function CommandPalette(props: {
       { id: "act-sleep", icon: "moon", title: t("cmdActionSleep"), meta: t("navTiers"), run: props.onRunSleep },
       { id: "act-antirot", icon: "shield", title: t("cmdActionAntiRot"), meta: t("btnScanAntiRot"), run: props.onScanAntiRot },
       { id: "act-new-fact", icon: "plus", title: t("cmdActionNewFact"), meta: t("btnNewMemory"), run: props.onNewFact },
+      { id: "act-market", icon: "download", title: t("cmdGoToMarket"), meta: t("subTabSkillMarket"), run: props.onOpenMarket },
       { id: "act-ver", icon: "zap", title: t("verTitle"), meta: t("verSyncAll"), run: props.onOpenVersions },
       { id: "act-theme", icon: "sun", title: t("cmdActionToggleTheme"), meta: "auto / light / dark", run: props.onToggleTheme },
       { id: "act-lang", icon: "boxes", title: t("cmdActionToggleLang"), meta: "zh-CN / en", run: props.onToggleLang },

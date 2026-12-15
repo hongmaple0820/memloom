@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
+import { normalizeProjectKey } from "../config.js";
 import {
   buildCompositionSnapshot,
   detectHostUiSupport,
@@ -422,6 +423,7 @@ export const TOOLS: Tool[] = [
         includeClosedTasks: { type: "boolean" },
         includeArchivedDocs: { type: "boolean" },
         includeSupersededFacts: { type: "boolean" },
+        forceFresh: { type: "boolean" },
       },
     },
     _meta: APP_ONLY_META,
@@ -503,11 +505,15 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "memloom_app_inbox_action",
-    description: "Accept or dismiss inbox item.",
+    description: "Accept or dismiss inbox item(s).",
     inputSchema: {
       type: "object",
-      required: ["id", "action"],
-      properties: { id: { type: "string" }, action: { type: "string", enum: ["accept", "dismiss"] } },
+      required: ["action"],
+      properties: {
+        id: { type: "string" },
+        ids: { type: "array", items: { type: "string" } },
+        action: { type: "string", enum: ["accept", "dismiss", "accept_all", "dismiss_all"] },
+      },
     },
     _meta: APP_ONLY_META,
   },
@@ -707,6 +713,8 @@ export const TOOLS: Tool[] = [
         limit: { type: "number" },
         category: { type: "string" },
         query: { type: "string" },
+        stateFilter: { type: "string" },
+        sortBy: { type: "string" },
         page: { type: "number" },
         pageSize: { type: "number" },
         location: { type: "string" },
@@ -724,8 +732,9 @@ export const TOOLS: Tool[] = [
       type: "object",
       required: ["op"],
       properties: {
-        op: { type: "string", enum: ["scan", "list", "heal", "ack", "feedback"] },
+        op: { type: "string", enum: ["scan", "list", "heal", "heal_all", "ack", "feedback"] },
         workspacePath: { type: "string" },
+        spaceId: { type: "string" },
         recordKind: { type: "string", enum: ["fact", "note"] },
         id: { type: "string" },
         reason: { type: "string" },
@@ -881,6 +890,48 @@ export function loadWorkbenchHtml(): string {
   throw new Error("Workbench HTML bundle not found. Run 'npm run build' first.");
 }
 
+export type DashboardCacheBucket =
+  | "agents"
+  | "skills"
+  | "versions"
+  | "consolidate"
+  | "composition"
+  | "storageScope";
+
+export interface DashboardSectionCache {
+  getOrCompute<T>(bucket: DashboardCacheBucket, signature: string, ttlMs: number, compute: () => T, forceFresh?: boolean): T;
+  invalidate(buckets?: DashboardCacheBucket[]): void;
+  invalidateAll(): void;
+}
+
+export function createDashboardCache(): DashboardSectionCache {
+  const entries = new Map<DashboardCacheBucket, { ts: number; sig: string; value: unknown }>();
+  return {
+    getOrCompute<T>(bucket: DashboardCacheBucket, signature: string, ttlMs: number, compute: () => T, forceFresh?: boolean): T {
+      const now = Date.now();
+      if (!forceFresh) {
+        const hit = entries.get(bucket);
+        if (hit && hit.sig === signature && now - hit.ts < ttlMs) {
+          return hit.value as T;
+        }
+      }
+      const value = compute();
+      entries.set(bucket, { ts: now, sig: signature, value });
+      return value;
+    },
+    invalidate(buckets?: DashboardCacheBucket[]) {
+      if (!buckets || buckets.length === 0) {
+        entries.clear();
+        return;
+      }
+      for (const b of buckets) entries.delete(b);
+    },
+    invalidateAll() {
+      entries.clear();
+    },
+  };
+}
+
 export function buildDashboardPayload(
   engine: MemloomEngine,
   options: {
@@ -892,6 +943,8 @@ export function buildDashboardPayload(
     includeClosedTasks?: boolean;
     includeArchivedDocs?: boolean;
     includeSupersededFacts?: boolean;
+    cache?: DashboardSectionCache;
+    forceFresh?: boolean;
   } = {},
 ): Record<string, unknown> {
   const status = engine.getStatus();
@@ -900,6 +953,8 @@ export function buildDashboardPayload(
   const spaceFilter = options.spaceId?.trim() || undefined;
   const includeMuted = Boolean(options.includeMutedSpaces || spaceFilter);
   const query = options.query?.trim().toLowerCase() || "";
+  const cache = options.cache;
+  const forceFresh = Boolean(options.forceFresh);
 
   const allowSpace = (sp?: string): boolean => {
     if (spaceFilter) return (sp || "personal") === spaceFilter;
@@ -907,28 +962,71 @@ export function buildDashboardPayload(
     return engine.spaces.isRecallEnabled(sp || "personal");
   };
 
-  let tasks = engine.tasks
-    .list({
-      project,
-      openOnly: !options.includeClosedTasks,
-      limit: 120,
+  // Single-pass load from stores, then compute both filtered views and domainMap
+  const allTasks = engine.tasks.list();
+  const allDocs = engine.docs.list();
+  const allFacts = engine.runtime.list({ includeInactive: true });
+  const allSessions = engine.sessions.list();
+
+  const targetProj = project ? normalizeProjectKey(project) : "";
+  const targetSpace = spaceFilter ? normalizeProjectKey(spaceFilter) : "";
+
+  let tasks = allTasks
+    .filter((t) => {
+      if (!options.includeClosedTasks && t.status !== "todo" && t.status !== "in_progress" && t.status !== "blocked") {
+        return false;
+      }
+      if (targetProj) {
+        const matchProj =
+          normalizeProjectKey(t.project) === targetProj ||
+          (t.workspacePath && normalizeProjectKey(t.workspacePath) === targetProj);
+        if (!matchProj) return false;
+      }
+      return allowSpace(t.project);
     })
-    .filter((t) => allowSpace(t.project));
+    .slice(0, 120);
 
-  let docs = engine.docs
-    .list({ project, spaceId: spaceFilter, limit: 140 })
-    .filter((d) => allowSpace(d.spaceId || d.project));
-
-  let facts = engine.runtime
-    .list({
-      project,
-      spaceId: spaceFilter,
-      includeInactive: true,
-      limit: 160,
+  let docs = allDocs
+    .filter((d) => {
+      if (targetSpace && normalizeProjectKey(d.spaceId || d.domain) !== targetSpace) return false;
+      if (targetProj) {
+        const matchDoc =
+          normalizeProjectKey(d.domain) === targetProj ||
+          d.title.toLowerCase().includes(targetProj) ||
+          d.tags.some((tg) => tg.toLowerCase() === targetProj) ||
+          d.sourcePaths.some((p) => p.toLowerCase().includes(targetProj));
+        if (!matchDoc) return false;
+      }
+      return allowSpace(d.spaceId || d.project);
     })
-    .filter((f) => allowSpace(f.spaceId || f.project));
+    .slice(0, 140);
 
-  let sessions = engine.sessions.list({ project, limit: 60 }).filter((s) => allowSpace(s.project));
+  let facts = allFacts
+    .filter((f) => {
+      if (targetSpace && normalizeProjectKey(f.spaceId || f.domain) !== targetSpace) return false;
+      if (targetProj) {
+        const matchFact =
+          f.domain === "personal" ||
+          f.domain === targetProj ||
+          f.content.toLowerCase().includes(targetProj) ||
+          f.anchors.some((a) => a.toLowerCase().includes(targetProj));
+        if (!matchFact) return false;
+      }
+      return allowSpace(f.spaceId || f.project);
+    })
+    .slice(0, 160);
+
+  let sessions = allSessions
+    .filter((s) => {
+      if (targetProj) {
+        const matchSess =
+          normalizeProjectKey(s.project) === targetProj ||
+          (s.workspacePath && normalizeProjectKey(s.workspacePath) === targetProj);
+        if (!matchSess) return false;
+      }
+      return allowSpace(s.project);
+    })
+    .slice(0, 60);
 
   if (query) {
     const hits = engine.search.search(query, { project, limit: 80, recordHit: false });
@@ -964,32 +1062,53 @@ export function buildDashboardPayload(
     if (ts && ts > entry.lastUpdatedAt) entry.lastUpdatedAt = ts;
     return entry;
   };
-  for (const f of engine.runtime.list()) touchDomain(f.project, f.updatedAt).facts++;
-  for (const d of engine.docs.list()) {
+  for (const f of allFacts) {
+    if (f.validity !== "superseded") touchDomain(f.project, f.updatedAt).facts++;
+  }
+  for (const d of allDocs) {
     if (d.status !== "archived") touchDomain(d.project, d.updatedAt).notes++;
   }
-  for (const tk of engine.tasks.list({ openOnly: true })) touchDomain(tk.project, tk.updatedAt).openTasks++;
-  for (const s of engine.sessions.list()) touchDomain(s.project, s.updatedAt).sessions++;
+  for (const tk of allTasks) {
+    if (tk.status === "todo" || tk.status === "in_progress" || tk.status === "blocked") {
+      touchDomain(tk.project, tk.updatedAt).openTasks++;
+    }
+  }
+  for (const s of allSessions) touchDomain(s.project, s.updatedAt).sessions++;
 
   const domains = Array.from(domainMap.values()).sort((a, b) => b.lastUpdatedAt.localeCompare(a.lastUpdatedAt));
   const inbox = engine.inbox.list({ status: "pending", limit: 50 });
   const timeline = engine.getTimeline({ project, limit: 60 });
-  const agents = engine.detectAgents();
-  const doctor = engine.doctorAgents();
+  const agentPair = cache
+    ? cache.getOrCompute(
+        "agents",
+        engine.paths.home,
+        15_000,
+        () => ({ agents: engine.detectAgents(), doctor: engine.doctorAgents() }),
+        forceFresh,
+      )
+    : { agents: engine.detectAgents(), doctor: engine.doctorAgents() };
+  const { agents, doctor } = agentPair;
   const graph = engine.buildGraph({ project, maxNodes: 110 });
   const credentialsPresence = engine.sync.credentials.getPresence();
   const embeddingApiKeyConfigured = engine.embeddings.hasConfiguredApiKey(settings.embedding);
   const llmStatus = engine.llm.getStatusView();
   const backgroundQueue = engine.queue.getStatus();
   const backups = engine.backup.listSnapshots().slice(0, 15);
-  const consolidatePreview = engine.consolidate({ dryRun: true });
+  const vaultSig = `${engine.paths.home}:${allFacts.length}:${allDocs.length}:${allFacts[0]?.updatedAt || ""}:${allDocs[0]?.updatedAt || ""}`;
+  const consolidatePreview = cache
+    ? cache.getOrCompute("consolidate", vaultSig, 20_000, () => engine.consolidate({ dryRun: true }), forceFresh)
+    : engine.consolidate({ dryRun: true });
   const tierStats = engine.compiler.getTierStats(project);
   const spaces = engine.spaces.listWithStats();
   const entities = engine.extractEntities({ spaceId: spaceFilter || project, includeMutedSpaces: includeMuted, limit: 60 });
-  const skills = engine.skills.listSkills();
+  const skills = cache
+    ? cache.getOrCompute("skills", engine.paths.home, 10_000, () => engine.skills.listSkills(), forceFresh)
+    : engine.skills.listSkills();
   const skillCandidates = engine.skills.listEvolutionCandidates(engine.docs, engine.runtime, engine.spaces);
   const vitality = Object.fromEntries(engine.search.getVitalityCounts());
-  const storageScope = inspectStorageScope();
+  const storageScope = cache
+    ? cache.getOrCompute("storageScope", engine.paths.home, 15_000, () => inspectStorageScope(), forceFresh)
+    : inspectStorageScope();
   const antiRotAlerts = engine.antiRot.listAlerts(spaceFilter || project);
   const turnAudit = engine.audit.list(45, spaceFilter || project);
   const providers = engine.providers.listProviders();
@@ -998,8 +1117,19 @@ export function buildDashboardPayload(
   const skillTrash = engine.skills.ledger.listTrash();
   const trajectoriesCount = engine.skills.ledger.listTrajectories().length;
   const marketSources = engine.skills.market.listSources();
-  const versionSummary = summarizeVersionsFast(engine);
-  const composition = buildCompositionSnapshot(engine, options.workspacePath);
+  const versionSummary = cache
+    ? cache.getOrCompute("versions", engine.paths.home, 20_000, () => summarizeVersionsFast(engine), forceFresh)
+    : summarizeVersionsFast(engine);
+  const compSig = `${engine.paths.home}:${options.workspacePath || ""}:${settings.mainStrategy || ""}:${settings.recallQuality?.policy || ""}:${skills.length}:${providers.length}`;
+  const composition = cache
+    ? cache.getOrCompute(
+        "composition",
+        compSig,
+        10_000,
+        () => buildCompositionSnapshot(engine, options.workspacePath),
+        forceFresh,
+      )
+    : buildCompositionSnapshot(engine, options.workspacePath);
   const teamPackRaw = options.workspacePath ? loadWorkspaceTeamPack(options.workspacePath) : null;
   const teamPack = teamPackRaw
     ? {
@@ -1080,12 +1210,14 @@ export function createMemloomDispatcher(options?: {
   getHostUiContext?: () => HostUiContext;
 }): MemloomToolDispatcher {
   let engine = options?.engine ?? new MemloomEngine(options?.vaultHome, options?.workspacePath);
+  const dashCache = createDashboardCache();
 
   return {
     getEngine: () => engine,
     setEngine: (next: MemloomEngine) => {
       engine.queue.stop();
       engine = next;
+      dashCache.invalidateAll();
     },
     listTools: () => TOOLS,
     async callTool(name: string, rawArgs: Record<string, unknown> = {}): Promise<MemloomToolResult> {
@@ -1097,6 +1229,8 @@ export function createMemloomDispatcher(options?: {
               project: typeof args.project === "string" ? args.project : undefined,
               workspacePath: options?.workspacePath,
               query: typeof args.query === "string" ? args.query : undefined,
+              cache: dashCache,
+              forceFresh: Boolean(args.forceFresh),
             });
             const st = payload.status as {
               pendingInbox: number;
@@ -1168,6 +1302,8 @@ export function createMemloomDispatcher(options?: {
               includeClosedTasks: Boolean(args.includeClosedTasks),
               includeArchivedDocs: true,
               includeSupersededFacts: true,
+              cache: dashCache,
+              forceFresh: Boolean(args.forceFresh),
             });
             return asStructured("Dashboard v5.0 loaded.", payload);
           }
@@ -1177,6 +1313,7 @@ export function createMemloomDispatcher(options?: {
               spaceId: typeof args.spaceId === "string" ? args.spaceId : undefined,
               force: Boolean(args.force),
             });
+            dashCache.invalidate(["consolidate", "composition"]);
             return asStructured(
               `Bootstrapped workspace '${rep.spaceId}': ${rep.factsCreated} facts, ${rep.notesCreated} notes.`,
               rep as unknown as Record<string, unknown>,
@@ -1189,6 +1326,7 @@ export function createMemloomDispatcher(options?: {
             const archiveStaleDays = typeof args.archiveStaleDays === "number" ? args.archiveStaleDays : undefined;
             if (!dryRun) {
               const rep = await engine.runSleepConsolidationAsync({ dryRun: false, archiveStaleDays });
+              dashCache.invalidate(["consolidate", "composition"]);
               return asStructured(
                 `Sleep consolidation (applied): spilled ${rep.spilledL1ToL2}, promoted ${rep.promotedL2ToL1}, digests ${rep.synthesizedDigestNotes.length}, contradiction plans ${rep.contradictionPlansCreated}.`,
                 rep as unknown as Record<string, unknown>,
@@ -1208,6 +1346,7 @@ export function createMemloomDispatcher(options?: {
                 ? (args.deployTargets.map(String) as Array<Exclude<SkillEcosystem, "memloom">>)
                 : undefined,
             });
+            dashCache.invalidate(["skills", "composition"]);
             return asStructured(`Crystallized skill '${res.skill.slug}'`, {
               skill: res.skill,
               deployed: res.deployed,
@@ -1226,18 +1365,22 @@ export function createMemloomDispatcher(options?: {
                 writePolicy: typeof args.writePolicy === "string" ? (args.writePolicy as WriteGatePolicy) : undefined,
                 workspacePath: typeof args.workspacePath === "string" ? args.workspacePath : undefined,
               });
+              dashCache.invalidate(["composition"]);
               return asStructured("Space saved", { space: sp, spaces: engine.spaces.listWithStats() });
             }
             if (op === "toggle_recall") {
               const sp = engine.spaces.setRecall(String(args.id || ""), Boolean(args.recallEnabled));
+              dashCache.invalidate(["composition"]);
               return asStructured("Recall switch updated", { space: sp, spaces: engine.spaces.listWithStats() });
             }
             if (op === "set_policy") {
               const sp = engine.spaces.setWritePolicy(String(args.id || ""), String(args.writePolicy) as WriteGatePolicy);
+              dashCache.invalidate(["composition"]);
               return asStructured("Write policy updated", { space: sp, spaces: engine.spaces.listWithStats() });
             }
             if (op === "isolate_legacy") {
               const rep = engine.isolateLegacyData();
+              dashCache.invalidate(["consolidate", "composition"]);
               return asStructured("Isolated legacy records", rep as unknown as Record<string, unknown>);
             }
             if (op === "bootstrap") {
@@ -1245,6 +1388,7 @@ export function createMemloomDispatcher(options?: {
                 spaceId: typeof args.id === "string" ? args.id : undefined,
                 force: Boolean(args.force),
               });
+              dashCache.invalidate(["consolidate", "composition"]);
               return asStructured("Workspace bootstrapped", rep as unknown as Record<string, unknown>);
             }
             throw new Error(`Unknown space op: ${op}`);
@@ -1311,6 +1455,7 @@ export function createMemloomDispatcher(options?: {
             }
             if (op === "toggle") {
               const sk = engine.skills.toggleSkill(String(args.id || ""), Boolean(args.enabled));
+              dashCache.invalidate(["skills", "composition"]);
               return asStructured("Skill toggled", { skill: sk, skills: engine.skills.listSkills() });
             }
             if (op === "save") {
@@ -1321,6 +1466,7 @@ export function createMemloomDispatcher(options?: {
                 description: String(args.description || ""),
                 body: String(args.body || ""),
               });
+              dashCache.invalidate(["skills", "composition"]);
               return asStructured("Skill saved", { skill: sk, skills: engine.skills.listSkills() });
             }
             if (op === "deploy") {
@@ -1328,6 +1474,7 @@ export function createMemloomDispatcher(options?: {
                 ? (args.targets.map(String) as Array<Exclude<SkillEcosystem, "memloom">>)
                 : ["antigravity" as const];
               const rep = engine.skills.deploySkill(String(args.id || args.slug || ""), targets);
+              dashCache.invalidate(["skills", "composition"]);
               return asStructured("Skill deployed", rep as unknown as Record<string, unknown>);
             }
             if (op === "crystallize") {
@@ -1338,6 +1485,7 @@ export function createMemloomDispatcher(options?: {
                 slug: typeof args.slug === "string" ? args.slug : undefined,
                 deployTargets: targets,
               });
+              dashCache.invalidate(["skills", "composition"]);
               return asStructured("Skill crystallized", {
                 skill: res.skill,
                 deployed: res.deployed,
@@ -1351,33 +1499,88 @@ export function createMemloomDispatcher(options?: {
             }
             if (op === "rollback") {
               const sk = engine.skills.rollbackToVersion(String(args.id || args.slug || ""), String(args.versionId || ""));
+              dashCache.invalidate(["skills", "composition"]);
               return asStructured(`Rolled back ${sk.slug}`, { skill: sk, skills: engine.skills.listSkills() });
             }
             if (op === "trash") {
               const tr = engine.skills.removeSkillToTrash(String(args.id || ""));
+              dashCache.invalidate(["skills", "composition"]);
               return asStructured(`Moved ${tr.slug} to trash`, { trash: tr, skills: engine.skills.listSkills() });
             }
             if (op === "restore_trash") {
               const rs = engine.skills.restoreSkillFromTrash(String(args.trashId || ""), { overwrite: true });
+              dashCache.invalidate(["skills", "composition"]);
               return asStructured("Restored skill from trash", { ...rs, skills: engine.skills.listSkills() });
             }
             if (op === "market_search") {
-              const result = await engine.skills.market.searchMarketPaged(String(args.query || ""), {
-                category: typeof args.category === "string" ? args.category : undefined,
-                page: typeof args.page === "number" ? args.page : 1,
-                pageSize: typeof args.pageSize === "number" ? args.pageSize : 20,
-              });
-              const items = reconcileInstallStates(
-                result.items,
-                engine.skills.ledger.readLedger().installedFromMarket,
+              const queryStr = String(args.query || "");
+              const categoryStr = typeof args.category === "string" ? args.category : undefined;
+              const page = typeof args.page === "number" && args.page > 0 ? Math.floor(args.page) : 1;
+              const pageSize =
+                typeof args.pageSize === "number" && args.pageSize > 0 ? Math.min(Math.floor(args.pageSize), 100) : 20;
+              const stateFilter = typeof args.stateFilter === "string" ? args.stateFilter : "all";
+              const sortBy = typeof args.sortBy === "string" ? args.sortBy : "";
+              const installedMap = engine.skills.ledger.readLedger().installedFromMarket;
+              const localSkills = dashCache.getOrCompute("skills", engine.paths.home, 10_000, () =>
                 engine.skills.listSkills(),
               );
+
+              if ((stateFilter && stateFilter !== "all") || sortBy) {
+                const { items: rawAll, categoryCounts } = await engine.skills.market.searchMarketAll(queryStr, {
+                  category: categoryStr,
+                });
+                let reconciled = reconcileInstallStates(rawAll, installedMap, localSkills);
+                if (stateFilter === "available") {
+                  reconciled = reconciled.filter((it) => it.installState === "available");
+                } else if (stateFilter === "installed") {
+                  reconciled = reconciled.filter((it) => it.installState === "installed");
+                } else if (stateFilter === "update") {
+                  reconciled = reconciled.filter(
+                    (it) => it.installState === "update" || it.installState === "modified" || it.installState === "conflict",
+                  );
+                }
+                if (sortBy === "popular") {
+                  reconciled = [...reconciled].sort(
+                    (a, b) => (b.installs ?? 0) - (a.installs ?? 0) || a.title.localeCompare(b.title),
+                  );
+                } else if (sortBy === "name") {
+                  reconciled = [...reconciled].sort((a, b) => a.title.localeCompare(b.title));
+                } else if (sortBy === "state") {
+                  const rank = (st?: string) =>
+                    st === "update" || st === "modified" || st === "conflict" ? 0 : st === "available" ? 1 : 2;
+                  reconciled = [...reconciled].sort(
+                    (a, b) => rank(a.installState) - rank(b.installState) || (b.installs ?? 0) - (a.installs ?? 0),
+                  );
+                }
+                const total = reconciled.length;
+                const totalPages = Math.max(1, Math.ceil(total / pageSize));
+                const safePage = Math.min(page, totalPages);
+                const offset = (safePage - 1) * pageSize;
+                return asStructured(`Found ${total} market skills (page ${safePage}/${totalPages})`, {
+                  items: reconciled.slice(offset, offset + pageSize),
+                  total,
+                  page: safePage,
+                  pageSize,
+                  totalPages,
+                  categoryCounts,
+                  sources: engine.skills.market.listSources(),
+                  categories: MARKET_CATEGORIES,
+                });
+              }
+
+              const result = await engine.skills.market.searchMarketPaged(queryStr, {
+                category: categoryStr,
+                page,
+                pageSize,
+              });
+              const items = reconcileInstallStates(result.items, installedMap, localSkills);
               return asStructured(`Found ${result.total} market skills (page ${result.page}/${result.totalPages})`, {
                 items,
                 total: result.total,
                 page: result.page,
                 pageSize: result.pageSize,
                 totalPages: result.totalPages,
+                categoryCounts: result.categoryCounts,
                 sources: engine.skills.market.listSources(),
                 categories: MARKET_CATEGORIES,
               });
@@ -1409,6 +1612,7 @@ export function createMemloomDispatcher(options?: {
                 ? (args.targets.map(String) as Array<Exclude<SkillEcosystem, "memloom">>)
                 : ["antigravity" as const, "agents" as const];
               const res = await engine.skills.installFromMarket(args.item as never, { deployTargets: targets });
+              dashCache.invalidate(["skills", "composition"]);
               return asStructured(`Installed '${res.skill.slug}'`, {
                 skill: res.skill,
                 deployed: res.deployed,
@@ -1479,6 +1683,7 @@ export function createMemloomDispatcher(options?: {
                 ? (args.targets.map(String) as Array<Exclude<SkillEcosystem, "memloom">>)
                 : undefined;
               const res = engine.skills.adoptDraft(String(args.draftId || ""), { deployTargets: targets });
+              dashCache.invalidate(["skills", "composition"]);
               return asStructured(`Adopted draft ${res.skill.slug}`, res as unknown as Record<string, unknown>);
             }
             throw new Error(`Unknown skill op: ${op}`);
@@ -1501,25 +1706,31 @@ export function createMemloomDispatcher(options?: {
             const op = String(args.op || "");
             if (op === "connect" || op === "disconnect") {
               const res = engine.configureAgent(String(args.agentId) as SupportedAgentId, op);
+              dashCache.invalidate(["agents", "versions", "composition"]);
               return asStructured(res.message, res as unknown as Record<string, unknown>);
             }
             if (op === "doctor") {
+              dashCache.invalidate(["agents"]);
               return asStructured("Doctor complete", { checks: engine.doctorAgents() });
             }
             if (op === "import-claude") {
               const r = engine.importClaude();
+              dashCache.invalidate(["consolidate", "composition"]);
               return asStructured("Imported Claude Code sessions", r as unknown as Record<string, unknown>);
             }
             if (op === "import-codex") {
               const r = engine.importCodex();
+              dashCache.invalidate(["consolidate", "composition"]);
               return asStructured("Imported Codex sessions", r as unknown as Record<string, unknown>);
             }
             if (op === "import-dsh") {
               const r = engine.importDsh({ maxSessions: 30 });
+              dashCache.invalidate(["consolidate", "composition"]);
               return asStructured("Imported DSH tasks & sessions", r as unknown as Record<string, unknown>);
             }
             if (op === "import-mnemon") {
               const r = engine.importMnemon();
+              dashCache.invalidate(["consolidate", "composition", "skills"]);
               return asStructured("Imported mnemon vault", r as unknown as Record<string, unknown>);
             }
             throw new Error(`Unknown agent op: ${op}`);
@@ -1529,6 +1740,7 @@ export function createMemloomDispatcher(options?: {
             const op = String(args.op || "status");
             if (op === "sync_all") {
               const sync = syncAllRuntimes(engine);
+              dashCache.invalidate(["versions", "agents"]);
               const report = await inspectVersionStatus(engine, { checkRemote: false });
               return asStructured(`Synced ${sync.syncedFiles.length} runtime file(s)`, { sync, report });
             }
@@ -1538,6 +1750,7 @@ export function createMemloomDispatcher(options?: {
                 vaultHome: engine.paths.home,
                 connectAgent: args.connectAgent !== false,
               });
+              dashCache.invalidate(["versions", "agents"]);
               const report = await inspectVersionStatus(engine, { checkRemote: false });
               return asStructured(result.message, { result, report });
             }
@@ -1547,6 +1760,7 @@ export function createMemloomDispatcher(options?: {
                 vaultHome: engine.paths.home,
                 keepConfig: Boolean(args.keepConfig),
               });
+              dashCache.invalidate(["versions", "agents"]);
               const report = await inspectVersionStatus(engine, { checkRemote: false });
               return asStructured(result.message, { result, report });
             }
@@ -1559,6 +1773,7 @@ export function createMemloomDispatcher(options?: {
                   ...(args.channel === "stable" || args.channel === "next" ? { channel: args.channel } : {}),
                 },
               });
+              dashCache.invalidate(["versions"]);
               const report = await inspectVersionStatus(engine, { checkRemote: false });
               return asStructured("Updated auto-update policy", { updatesConfig: nextSettings.updates, report });
             }
@@ -1566,16 +1781,19 @@ export function createMemloomDispatcher(options?: {
               const v = String(args.version || "").trim();
               if (!v) throw new Error("Missing version to skip");
               engine.settings.update({ updates: { skippedVersion: v } });
+              dashCache.invalidate(["versions"]);
               const report = await inspectVersionStatus(engine, { checkRemote: false });
               return asStructured(`Skipped release v${v}`, { report });
             }
             if (op === "clear_skipped") {
               engine.settings.update({ updates: { skippedVersion: "" } });
+              dashCache.invalidate(["versions"]);
               const report = await inspectVersionStatus(engine, { checkRemote: false });
               return asStructured("Cleared skipped version", { report });
             }
             if (op === "run_auto_update") {
               const cycle = await runAutoUpdateCycle(engine, { force: Boolean(args.force ?? true) });
+              dashCache.invalidate(["versions", "agents"]);
               const report = await inspectVersionStatus(engine, { checkRemote: false });
               return asStructured(cycle.detail, { cycle, report });
             }
@@ -1586,6 +1804,7 @@ export function createMemloomDispatcher(options?: {
             if (op === "uninstall_execute") {
               // 安全红线：UI 端卸载永远强制 purgeMemoryData: false，完整保留记忆库
               const result = executeFullUninstall(engine, { purgeMemoryData: false });
+              dashCache.invalidate(["versions", "agents"]);
               const report = await inspectVersionStatus(engine, { checkRemote: false });
               return asStructured(result.message, { result, report });
             }
@@ -1604,6 +1823,7 @@ export function createMemloomDispatcher(options?: {
                 enabled: args.enabled !== false,
                 description: typeof args.description === "string" ? args.description : undefined,
               });
+              dashCache.invalidate(["composition"]);
               return asStructured("Saved custom extension", {
                 extensions,
                 composition: buildCompositionSnapshot(engine, options?.workspacePath),
@@ -1614,6 +1834,7 @@ export function createMemloomDispatcher(options?: {
               const enabled = Boolean(args.enabled);
               const next = loadCustomExtensions(engine.paths.home).map((e) => (e.id === id ? { ...e, enabled } : e));
               const extensions = saveCustomExtensions(engine.paths.home, next);
+              dashCache.invalidate(["composition"]);
               return asStructured("Toggled custom extension", {
                 extensions,
                 composition: buildCompositionSnapshot(engine, options?.workspacePath),
@@ -1621,6 +1842,7 @@ export function createMemloomDispatcher(options?: {
             }
             if (op === "remove") {
               const extensions = removeCustomExtension(engine.paths.home, String(args.id || ""));
+              dashCache.invalidate(["composition"]);
               return asStructured("Removed custom extension", {
                 extensions,
                 composition: buildCompositionSnapshot(engine, options?.workspacePath),
@@ -1692,12 +1914,14 @@ export function createMemloomDispatcher(options?: {
               String(args.agentId) as SupportedAgentId,
               args.action === "disconnect" ? "disconnect" : "connect",
             );
+            dashCache.invalidate(["agents", "versions", "composition"]);
             return asStructured(res.message, res as unknown as Record<string, unknown>);
           }
 
           case "memloom_sync_run": {
             const dir = args.direction === "push" || args.direction === "pull" ? args.direction : "both";
             const rep = await engine.sync.syncNow({ direction: dir });
+            dashCache.invalidate(["consolidate", "composition"]);
             return asStructured(JSON.stringify(rep, null, 2), rep as unknown as Record<string, unknown>);
           }
 
@@ -1715,12 +1939,16 @@ export function createMemloomDispatcher(options?: {
             const updated = engine.docs.setStatus(String(args.id || ""), String(args.status) as DocumentStatus);
             if (!updated) return asText({ error: "Note not found" });
             engine.search.rebuildIndex();
+            dashCache.invalidate(["consolidate", "composition"]);
             return asStructured("Status updated", updated as unknown as Record<string, unknown>);
           }
 
           case "memloom_app_doc_delete": {
             const ok = engine.docs.remove(String(args.id || ""));
-            if (ok) engine.search.rebuildIndex();
+            if (ok) {
+              engine.search.rebuildIndex();
+              dashCache.invalidate(["consolidate", "composition"]);
+            }
             return asStructured(ok ? "Deleted" : "Not found", { deleted: ok });
           }
 
@@ -1740,12 +1968,16 @@ export function createMemloomDispatcher(options?: {
             if (!updated) return asText({ error: "Fact not found" });
             engine.sleep.governTiers(false);
             engine.search.rebuildIndex();
+            dashCache.invalidate(["consolidate", "composition"]);
             return asStructured("Updated fact", updated as unknown as Record<string, unknown>);
           }
 
           case "memloom_app_runtime_delete": {
             const ok = engine.runtime.remove(String(args.id || ""));
-            if (ok) engine.search.rebuildIndex();
+            if (ok) {
+              engine.search.rebuildIndex();
+              dashCache.invalidate(["consolidate", "composition"]);
+            }
             return asStructured(ok ? "Deleted" : "Not found", { deleted: ok });
           }
 
@@ -1757,6 +1989,7 @@ export function createMemloomDispatcher(options?: {
             });
             if (!res) return asText({ error: "Fact not found" });
             engine.search.rebuildIndex();
+            dashCache.invalidate(["consolidate", "composition"]);
             return asStructured("Fact superseded", res as unknown as Record<string, unknown>);
           }
 
@@ -1776,14 +2009,35 @@ export function createMemloomDispatcher(options?: {
 
           case "memloom_inbox_review":
           case "memloom_app_inbox_action": {
-            const id = String(args.id || "");
             const action = String(args.action || "accept");
+            if (action === "accept_all" || action === "dismiss_all") {
+              const targetIds = Array.isArray(args.ids)
+                ? args.ids.map(String).filter(Boolean)
+                : engine.inbox.list({ status: "pending", limit: 200 }).map((it) => it.id);
+              const processedIds: string[] = [];
+              for (const itemId of targetIds) {
+                const res = action === "dismiss_all" ? engine.inbox.dismiss(itemId) : engine.inbox.accept(itemId);
+                if (res) processedIds.push(itemId);
+              }
+              if (action === "accept_all" && processedIds.length > 0) {
+                engine.search.rebuildIndex();
+              }
+              dashCache.invalidate(["consolidate", "composition"]);
+              return asStructured(
+                `${action === "accept_all" ? "Accepted" : "Dismissed"} ${processedIds.length} inbox item(s)`,
+                { processedCount: processedIds.length, action, ids: processedIds },
+              );
+            }
+            const id = String(args.id || "");
             if (action === "dismiss") {
               const res = engine.inbox.dismiss(id);
               return asStructured("Dismissed", (res ?? { error: "Not found" }) as unknown as Record<string, unknown>);
             }
             const res = engine.inbox.accept(id);
-            if (res) engine.search.rebuildIndex();
+            if (res) {
+              engine.search.rebuildIndex();
+              dashCache.invalidate(["consolidate", "composition"]);
+            }
             return asStructured("Accepted", (res ?? { error: "Not found" }) as unknown as Record<string, unknown>);
           }
 
@@ -1902,6 +2156,7 @@ export function createMemloomDispatcher(options?: {
                   : undefined,
             });
             engine.queue.startAutoSync();
+            dashCache.invalidate(["composition", "versions"]);
             return asStructured("Settings saved", {
               ...(updated as unknown as Record<string, unknown>),
               embeddingApiKeyConfigured: engine.embeddings.hasConfiguredApiKey(updated.embedding),
@@ -1912,6 +2167,7 @@ export function createMemloomDispatcher(options?: {
           case "memloom_app_backup_restore": {
             const res = engine.backup.restoreSnapshot(String(args.snapshotDir || ""));
             engine.search.rebuildIndex();
+            dashCache.invalidateAll();
             return asStructured("Snapshot restored", res as unknown as Record<string, unknown>);
           }
 
@@ -1944,7 +2200,10 @@ export function createMemloomDispatcher(options?: {
                 notesTouched++;
               }
             }
-            if (factsTouched + notesTouched > 0) engine.search.rebuildIndex();
+            if (factsTouched + notesTouched > 0) {
+              engine.search.rebuildIndex();
+              dashCache.invalidate(["consolidate", "composition"]);
+            }
             return asStructured("Privacy redaction complete", {
               safetyBackupDir: snap.snapshotDir,
               factsTouched,
@@ -1958,6 +2217,7 @@ export function createMemloomDispatcher(options?: {
               dryRun: typeof args.dryRun === "boolean" ? args.dryRun : true,
               archiveStaleDays: typeof args.archiveStaleDays === "number" ? args.archiveStaleDays : undefined,
             });
+            if (args.dryRun === false) dashCache.invalidate(["consolidate", "composition"]);
             return asStructured(JSON.stringify(report, null, 2), report as unknown as Record<string, unknown>);
           }
 
@@ -2010,6 +2270,7 @@ export function createMemloomDispatcher(options?: {
               sourceAgent: typeof args.sourceAgent === "string" ? args.sourceAgent : "antigravity",
             });
             engine.search.rebuildIndex();
+            dashCache.invalidate(["consolidate", "composition"]);
             return asStructured("Note saved", {
               id: res.document.id,
               title: res.document.title,
@@ -2033,6 +2294,7 @@ export function createMemloomDispatcher(options?: {
               importance: typeof args.importance === "number" ? args.importance : 0.8,
               sourceAgent: typeof args.sourceAgent === "string" ? args.sourceAgent : "antigravity",
             });
+            dashCache.invalidate(["consolidate", "composition"]);
             return asStructured(`Memory ${gateRes.action}`, gateRes as unknown as Record<string, unknown>);
           }
 
@@ -2114,9 +2376,27 @@ export function createMemloomDispatcher(options?: {
             const op = String(args.op || "list");
             if (op === "scan") {
               const rep = engine.antiRot.scanWorkspace(String(args.workspacePath || options?.workspacePath || process.cwd()));
+              dashCache.invalidate(["consolidate"]);
               return asStructured(
                 `Anti-Rot scan complete: ${rep.driftedCount} drifted, ${rep.missingCount} missing, ${rep.suspectStaleCount} suspect_stale`,
                 rep as unknown as Record<string, unknown>,
+              );
+            }
+            if (op === "heal_all") {
+              const spaceScope = typeof args.spaceId === "string" && args.spaceId.trim() ? args.spaceId.trim() : undefined;
+              const alerts = engine.antiRot.listAlerts(spaceScope);
+              const healedIds: string[] = [];
+              for (const alert of alerts) {
+                if (Object.keys(alert.suggestedAnchors || {}).length > 0) {
+                  engine.antiRot.healDrift(alert.recordKind, alert.id);
+                  healedIds.push(alert.id);
+                }
+              }
+              dashCache.invalidate(["consolidate"]);
+              const remainingCount = engine.antiRot.listAlerts(spaceScope).length;
+              return asStructured(
+                `Self-healed ${healedIds.length} drifted anchor(s)`,
+                { healedCount: healedIds.length, healedIds, remainingCount },
               );
             }
             if (op === "heal") {
@@ -2124,6 +2404,7 @@ export function createMemloomDispatcher(options?: {
                 args.recordKind === "note" ? "note" : "fact",
                 String(args.id || ""),
               );
+              dashCache.invalidate(["consolidate"]);
               return asStructured("Self-healed anchor drift", res as unknown as Record<string, unknown>);
             }
             if (op === "ack") {
@@ -2131,6 +2412,7 @@ export function createMemloomDispatcher(options?: {
                 args.recordKind === "note" ? "note" : "fact",
                 String(args.id || ""),
               );
+              dashCache.invalidate(["consolidate"]);
               return asStructured("Acknowledged memory freshness", res as unknown as Record<string, unknown>);
             }
             if (op === "feedback") {
@@ -2139,6 +2421,7 @@ export function createMemloomDispatcher(options?: {
                 String(args.id || ""),
                 typeof args.reason === "string" ? args.reason : undefined,
               );
+              dashCache.invalidate(["consolidate"]);
               return asStructured(
                 `Recorded negative feedback (#${res.negativeCount})`,
                 res as unknown as Record<string, unknown>,
@@ -2233,6 +2516,7 @@ export function createMemloomDispatcher(options?: {
                   ? (args.deployTargets.map(String) as Array<Exclude<SkillEcosystem, "memloom">>)
                   : undefined,
               });
+              dashCache.invalidate(["skills", "composition"]);
               return asStructured(`Adopted draft into ${res.skill.slug}`, res as unknown as Record<string, unknown>);
             }
             if (op === "market_search") {
@@ -2245,6 +2529,7 @@ export function createMemloomDispatcher(options?: {
                   ? (args.deployTargets.map(String) as Array<Exclude<SkillEcosystem, "memloom">>)
                   : undefined,
               });
+              dashCache.invalidate(["skills", "composition"]);
               return asStructured(`Installed '${res.skill.slug}'`, res as unknown as Record<string, unknown>);
             }
             throw new Error(`Unknown memloom_skill_evolve op: ${op}`);
@@ -2265,6 +2550,7 @@ export function createMemloomDispatcher(options?: {
               });
               engine.queue.stop();
               engine = new MemloomEngine(st.effectiveRoot, options?.workspacePath);
+              dashCache.invalidateAll();
               return asStructured(`Switched storage scope to ${st.configuredScope} (${st.effectiveRoot})`, st as unknown as Record<string, unknown>);
             }
             if (op === "export_pack") {
@@ -2281,6 +2567,7 @@ export function createMemloomDispatcher(options?: {
             }
             if (op === "import_pack") {
               const rep = engine.pack.importPackZip(path.resolve(String(args.zipPath || "")));
+              dashCache.invalidateAll();
               return asStructured("Imported Mnemon Pack", rep as unknown as Record<string, unknown>);
             }
             if (op === "update_provider") {
@@ -2290,6 +2577,7 @@ export function createMemloomDispatcher(options?: {
                 endpoint: typeof args.endpoint === "string" ? args.endpoint : undefined,
                 apiKey: typeof args.apiKey === "string" ? args.apiKey : undefined,
               });
+              dashCache.invalidate(["composition"]);
               return asStructured(`Updated provider ${view.providerId}`, { provider: view, providers: engine.providers.listProviders() });
             }
             if (op === "backfill_embeddings") {
