@@ -5,6 +5,7 @@ English | [简体中文](../README.md)
 > **Author:** 鸿枫 / [hongmaple](https://scale-os.hongmaple.top/) · **Upstream:** [github.com/hongmaple0820/memloom](https://github.com/hongmaple0820/memloom)
 > **License:** [Memloom Community License v2.0](../LICENSE) (artifacts are free to use, including commercially; commercial use of the source requires a paid license)
 > **Website / Docs:** <https://hongmaple0820.github.io/memloom/> · **Issues:** <https://github.com/hongmaple0820/memloom/issues> · **Commercial licensing:** 2496155694@qq.com
+> **Changelog:** [CHANGELOG.md](../CHANGELOG.md) · [site #changelog](https://hongmaple0820.github.io/memloom/#changelog) · **Roadmap:** [ROADMAP.md](../ROADMAP.md) · [site #roadmap](https://hongmaple0820.github.io/memloom/#roadmap)
 
 ## Visual Tour of Memloom Studio v5.8
 
@@ -97,8 +98,17 @@ Memloom requires only **`Node >= 20`** and supports four installation workflows 
 
 ### 1. `npx` Zero-Dependency Interactive Setup Wizard (Recommended)
 ```bash
+# Open the branded interactive hub (install / update / Studio / doctor / uninstall):
+npx -y @hongmaple0820/memloom
+
 # Launch the zero-dependency 13-agent interactive wizard in TTY (choose hosts, scope, hooks & Web Studio):
 npx -y @hongmaple0820/memloom setup
+
+# Check for updates, confirm, sync runtimes and print a summary:
+npx -y @hongmaple0820/memloom update
+
+# Safe uninstall: preview, confirm, keep personal memory data by default (purging needs a second confirmation):
+npx -y @hongmaple0820/memloom uninstall
 
 # Silent CI / script mode (auto-detects & installs all matching platform bundles, prints clean JSON):
 npx -y @hongmaple0820/memloom setup --yes
@@ -244,6 +254,13 @@ A written commercial license from the author is required when you:
 > For a commercial source license, contact **2496155694@qq.com** with your entity, intended use, deployment model, expected revenue and term.
 
 Copyright (c) 2026 鸿枫 (hongmaple). Third-party components are listed in [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
+
+---
+
+## Changelog & Roadmap
+
+- **Changelog**: [CHANGELOG.md](../CHANGELOG.md) · site [hongmaple0820.github.io/memloom/#changelog](https://hongmaple0820.github.io/memloom/#changelog)
+- **Roadmap**: [ROADMAP.md](../ROADMAP.md) · site [hongmaple0820.github.io/memloom/#roadmap](https://hongmaple0820.github.io/memloom/#roadmap)
 
 ---
 

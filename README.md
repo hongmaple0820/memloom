@@ -5,6 +5,7 @@
 > **作者：** 鸿枫 / [hongmaple](https://scale-os.hongmaple.top/) · **上游仓库：** [github.com/hongmaple0820/memloom](https://github.com/hongmaple0820/memloom)
 > **许可证：** [Memloom 社区许可协议 v2.0](LICENSE)（使用发布的制品免费，含商业使用；源码商用需付费授权）
 > **官网 / 文档：** <https://hongmaple0820.github.io/memloom/> · **问题反馈：** <https://github.com/hongmaple0820/memloom/issues> · **商业授权：** 2496155694@qq.com
+> **更新日志：** [CHANGELOG.md](CHANGELOG.md) · [官网 #changelog](https://hongmaple0820.github.io/memloom/#changelog) · **更新路线图：** [ROADMAP.md](ROADMAP.md) · [官网 #roadmap](https://hongmaple0820.github.io/memloom/#roadmap)
 
 ## Memloom Studio v5.8 核心界面一览
 
@@ -97,8 +98,17 @@ Memloom 仅依赖 **`Node >= 20`**，支持以下四种安装流程，覆盖常�
 
 ### 方式一：`npx` 零依赖交互式安装向导（推荐）
 ```bash
+# 进入品牌化交互控制中心（安装 / 更新 / Studio / 体检 / 卸载，全程步骤提示与默认值）：
+npx -y @hongmaple0820/memloom
+
 # 在交互终端启动 13 Agent 零依赖向导（自动探测已装宿主、勾选平台/作用域/Hooks/打开 Studio）：
 npx -y @hongmaple0820/memloom setup
+
+# 检查并安装更新（TTY 下先展示当前 → 最新版本，再确认执行并同步运行时）：
+npx -y @hongmaple0820/memloom update
+
+# 安全卸载（先展示将断开/移除的清单，默认保留个人记忆数据，清除数据需二次确认）：
+npx -y @hongmaple0820/memloom uninstall
 
 # CI / 脚本静默模式（自动探测并统一安装多平台插件包，输出纯 JSON）：
 npx -y @hongmaple0820/memloom setup --yes
@@ -244,6 +254,13 @@ npm 包（`@hongmaple0820/memloom`）、GitHub Release 离线包、插件包，*
 > 商业源码授权请联系 **2496155694@qq.com**，说明主体、用途、部署形态、预期营收与期限。
 
 版权所有 (c) 2026 鸿枫 (hongmaple)。第三方组件见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+
+---
+
+## 更新日志与路线图
+
+- **更新日志**：[CHANGELOG.md](CHANGELOG.md) · 官网 [hongmaple0820.github.io/memloom/#changelog](https://hongmaple0820.github.io/memloom/#changelog)
+- **更新路线图**：[ROADMAP.md](ROADMAP.md) · 官网 [hongmaple0820.github.io/memloom/#roadmap](https://hongmaple0820.github.io/memloom/#roadmap)
 
 ---
 

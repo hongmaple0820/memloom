@@ -1,0 +1,95 @@
+# 更新日志 / Changelog
+
+> 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 的组织方式与语义化版本。
+> 官网同步展示：[hongmaple0820.github.io/memloom/#changelog](https://hongmaple0820.github.io/memloom/#changelog)
+> 规划中的版本见 [ROADMAP.md](./ROADMAP.md)。
+
+## [Unreleased]
+
+### 中文
+- **官网**：新增「更新路线图 / Roadmap」与「版本更新说明 / Changelog」板块，导航直达，中英双语，数据由 `docs/releases.js` 单一维护。
+- **交互式 CLI 2.0**：`memloom` 无参数进入品牌化交互中心；`setup` 向导增加品牌横幅（版本、作者、官网、协议）、步骤进度与结果摘要；`update` / `uninstall` 在 TTY 下改为「预览 → 确认 → 执行 → 总结」流程，非 TTY 保持纯 JSON 输出。
+- **开源规范**：补充官网路线图/更新日志与交互式安装/更新/卸载体验的规范条款。
+
+### English
+- **Website**: added Roadmap and Changelog sections with bilingual content driven by a single `docs/releases.js` data file.
+- **Interactive CLI 2.0**: running `memloom` with no arguments opens a branded interactive hub; `setup` gains a branded banner (version, author, website, license), step progress and a result summary; `update` / `uninstall` now follow a preview → confirm → execute → summary flow in a TTY while keeping pure JSON output for non-TTY automation.
+- **Open-source spec**: documented roadmap/changelog and interactive install/update/uninstall UX requirements.
+
+## [5.0.12] — 2026-12-15
+
+### 中文
+- 新增 **Orca v2 原生侧边栏面板插件**（`orca` 平台，随 `install-plugin orca` 安装），修复 Studio 空闲竞态。
+- 新增零依赖 **13 Agent 交互式安装向导**（`memloom setup`）与 `install.ps1` / `install.sh` 交互式多选菜单。
+- **Studio v5.8**：ETag `ifNoneMatch` 增量同步 + 分区缓存、`VirtualList` 虚拟列表、分屏 Markdown 编辑器、批量操作与窄窗适配。
+- **Studio v5.7**：固定顶栏交互、Skill Market 2.0、批量自愈与面板布局打磨。
+- 官网版本占位符 `[data-version]` 全量绑定 `package.json`，截图更新为 6 张实机图版。
+
+### English
+- Added the **Orca v2 native sidebar panel plugin** (`orca` platform via `install-plugin orca`) and fixed a Studio idle race.
+- Added a zero-dependency **13-agent interactive setup wizard** (`memloom setup`) plus interactive multi-select menus in `install.ps1` / `install.sh`.
+- **Studio v5.8**: ETag `ifNoneMatch` incremental sync with section cache, `VirtualList`, split Markdown editor, batch operations and narrow-pane polish.
+- **Studio v5.7**: fixed-shell sticky toolbars, Skill Market 2.0, batch self-healing and layout refinements.
+- Bound every `[data-version]` placeholder on the website to `package.json` and refreshed the six Studio plates.
+
+## [5.0.11] — 2026-12-15
+
+### 中文
+- 对齐 DSH Cordis `webServer` 扩展方式，补全错误详情。
+- 修正 Magpie 页面标题与启动器超时处理。
+
+### English
+- Aligned the DSH Cordis `webServer` extension contract and surfaced richer error details.
+- Fixed the Magpie page title and launcher timeout handling.
+
+## [5.0.10] — 2026-12-14
+
+### 中文
+- 接入 DSH 桌面 profile、Magpie npm 规格与 OpenCode 插件数组，ZCode 安装改为非覆盖式复制。
+- 发版脚本保留完整 TTY 以支持 npm 网页 2FA，自动继承 Windows 代理并增加幂等重试。
+
+### English
+- Wired the DSH desktop profile, Magpie npm spec and OpenCode plugin array; ZCode installs now copy without clobbering existing files.
+- Release scripts keep a full TTY for npm web 2FA, inherit the Windows proxy and retry idempotently.
+
+## [5.0.9] — 2026-12-14
+
+### 中文
+- 根包双兼容与 9 个独立作用域平台插件包拆分发布。
+- README 收敛为中文主文档 + 英文镜像，恢复 Star History 图表。
+
+### English
+- Shipped the dual-compatible root package plus nine independent scoped platform plugin packages.
+- Collapsed the Chinese README to one source of truth with an English mirror and restored the Star History chart.
+
+## [5.0.4] — 2026-12-07
+
+### 中文
+- 协议升级为 **Memloom Community License v2.0**（制品免费含商用 / 源码商用付费双轨）。
+- 官网重建为「Loom Archive / 织机档案」设计语言，零构建、中英双语、深浅主题。
+- 补充 X、哔哩哔哩、微信公众号「鸿枫技术栈」二维码与作者联系方式。
+
+### English
+- Relicensed under **Memloom Community License v2.0** (free artifacts including commercial use / paid commercial source use).
+- Rebuilt the site in the "Loom Archive" design language: zero-build, bilingual, light and dark themes.
+- Added X, Bilibili and the 鸿枫技术栈 WeChat Official Account QR code plus author contacts.
+
+## [5.0.1] — 2026-12-07
+
+### 中文
+- 新增双轨发版脚本（npm 浏览器授权发布 + GitHub Releases 离线 ZIP / `.tgz`）。
+- 官网新增 6 张 Studio 实机图版与 4 种安装方式（npx / npm / 离线 ZIP / 源码），修复二维码展示。
+
+### English
+- Added dual-track release scripts (npm browser-auth publishing + GitHub Releases offline ZIP / `.tgz`).
+- Added six Studio plates and four install modes (npx / npm / offline ZIP / source) to the site and fixed QR rendering.
+
+## [5.0.0] — 2026-12-03
+
+### 中文
+- 首个 v5 正式版：Preact Studio、12 Agent 插件矩阵、自动更新中心、纯文件分层记忆引擎与 MCP 服务。
+- 原生多平台分发：GitHub Releases、根插件清单与独立作用域 npm 包。
+
+### English
+- First v5 stable release: Preact Studio, 12-agent plugin matrix, Auto-Update Center, pure-file tiered memory engine and MCP server.
+- Native multi-platform distribution: GitHub Releases, root plugin manifests and scoped npm packages.
