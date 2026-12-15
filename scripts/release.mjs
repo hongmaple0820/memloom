@@ -14,6 +14,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { generateDocsPages } from "./docs-pages.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(HERE, "..");
@@ -95,6 +96,19 @@ const VERSION_FILES = [
   ".codex-plugin/plugin.json",
   ".codebuddy-plugin/plugin.json",
   "docs/site.js",
+  "docs/releases.js",
+  "docs/docs-manifest.js",
+  "docs/pages/tutorials.js",
+  "docs/pages/faq.js",
+  "docs/pages/readme.js",
+  "docs/pages/roadmap.js",
+  "docs/pages/changelog.js",
+  "docs/pages/license.js",
+  "docs/pages/release.js",
+  "CHANGELOG.md",
+  "ROADMAP.md",
+  "README.md",
+  ".github/README.md",
 ];
 
 const REQUIRED_TARBALL_ENTRIES = [
@@ -220,6 +234,9 @@ export function computeNextVersion(current, spec) {
 
 export function readRepoVersions(root = REPO_ROOT) {
   const readJson = (rel) => JSON.parse(readFileSync(join(root, rel), "utf8"));
+  const readText = (rel) => existsSync(join(root, rel)) ? readFileSync(join(root, rel), "utf8") : "";
+  const matchVersion = (text, pattern) => pattern.exec(text || "")?.[1] ?? null;
+
   const rootPkg = readJson("package.json");
   const pluginPkg = readJson("plugin/plugin.json");
   const claudePlugin = readJson(".claude-plugin/plugin.json");
@@ -228,13 +245,15 @@ export function readRepoVersions(root = REPO_ROOT) {
   const codexPlugin = readJson(".codex-plugin/plugin.json");
   const codebuddyPlugin = readJson(".codebuddy-plugin/plugin.json");
 
-  let siteVersion = null;
-  const siteJsPath = join(root, "docs/site.js");
-  if (existsSync(siteJsPath)) {
-    const siteText = readFileSync(siteJsPath, "utf8");
-    const m = /VERSION_TAG\s*=\s*["']v?([^"']+)["']/.exec(siteText);
-    if (m) siteVersion = m[1];
-  }
+  const siteVersion = matchVersion(readText("docs/site.js"), /VERSION_TAG\s*=\s*["']v?([^"']+)["']/);
+  const releasesText = readText("docs/releases.js");
+  const releasesVersion = matchVersion(releasesText, /current:\s*["']v?([^"']+)["']/);
+  const releasesChangelog = matchVersion(releasesText.slice(releasesText.indexOf("changelog: [")), /version:\s*["']v?([^"']+)["']/);
+  const manifestVersion = matchVersion(readText("docs/docs-manifest.js"), /"version":\s*"v?([^"]+)"/);
+  const changelogVersion = matchVersion(readText("CHANGELOG.md"), /^## (\d+\.\d+\.\d+) - \d{4}-\d{2}-\d{2}$/m);
+  const roadmapVersion = matchVersion(readText("ROADMAP.md"), /当前版本：v?(\d+\.\d+\.\d+)/);
+  const readmeZhVersion = matchVersion(readText("README.md"), /^# Memloom v?(\d+\.\d+\.\d+)/m);
+  const readmeEnVersion = matchVersion(readText(".github/README.md"), /^# Memloom v?(\d+\.\d+\.\d+)/m);
 
   return {
     root: rootPkg.version ?? null,
@@ -245,6 +264,13 @@ export function readRepoVersions(root = REPO_ROOT) {
     codex: codexPlugin.version ?? null,
     codebuddy: codebuddyPlugin.version ?? null,
     siteJs: siteVersion,
+    releasesJs: releasesVersion,
+    releasesChangelog,
+    docsManifest: manifestVersion,
+    changelog: changelogVersion,
+    roadmap: roadmapVersion,
+    readmeZh: readmeZhVersion,
+    readmeEn: readmeEnVersion,
   };
 }
 
@@ -294,6 +320,51 @@ export function syncRepoVersions(newVersion, root = REPO_ROOT) {
     const raw = readFileSync(siteJsPath, "utf8");
     const updated = raw.replace(/(VERSION_TAG\s*=\s*["'])v?[^"']+(["'])/, `$1v${newVersion}$2`);
     writeFileSync(siteJsPath, updated, "utf8");
+  }
+
+  // 文档与官网数据属于发版面，必须和 package.json 一起升降版本。
+  const previous = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version;
+  const replaceAllVersions = (text) =>
+    String(text).split(`v${previous}`).join(`v${newVersion}`).split(previous).join(newVersion);
+  for (const rel of ["README.md", ".github/README.md", "ROADMAP.md"]) {
+    if (!existsSync(join(root, rel))) continue;
+    writeFileSync(join(root, rel), replaceAllVersions(readFileSync(join(root, rel), "utf8")), "utf8");
+  }
+
+  const releasesPath = join(root, "docs/releases.js");
+  if (existsSync(releasesPath)) {
+    let releases = readFileSync(releasesPath, "utf8");
+    releases = releases.replace(/(current:\s*["'])v?[^"']+(["'])/, `$1${newVersion}$2`);
+    const marker = "changelog: [";
+    const idx = releases.indexOf(marker);
+    if (idx >= 0) {
+      const head = releases.slice(0, idx + marker.length);
+      const tail = releases.slice(idx + marker.length).replace(/version:\s*["']v?[^"']+["']/, `version: "${newVersion}"`);
+      releases = head + tail;
+    }
+    writeFileSync(releasesPath, releases, "utf8");
+  }
+
+  const changelogPath = join(root, "CHANGELOG.md");
+  if (existsSync(changelogPath)) {
+    const changelog = readFileSync(changelogPath, "utf8");
+    if (!new RegExp(`^## ${newVersion.replace(/\./g, "\\.")} - `, "m").test(changelog)) {
+      const date = new Date().toISOString().slice(0, 10);
+      const block =
+        `## ${newVersion} - ${date}\n\n` +
+        "### 中文\n- 本版本发布说明见上方 Unreleased；发布前请补充本版本条目。\n\n" +
+        "### English\n- See Unreleased above; please fill in this release entry before publishing.\n\n";
+      const firstHeading = changelog.search(/\n## /);
+      const merged = firstHeading < 0
+        ? changelog.trimEnd() + "\n\n" + block
+        : changelog.slice(0, firstHeading + 1) + block + changelog.slice(firstHeading + 1);
+      writeFileSync(changelogPath, merged, "utf8");
+    }
+  }
+
+  // 清单必须随版本重生成，否则 docs:health 会判定页面过期。
+  if (existsSync(join(root, "TUTORIALS.md")) && existsSync(join(root, "docs", "RELEASE.md"))) {
+    generateDocsPages(root);
   }
 
   return readRepoVersions(root);
@@ -990,6 +1061,10 @@ async function runCheckMode(root = REPO_ROOT, opts) {
     console.log(`npm 线上状态 (${name}):`, already ? `${name}@${versions.root} 已存在` : `${name}@${versions.root} 尚未发布`);
   }
 
+  console.log("==> [Docs] 文档健康门禁 docs:health ...");
+  npmCmd(["run", "docs:health"], { cwd: root });
+  console.log("文档健康门禁: ✓ 通过");
+
   npmCmd(["run", "typecheck"], { cwd: root });
   console.log("TypeScript 类型检查: ✓ 通过");
 
@@ -1075,6 +1150,11 @@ export async function runRelease(argv = process.argv.slice(2), root = REPO_ROOT)
     throw new Error(
       `全仓版本号不一致: ${JSON.stringify(syncCheck.mismatched)} (root=${versions.root})。请传入 --version ${versions.root} 或 --version patch 自动对齐。`,
     );
+  }
+
+  if (!opts.dryRun) {
+    console.log("==> [Docs] 文档健康门禁 docs:health ...");
+    npmCmd(["run", "docs:health"], { cwd: root });
   }
 
   const version = versions.root;

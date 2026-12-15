@@ -37,7 +37,10 @@ describe("Memloom v6.0: Roadmap/Changelog on the site & branded interactive CLI 
     const readmeEn = fs.readFileSync(path.join(ROOT_DIR, ".github", "README.md"), "utf8");
 
     // 仓库根文档
-    assert.ok(changelog.includes(`[${pkg.version}]`), "CHANGELOG.md must contain the current package version");
+    assert.ok(
+      new RegExp(`^## ${pkg.version.replace(/\./g, "\\.")} - \\d{4}-\\d{2}-\\d{2}$`, "m").test(changelog),
+      "CHANGELOG.md must contain the current package version heading (## <version> - YYYY-MM-DD)",
+    );
     assert.ok(roadmap.includes(`v${pkg.version}`), "ROADMAP.md must state the current version");
     assert.ok(readmeZh.includes("CHANGELOG.md") && readmeZh.includes("ROADMAP.md") && readmeZh.includes("#changelog"));
     assert.ok(readmeEn.includes("CHANGELOG.md") && readmeEn.includes("ROADMAP.md") && readmeEn.includes("#roadmap"));

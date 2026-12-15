@@ -1,0 +1,114 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { test } from "node:test";
+import {
+  checkCliCommands,
+  checkGuestbookAndStats,
+  checkManifestSync,
+  checkReleaseSync,
+  runDocsHealth,
+} from "./docs-health.mjs";
+import { DOC_SOURCES, sha256 } from "./docs-pages.mjs";
+
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+const read = (rel) => readFileSync(join(ROOT, rel), "utf8");
+
+function evalWindow(script) {
+  const sandbox = {};
+  new Function("window", script)(sandbox);
+  return sandbox;
+}
+
+test("docs:health passes every contract against the current worktree", () => {
+  const result = runDocsHealth(ROOT);
+  assert.deepEqual(result.checks.filter((c) => !c.ok), [], "all docs health checks must pass");
+});
+
+test("bilingual tutorials / FAQ have one source and point at real documents", () => {
+  const tutorials = read("TUTORIALS.md");
+  const faq = read("FAQ.md");
+  const guides = evalWindow(read("docs/guides.js")).MEMLOOM_GUIDES;
+  const manifest = evalWindow(read("docs/docs-manifest.js")).MEMLOOM_DOCS;
+  const slugs = new Set(manifest.docs.map((d) => d.slug));
+
+  assert.ok(tutorials.includes("Node.js >= 20"));
+  for (const marker of ["### 前置条件", "### 命令", "### 预期结果", "### 注意事项"]) {
+    assert.equal(tutorials.split(marker).length - 1, 4, `${marker} must appear in all four scenarios`);
+  }
+  assert.ok(faq.includes("### Q1.") && faq.includes("### Q12."));
+  assert.ok(guides.learn.length >= 4 && guides.learn.length <= 6);
+  assert.ok(guides.faq.length >= 6);
+  for (const card of guides.learn) {
+    assert.ok(slugs.has(card.docSlug), `${card.id} points to a real document`);
+    assert.ok(card.steps.every((s) => s.command.length > 0));
+  }
+  for (const item of guides.faq) {
+    assert.ok(item.qZh && item.qEn && item.aZh && item.aEn);
+  }
+});
+
+test("Markdown reader escapes HTML, strips script URLs and rewrites document links", () => {
+  const renderer = evalWindow(read("docs/docs-reader.js")).MEMLOOM_DOC_RENDERER;
+  const rendered = renderer.renderMarkdown(
+    '# Hello\n\n[bad](javascript:alert(1))\n\n<img src="x" onerror="alert(1)">\n\n```js\nconst a = "<b>";\n```\n\n[README](./README.md)\n',
+    { slugForPath: (p) => (p === "README.md" ? "readme" : "") },
+  );
+  assert.ok(rendered.html.includes("<h1"));
+  assert.ok(rendered.html.includes("#doc/readme"));
+  assert.ok(rendered.html.includes("&lt;img"));
+  assert.ok(!rendered.html.includes("<script"));
+  assert.ok(!rendered.html.includes("javascript:"));
+  assert.ok(!/<img\b/.test(rendered.html), "raw HTML must stay escaped");
+  assert.ok(rendered.html.includes("&lt;b&gt;"));
+  assert.equal(rendered.headings.length, 1);
+});
+
+test("negative checks fail on version drift, unregistered commands and stale manifests", () => {
+  const pkg = JSON.parse(read("package.json"));
+  const html = read("docs/index.html");
+  const siteJs = read("docs/site.js");
+  const releases = evalWindow(read("docs/releases.js")).MEMLOOM_RELEASES;
+  const manifest = evalWindow(read("docs/docs-manifest.js")).MEMLOOM_DOCS;
+  const baseInput = {
+    pkgVersion: pkg.version,
+    siteJs,
+    releases,
+    manifest,
+    html,
+    changelog: read("CHANGELOG.md"),
+    roadmap: read("ROADMAP.md"),
+    readmeZh: read("README.md"),
+    readmeEn: read(".github/README.md"),
+  };
+  assert.deepEqual(checkReleaseSync(baseInput), []);
+  assert.ok(checkReleaseSync({ ...baseInput, releases: { ...releases, current: "0.0.0" } })
+    .some((issue) => issue.includes("releases.js current")));
+
+  const cliSource = read("src/cli.ts");
+  assert.deepEqual(checkCliCommands({ "TUTORIALS.md": read("TUTORIALS.md") }, cliSource, pkg.engines), []);
+  assert.ok(checkCliCommands(
+    { "TUTORIALS.md": "npx -y @hongmaple0820/memloom frobnicate --all" },
+    cliSource,
+    pkg.engines,
+  ).some((issue) => issue.includes("unregistered command")));
+
+  const brokenManifest = {
+    ...manifest,
+    docs: manifest.docs.map((d, i) => (i === 0 ? { ...d, hash: sha256("tampered") } : d)),
+  };
+  assert.ok(checkManifestSync(ROOT, brokenManifest).some((issue) => issue.includes("content hash stale")));
+});
+
+test("guestbook / Vercount contracts stay real and reject a missing fallback endpoint", () => {
+  const html = read("docs/index.html");
+  const siteJs = read("docs/site.js");
+  const guides = evalWindow(read("docs/guides.js")).MEMLOOM_GUIDES;
+  assert.deepEqual(checkGuestbookAndStats(html, siteJs, guides), []);
+  assert.ok(checkGuestbookAndStats(html, siteJs.replace("https://cn.vercount.one/js", ""), guides)
+    .some((issue) => issue.includes("cn.vercount.one")));
+  assert.ok(html.includes('id="guestbookList"'));
+  assert.ok(html.includes('id="vercount_value_site_uv"'));
+  assert.equal(new Set(DOC_SOURCES.map((d) => d.slug)).size, DOC_SOURCES.length);
+});

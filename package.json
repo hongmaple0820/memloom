@@ -103,21 +103,23 @@
     "THIRD-PARTY-NOTICES.md"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json && node scripts/build-ui.mjs && node scripts/build-plugin.mjs",
+    "build": "node scripts/docs-pages.mjs && tsc -p tsconfig.json && node scripts/build-ui.mjs && node scripts/build-plugin.mjs",
     "build:ui": "node scripts/build-ui.mjs",
     "build:plugin": "node scripts/build-plugin.mjs",
     "build:test": "tsc -p tsconfig.test.json",
+    "docs:pages": "node scripts/docs-pages.mjs",
+    "docs:health": "node scripts/docs-health.mjs",
     "package:release": "node scripts/package-release.mjs",
     "prepare": "node scripts/prepare-dist.mjs",
     "typecheck": "tsc -p tsconfig.test.json --noEmit && tsc -p tsconfig.ui.json --noEmit",
-    "test": "npm run build:test && node --test dist-test/test/*.test.js",
-    "prepublishOnly": "npm run typecheck && npm run build && npm test",
+    "test": "npm run build:test && node --test dist-test/test/*.test.js scripts/docs-health.test.mjs",
+    "prepublishOnly": "npm run docs:health && npm run typecheck && npm run build && npm test",
     "dev:mcp": "node dist/mcp/server.js",
     "release": "node scripts/release.mjs",
     "release:github": "node scripts/release.mjs --mode github",
     "release:npm": "node scripts/release.mjs --mode npm-only",
     "release:pack": "node scripts/release.mjs --mode pack",
-    "release:check": "node scripts/release.mjs --mode check",
+    "release:check": "npm run docs:health && node scripts/release.mjs --mode check",
     "release:dry": "node scripts/release.mjs --dry-run"
   },
   "dependencies": {
