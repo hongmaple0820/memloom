@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 260" role="img" aria-labelledby="flowTitle flowDesc">
+  <title id="flowTitle">Memloom 使用闭环 / Memloom workflow</title>
+  <desc id="flowDesc">安装与接入、写入记忆、召回与交付、维护与备份四个阶段的闭环流程 / A four-stage loop: setup, write, recall and maintain.</desc>
+  <rect width="960" height="260" fill="#f5f2e9"/>
+  <g fill="none" stroke="#8c8576" stroke-width="2">
+    <rect x="24" y="60" width="196" height="120" rx="8" fill="#fffdf6"/>
+    <rect x="274" y="60" width="196" height="120" rx="8" fill="#fffdf6"/>
+    <rect x="524" y="60" width="196" height="120" rx="8" fill="#fffdf6"/>
+    <rect x="774" y="60" width="162" height="120" rx="8" fill="#fffdf6"/>
+    <path d="M220 120 H274 M470 120 H524 M720 120 H774"/>
+    <path d="M855 180 V222 H122 V180" stroke-dasharray="6 5"/>
+  </g>
+  <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace" fill="#2f2c26">
+    <text x="40" y="88" font-size="13" fill="#a8562f">[1] SETUP</text>
+    <text x="40" y="112" font-size="15">安装与接入</text>
+    <text x="40" y="136" font-size="12">memloom setup</text>
+    <text x="40" y="158" font-size="12">13 宿主探测 / detect</text>
+
+    <text x="290" y="88" font-size="13" fill="#a8562f">[2] WRITE</text>
+    <text x="290" y="112" font-size="15">写入记忆</text>
+    <text x="290" y="136" font-size="12">memloom remember</text>
+    <text x="290" y="158" font-size="12">纯文件落盘 / plain files</text>
+
+    <text x="540" y="88" font-size="13" fill="#a8562f">[3] RECALL</text>
+    <text x="540" y="112" font-size="15">召回与交付</text>
+    <text x="540" y="136" font-size="12">memloom search</text>
+    <text x="540" y="158" font-size="12">handoff / 交接</text>
+
+    <text x="790" y="88" font-size="13" fill="#a8562f">[4] MAINTAIN</text>
+    <text x="790" y="112" font-size="15">维护与备份</text>
+    <text x="790" y="136" font-size="12">update --auto</text>
+    <text x="790" y="158" font-size="12">pack-export</text>
+
+    <text x="122" y="244" font-size="12" fill="#6c665a">doctor → 体检 → doctor → 备份回滚 / backup &amp; rollback</text>
+  </g>
+</svg>
