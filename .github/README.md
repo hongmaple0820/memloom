@@ -1,4 +1,4 @@
-# Memloom v5.0
+# Memloom v5.0.12 (Studio v5.8)
 
 English | [简体中文](../README.md)
 
@@ -6,7 +6,7 @@ English | [简体中文](../README.md)
 > **License:** [Memloom Community License v2.0](../LICENSE) (artifacts are free to use, including commercially; commercial use of the source requires a paid license)
 > **Website / Docs:** <https://hongmaple0820.github.io/memloom/> · **Issues:** <https://github.com/hongmaple0820/memloom/issues> · **Commercial licensing:** 2496155694@qq.com
 
-## Visual Tour of Memloom Studio v5.0
+## Visual Tour of Memloom Studio v5.8
 
 ### 1. Composable Memory Board
 Hot-switch between **L0–L3 Tiered Memory** and **General On-Demand** main context strategies without migrating data. Independently toggle **5 memory & skill sources** (`Runtime Working Memory`, `Structured Knowledge Vault`, `Memory Spaces`, `Skills Hub (SKILL.md)`, `Team Read-Only Pack (.mnemon/team/)`), **7 capability enhancements** (`Session Snapshot Freeze`, `Git Branch Isolation`, `Turn Auto-Capture`, `Subagent Privacy Isolation`, `Optional Dense Vector Boost`, `Optional Background Small-LLM Worker`, `Conversation Skill Self-Evolution`), or add **Custom Extensions** with instant drawer-based configuration.
@@ -33,51 +33,56 @@ Manage local `SKILL.md` skills across AI agent ecosystems (`antigravity`, `agent
 
 ![Cross-Platform Skills Hub](../docs/screenshots/05-skills-hub.jpg)
 
-### 6. 12-Agent Switchboard & 4-Protocol E2EE Cloud Sync
-Non-destructively connect or disconnect all **12 AI Coding Agents** in one click with clear native panel vs. browser Studio fallback indicators, **1-click importers** (`Mnemon`, `Claude`, `Codex`, `DSH`), and **4-protocol Cloud Sync** (`S3 Compatible (R2 / AWS / MinIO / OSS / COS)`, `WebDAV`, `Git`, `Local Folder`) featuring `scrypt + AES-256-GCM` client-side E2EE, 3-way diff preview, bidirectional sync, and verified local snapshots.
+### 6. 13-Agent Switchboard & 4-Protocol E2EE Cloud Sync
+Non-destructively connect or disconnect all **13 AI Coding Agents** in one click with clear native panel (MCP Apps / DSH Cordis Sidebar / Magpie Native Page / Orca Native Sidebar Panel) vs. browser Studio fallback indicators, **1-click importers** (`Mnemon`, `Claude`, `Codex`, `DSH`), and **4-protocol Cloud Sync** (`S3 Compatible (R2 / AWS / MinIO / OSS / COS)`, `WebDAV`, `Git`, `Local Folder`) featuring `scrypt + AES-256-GCM` client-side E2EE, 3-way diff preview, bidirectional sync, and verified local snapshots.
 
-![12-Agent Switchboard & E2EE Cloud Sync](../docs/screenshots/06-agents-sync.jpg)
+![13-Agent Switchboard & E2EE Cloud Sync](../docs/screenshots/06-agents-sync.jpg)
 
 ---
 
-## Core Architecture (v5.0)
+## Core Architecture (v5.0.12 / Studio v5.8)
 
 1. **Zero-SQLite Pure-File Storage & 1-Click Scope Switching (`Node >= 20`)**:
    - **Auto-Detect & Non-Destructive Scope Switch (`~/.memloom-root.json`)**: Automatically mounts `~/.mnemon` when present (otherwise `~/.memloom`), and switches cleanly across `auto`, `global-mnemon`, `global-memloom`, `workspace` (`.mnemon`), `workspaces` (`workspaces/<hash>`), and `custom`.
    - **100% `dsh-mnemon` Coexistence**: Reads and writes strict v1 `runtime/memories.json`, `USER.md` / `MEMORY.md` (`\n§\n`), `documents/index.json` + 9-field YAML frontmatter `.md`, and `data/.dsh-memory-bodies.json`, while keeping lineage, vitality, and governance state under `state/memloom/`.
-2. **3-Tier Hybrid Recall (`strict-v1` Quality Gate) & Anti-Rot 2.0**:
+2. **3-Tier Hybrid Recall (`strict-v1` Quality Gate) & Anti-Rot 2.0 Batch Self-Healing**:
    - **Level 1 (Zero-Key Local)**: Pure-JS incremental Okapi BM25 + NFKC CJK character bigrams + 256-dim local semantic vectors + 1-hop `[[wikilink]]` graph spreading activation + negative-feedback-aware Ebbinghaus vitality.
    - **Level 2 (Optional Dense Vectors)**: Local **Ollama** (`/api/embed`) or **OpenAI-compatible** (`/v1/embeddings`) background embedding backfill (`state/memloom/embeddings/`).
    - **Level 3 (Optional Remote Providers)**: Pluggable HTTP adapters for `mem0`, `openviking`, `hindsight`, and `supermemory`.
-   - **Anti-Rot 2.0**: Verifies file paths, `#SymbolName` anchors, and Git churn against live workspaces; pauses stale `L1` projections and provides 1-click anchor self-healing.
-3. **Modular Preact Studio & Cross-Agent Visualization Fallback**:
-   - **Single-File CSP-Clean Studio (`dist/ui/workbench.html`)**: Modular Preact UI (`ui/src/**`) with live SSE Turn Feed, bilingual i18n (`zh-CN` / `en`), and light/dark/system themes.
-   - **Automatic Detached Browser Fallback**: Detects host UI capability (`detectHostUiSupport`). Hosts without embedded panel support automatically launch a detached singleton loopback Web Studio (`--studio-daemon`, idle auto-shutdown, `#tab` deep-links) and return an actionable browser URL.
+   - **Anti-Rot 2.0 & Batch Self-Healing (v5.7)**: Verifies file paths, `#SymbolName` anchors, and Git churn against live workspaces; supports 1-click `heal_all` batch anchor repair plus `accept_all` / `dismiss_all` inbox triage.
+3. **Modular Preact Studio v5.7 / v5.8 & Cross-Agent Visualization Fallback**:
+   - **Fixed-Shell UX & Narrow-Pane Polish (v5.7 / v5.8)**: Sticky top toolbars and Skill Market filters stay anchored independent of content scrolling, backed by view-level `ErrorBoundary` isolation and responsive narrow-pane layouts.
+   - **100x Section Cache, ETag Incremental Sync & `VirtualList` (v5.7 / v5.8)**: Epoch-invalidated caching for heavy sections (graph, entities, backups, skill candidates), `dashboardVersion` + `ifNoneMatch` zero-rerender short-circuiting, and zero-dependency virtualized lists.
+   - **Split Markdown Editor & Batch Ops (v5.8)**: Live side-by-side Markdown authoring/preview in Knowledge Vault, plus batch `pin` / `unpin` / `tier` / `delete` runtime memory actions (`memloom_app_runtime_batch`).
+   - **Automatic Detached Browser Fallback**: Single-file CSP-clean bundle (`dist/ui/workbench.html`) with live SSE Turn Feed, bilingual i18n, and light/dark/system themes; hosts without inline panels automatically launch a detached singleton loopback Web Studio (`--studio-daemon`, idle auto-shutdown, `#tab` deep-links).
 4. **Skill Market 2.0 & Non-Regression Eval Gate**:
    - Full `skills/` ledger (`ledger.json`, `evals.json`, 30-snapshot `versions/`, `trash/`), evidence pinning, `must` (2x) / `should` (1x) non-regression backtest gate, and **Open Skill Market** (`skills.sh`, GitHub, `/.well-known/agent-skills/index.json`) with SHA-256 verification.
+   - **Market 2.0 Upgrades (v5.7 / v5.8)**: Install-state filtering (`installed` / `available`), category counts, sorting, and resilient `sourceErrors` diagnostics when a remote registry fails.
 5. **Optional Background Small-LLM Worker, `.mnemon/team/` Packs & 3-Way E2EE Cloud Sync**:
    - **Background Small-LLM Worker**: Zero-key local Ollama or OpenAI-compatible `/chat/completions` for semantic distill, contradiction checks into Review Ledger, Sleep Markdown synthesis, and skill auto-draft/judge (with automatic rule-based fallback).
    - **Read-Only Team Packs (`.mnemon/team/`)**: Share repository-level memory rules via Git without polluting personal vaults.
    - **`Mnemon Pack (.zip)` & Base-Ancestor 3-Way Sync**: Pure-TypeScript ZIP packager (`mnemonpack` v1 with Zip-Slip & bomb protection) + true 3-way merge (`state/sync/base.json`).
-6. **Standard Lifecycle & Auto-Update Center**:
-   - Unified install, Windows-safe in-place upgrade, single-platform uninstall, and safe full uninstall (preserves user memory vault data by default unless `--purge-data --yes` is explicitly passed).
-   - Configurable **Auto-Update Center** (`autoCheck`, `autoSyncRuntime`, `checkIntervalHours`, `channel`, `skippedVersion`) with a 4-tab Studio governance dialog (Overview / Platform Plugins / Auto-Update Policy / Safe Uninstall).
+ 6. **Zero-Dependency Interactive Setup Wizard, Standalone Platform npm Packages & Auto-Update Center**:
+    - **Standardized Interactive Setup (`memloom setup`)**: Auto-scans 13 local agents in TTY, lets you multi-select platforms, storage scope, lifecycle hooks, and Web Studio auto-open, and installs all detected platform plugin bundles in one pass; non-TTY or `--yes` / `--json` preserves script/CI automation.
+   - **Standalone Scoped Platform npm Packages**: Alongside the dual-compat root `@hongmaple0820/memloom`, dedicated scoped packages are published for DSH (`@hongmaple0820/dsh-memloom`), OpenCode (`@hongmaple0820/opencode-memloom`), and Magpie (`@hongmaple0820/magpie-memloom`).
+   - **Standard Lifecycle & Auto-Update Center**: Windows-safe in-place upgrade, single-platform & safe full uninstall (preserves personal memory vault by default unless `--purge-data --yes`), and 4-tab Studio governance dialog.
 
 ---
 
-## 12-Agent Ecosystem & 8 Platform Plugin Bundles
+## 13-Agent Ecosystem & 9 Platform Plugin Bundles
 
-Running `npm run build` produces **8 self-contained platform plugin bundles** under `dist/` alongside 1-click MCP/Hook wiring across all **12 AI coding agents**:
+Running `npm run build` produces **9 self-contained platform plugin bundles** under `dist/` alongside 1-click MCP/Hook wiring across all **13 AI coding agents** (**5 with native embedded UI panels**):
 
 | Agent / Host | Bundle / Integration | UI Surface & Capabilities |
 | :--- | :--- | :--- |
 | **Google Antigravity** | `dist/plugin-bundle` | Native MCP Apps embedded Studio + MCP + Hook loop + Rules + Skill |
 | **ZCode (Z.ai)** | `dist/zcode-plugin` | Native `.zcode-plugin/plugin.json` (`ui.surfaces`) + MCP + Hooks |
-| **DeepSeek Harness (DSH)** | `dist/dsh-plugin` | DSH Sidebar Cordis Bridge (`/memloom-studio`) + `srcDoc` iframe `postMessage` transport |
-| **Magpie** | `dist/magpie-plugin` | Magpie Native Offline Page (`magpie-page.html` + `live.js`) + Tools ESM Plugin + `library.json` MCP |
+| **DeepSeek Harness (DSH)** | `@hongmaple0820/dsh-memloom` · `dist/dsh-plugin` | DSH Sidebar Cordis Bridge (`/memloom-studio`) + `srcDoc` iframe `postMessage` transport |
+| **Magpie** | `@hongmaple0820/magpie-memloom` · `dist/magpie-plugin` | Magpie Native Offline Page (`magpie-page.html` + `live.js`) + Tools ESM Plugin + `library.json` MCP |
+| **Orca (Agent IDE)** | `dist/orca-plugin` | Native Orca Sidebar Panel (`orca-panel.html` + `trusted-worker` RPC bridge) + declarative `mcpServers` + Skills |
 | **Claude Code** | `dist/claude-plugin` | `.claude-plugin` + Hooks + MCP + detached browser Studio fallback |
 | **OpenAI Codex** | `dist/codex-plugin` | MCP + Hooks + detached browser Studio fallback |
-| **OpenCode** | `dist/opencode-plugin` | ESM Tools & lifecycle plugin + MCP + detached browser Studio fallback |
+| **OpenCode** | `@hongmaple0820/opencode-memloom` · `dist/opencode-plugin` | ESM Tools & lifecycle plugin + MCP + detached browser Studio fallback |
 | **CodeBuddy** | `dist/codebuddy-plugin` | Hooks + MCP + detached browser Studio fallback |
 | **WorkBuddy** | `dist/codebuddy-plugin` | Hooks + MCP + detached browser Studio fallback |
 | **Gemini CLI** | 1-click Agent Switchboard | Automated MCP & Hook configuration + detached browser Studio fallback |
@@ -90,54 +95,66 @@ Running `npm run build` produces **8 self-contained platform plugin bundles** un
 
 Memloom requires only **`Node >= 20`** and supports four installation workflows — online, zero-install, air-gapped offline, or full source build:
 
-### 1. `npx` Zero-Install (No Clone)
+### 1. `npx` Zero-Dependency Interactive Setup Wizard (Recommended)
 ```bash
-# Once published to npm:
-npx -y @hongmaple0820/memloom install-plugin <antigravity|zcode|dsh|claude-code|codex|codebuddy|workbuddy|opencode|magpie|all>
+# Launch the zero-dependency 13-agent interactive wizard in TTY (choose hosts, scope, hooks & Web Studio):
+npx -y @hongmaple0820/memloom setup
 
-# Works immediately directly from GitHub (auto-builds via scripts/prepare-dist.mjs):
-npx -y github:hongmaple0820/memloom install-plugin all
-npx -y github:hongmaple0820/memloom studio --no-open
+# Silent CI / script mode (auto-detects & installs all matching platform bundles, prints clean JSON):
+npx -y @hongmaple0820/memloom setup --yes
+
+# Direct single-platform plugin install or standalone scoped platform npm packages:
+npx -y @hongmaple0820/memloom install-plugin <antigravity|zcode|dsh|magpie|orca|claude-code|codex|codebuddy|workbuddy|opencode|all>
+npm install @hongmaple0820/dsh-memloom       # Standalone DeepSeek Harness plugin
+npm install @hongmaple0820/opencode-memloom  # Standalone OpenCode plugin
+npm install @hongmaple0820/magpie-memloom    # Standalone Magpie plugin
+
+# Direct from GitHub repository fallback (auto-builds via scripts/prepare-dist.mjs):
+npx -y github:hongmaple0820/memloom setup
 ```
 
 ### 2. `npm` Global CLI (Auto-Update Ready)
 ```bash
-# From npm (once published) or directly from GitHub:
 npm install -g @hongmaple0820/memloom
-# npm install -g github:hongmaple0820/memloom
+# Or directly from GitHub: npm install -g github:hongmaple0820/memloom
 
-memloom setup
-memloom install-plugin <antigravity|zcode|dsh|claude-code|codex|codebuddy|workbuddy|opencode|magpie|all>
+memloom setup            # TTY interactive wizard (add --yes / --json for automation)
+memloom doctor           # Verify all 13 agent connections
+memloom studio           # Launch standalone Web Studio
 memloom version --remote
 ```
 
-### 3. GitHub Releases & Offline ZIP Package (Air-Gapped Friendly)
-Prebuilt self-contained plugin ZIPs + `SHA256SUMS.txt` can be installed online from [GitHub Releases](https://github.com/hongmaple0820/memloom/releases) or completely offline on an air-gapped machine:
+### 3. GitHub Releases Interactive Scripts & Offline ZIP Packages (Air-Gapped Friendly)
+Prebuilt self-contained plugin ZIPs + `SHA256SUMS.txt` can be installed online from [GitHub Releases](https://github.com/hongmaple0820/memloom/releases) or completely offline on an air-gapped machine. Running `install.ps1` or `install.sh` with no arguments in an interactive terminal scans installed local agents and presents a numbered selection menu; pass `-Yes` / `--yes` for silent auto-detection:
 
 **Offline ZIP installation (zero internet required):**
 ```powershell
-# Windows (PowerShell) — single platform ZIP or whole offline release directory:
-.\scripts\install.ps1 -Platform antigravity -ZipPath .\memloom-antigravity-v5.0.0.zip
-.\scripts\install.ps1 -Platform all -OfflineDir .\release
+# Windows (PowerShell) — interactive menu / silent auto-detect / single platform ZIP:
+.\scripts\install.ps1 -OfflineDir .\release
+.\scripts\install.ps1 -OfflineDir .\release -Yes
+.\scripts\install.ps1 -Platform antigravity -ZipPath .\memloom-antigravity-v5.0.12.zip
 ```
 ```bash
-# macOS / Linux (Bash):
-bash ./scripts/install.sh antigravity --zip ./memloom-antigravity-v5.0.0.zip
-bash ./scripts/install.sh all --offline-dir ./release
+# macOS / Linux (Bash) — interactive menu / silent auto-detect / single platform ZIP:
+bash ./scripts/install.sh --offline-dir ./release
+bash ./scripts/install.sh --offline-dir ./release --yes
+bash ./scripts/install.sh antigravity --zip ./memloom-antigravity-v5.0.12.zip
 
 # Or directly via the Memloom CLI:
-memloom install-plugin antigravity --from-zip ./memloom-antigravity-v5.0.0.zip
+memloom install-plugin antigravity --from-zip ./memloom-antigravity-v5.0.12.zip
 memloom install-plugin all --offline-dir ./release
 ```
 
-**Online one-liner (once a GitHub Release tag is published) & Claude Code marketplace:**
+**Online one-liner & Claude Code marketplace:**
 ```powershell
-# Windows (PowerShell):
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.ps1))) -Platform all
+# Windows (PowerShell) — interactive menu (add -Yes for silent auto-detect, or -Platform <host>):
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.ps1)))
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.ps1))) -Yes
 ```
 ```bash
-# macOS / Linux (Bash):
-curl -fsSL https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.sh | bash -s -- all
+# macOS / Linux (Bash) — interactive menu or silent pipe:
+curl -fsSL https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.sh -o install-memloom.sh && bash install-memloom.sh
+curl -fsSL https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.sh | bash -s -- --yes
 
 # Claude Code — add this GitHub repository directly as a native plugin marketplace:
 /plugin marketplace add hongmaple0820/memloom
@@ -146,19 +163,19 @@ curl -fsSL https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/
 ### 4. Build from Source & Full CLI Reference
 
 ```bash
-# 1. Install dependencies, build (server + Preact Studio + 8 plugin bundles), and run tests
+# 1. Install dependencies, build (server + Preact Studio + 9 plugin bundles), and run tests
 git clone https://github.com/hongmaple0820/memloom.git
 cd memloom
 npm install
 npm run build
 npm test
-npm run package:release   # Optional: emit 8 offline ZIPs + SHA256SUMS.txt into dist/release/
+npm run package:release   # Optional: emit 9 offline ZIPs + SHA256SUMS.txt into dist/release/
 
 # 2. One-click onboarding & agent connection
 node dist/cli.js setup
 
 # 3. Install / upgrade / uninstall platform plugins
-node dist/cli.js install-plugin <antigravity|zcode|claude-code|codex|codebuddy|workbuddy|dsh|opencode|magpie|all>
+node dist/cli.js install-plugin <antigravity|zcode|claude-code|codex|codebuddy|workbuddy|dsh|opencode|magpie|orca|all>
 node dist/cli.js uninstall-plugin <platform>
 
 # 4. Version diagnostics, runtime sync & auto-update cycle
@@ -187,12 +204,12 @@ node dist/cli.js bench
 
 ## Project Structure
 
-- `src/` — Core pure-file vault engine, 3-tier hybrid recall, Anti-Rot 2.0, MCP server/dispatcher, Universal Hooks, detached Web Studio server/launcher, DSH Cordis bridge, OpenCode/Magpie plugins, lifecycle & auto-update engine.
-- `ui/` — Modular Preact Studio source (`ui/src/**`), bilingual i18n (`ui/i18n.ts`), and Magpie native page assets (`ui/magpie-page.html`, `ui/magpie-icon.svg`).
+- `src/` — Core pure-file vault engine, 3-tier hybrid recall, Anti-Rot 2.0, MCP server/dispatcher, Universal Hooks, detached Web Studio server/launcher, DSH Cordis bridge, Orca `trusted-worker` bridge, OpenCode/Magpie plugins, lifecycle & auto-update engine.
+- `ui/` — Modular Preact Studio source (`ui/src/**`), bilingual i18n (`ui/i18n.ts`), Magpie native page assets (`ui/magpie-page.html`, `ui/magpie-icon.svg`), and Orca native sidebar panel entry (`ui/orca-panel.html`).
 - `plugin/` — Source manifests, rules (`AGENTS.md`), and workflow skill (`SKILL.md`).
 - `docs/` — Studio screenshots plus the zero-build bilingual static site (GitHub Pages).
-- `scripts/` — Single-file UI bundler (`build-ui.mjs`) and 8-platform plugin bundler (`build-plugin.mjs`).
-- `test/` — Automated Node test suites covering v1–v5.6.
+- `scripts/` — Single-file UI bundler (`build-ui.mjs`) and 9-platform plugin bundler (`build-plugin.mjs`).
+- `test/` — Automated Node test suites covering v1–v5.8.
 
 ## License
 

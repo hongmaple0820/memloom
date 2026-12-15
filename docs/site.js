@@ -6,13 +6,21 @@
   var REPO_SLUG = "hongmaple0820/memloom";
   var REPO = "https://github.com/" + REPO_SLUG;
   var RAW_BASE = "https://raw.githubusercontent.com/" + REPO_SLUG + "/main";
-  var VERSION_TAG = "v5.0.11";
+  var VERSION_TAG = "v5.0.12";
+  var VERSION_CLEAN = VERSION_TAG.replace(/^v/i, "");
+
+  var PLATFORM_NPM_PKGS = {
+    dsh: "@hongmaple0820/dsh-memloom",
+    opencode: "@hongmaple0820/opencode-memloom",
+    magpie: "@hongmaple0820/magpie-memloom"
+  };
 
   var PLATFORM_ASSETS = {
     antigravity: "memloom-antigravity",
     zcode: "memloom-zcode",
     dsh: "memloom-dsh",
     magpie: "memloom-magpie",
+    orca: "memloom-orca",
     "claude-code": "memloom-claude-code",
     codex: "memloom-codex",
     opencode: "memloom-opencode",
@@ -76,16 +84,16 @@
       themeLight: "Light", themeDark: "Dark", menu: "Menu",
 
       heroRail: "Overview",
-      heroRailNote: "Specimen sheet<br />rev 5.0.4 · 2026",
+      heroRailNote: 'Specimen sheet<br />rev <span data-version="clean">' + VERSION_CLEAN + "</span> · 2026",
       heroEyebrow: "Local-first · Zero-SQLite · 100% dsh-mnemon compatible",
       heroTitle: "Tiered cognitive &amp; procedural memory OS",
-      heroLede: "Declarative, episodic and procedural memory in one pure-file vault. A modular Preact Studio, a 12-agent switchboard and eight self-contained platform plugin bundles.",
+      heroLede: "Declarative, episodic and procedural memory in one pure-file vault. Studio v5.8 with fixed-shell UX, ETag incremental sync, VirtualList &amp; split Markdown editor, a zero-dependency interactive 12-agent setup wizard, and 8 platform bundles plus 3 scoped npm plugins.",
       heroCta: "Install", heroTour: "Studio tour", heroGithub: "GitHub",
       metaRuntime: "Runtime", metaVersion: "Version", metaLicense: "License",
       metaLicenseValue: "Memloom Community License v2.0",
       metaRepo: "Upstream",
       metaAgents: "Agents", metaAgentsValue: "12 hosts wired by one switchboard",
-      metaBundles: "Bundles", metaBundlesValue: "8 self-contained plugin bundles · 0 SQLite databases",
+      metaBundles: "Bundles", metaBundlesValue: "8 platform bundles + 3 scoped npm plugins · 0 SQLite",
 
       archTitle: "Memory model",
       archSub: "Five sources feed four tiers. Recall decides what is allowed into the context window.",
@@ -109,7 +117,7 @@
       archNote: "Zero SQLite. Every byte is a file you can read, diff, back up and version with ordinary tools.",
 
       studioTitle: "Studio tour",
-      studioSub: "Six plates from Memloom Studio v5.0. Click a plate or the stage to open it full size; arrow keys browse.",
+      studioSub: 'Six plates from Memloom Studio v5.8 (<span data-version>' + VERSION_TAG + '</span>). Click a plate or the stage to open it full size; arrow keys browse.',
       stageLabel: "Plate", zoomHint: "Zoom",
       shot1Title: "1. Composable Memory Board",
       shot1Short: "Hot-switch strategies, 5 sources &amp; 7 enhancements",
@@ -131,14 +139,14 @@
       f1Body: "Zero SQLite. Reads and writes strict v1 <code>runtime/memories.json</code>, <code>USER.md</code> / <code>MEMORY.md</code> and frontmatter Markdown, with 1-click scope switching.",
       f2Title: "3-tier hybrid recall",
       f2Body: "Incremental BM25 + CJK bigrams + local vectors + wikilink spreading activation, with optional Ollama / OpenAI embeddings and pluggable remote providers.",
-      f3Title: "Modular Preact Studio",
-      f3Body: "Single-file CSP-clean Studio with a composable memory board, extension widgets, live SSE turn feed, bilingual i18n and light / dark / system themes.",
+      f3Title: "Modular Preact Studio v5.8",
+      f3Body: "Fixed-shell sticky toolbars, ETag <code>ifNoneMatch</code> incremental sync + 100x section cache, <code>VirtualList</code>, split Markdown preview editor, batch ops, narrow-pane polish, SSE live turn feed &amp; bilingual themes.",
       f4Title: "Skill Market 2.0",
-      f4Body: "Ledger, evals, 30-snapshot versioning and a non-regression gate, plus an open market with SHA-256 verification and multi-agent deployment.",
+      f4Body: "Ledger, evals, 30-snapshot versioning and a non-regression gate, plus an open market with state filters, remote source error diagnostics, SHA-256 verification and multi-agent deployment.",
       f5Title: "Sync &amp; team packs",
       f5Body: "Base-ancestor 3-way merge over S3 SigV4, WebDAV, Git (plain or AES-256-GCM E2EE) and cloud folders, plus read-only <code>.mnemon/team/</code> packs.",
-      f6Title: "Anti-Rot &amp; auto-update",
-      f6Body: "Verifies paths, symbol anchors and Git churn, pauses stale projections, and keeps everything current through a configurable Auto-Update Center.",
+      f6Title: "Anti-Rot 2.0 &amp; interactive setup",
+      f6Body: "Verifies paths, symbol anchors and Git churn with 1-click <code>heal_all</code> batch self-healing, paired with a zero-dependency interactive <code>memloom setup</code> wizard and Auto-Update Center.",
 
       installTitle: "Install",
       installSub: "Four modes: npx zero-install, npm global CLI, GitHub Releases / offline ZIP, or build from source. Every combination is a real command.",
@@ -149,8 +157,9 @@
 
       installPick: "1. Choose your AI host",
       chipAll: "all (auto-detect)",
-      installNpxOpts: "2. Registry source",
-      optNpxGithub: "Include direct GitHub repo fallback (works before npm publish)",
+      installNpxOpts: "2. Interactive &amp; registry options",
+      optNpxWizard: "Use interactive 12-agent setup wizard (memloom setup)",
+      optNpxGithub: "Include direct GitHub repo fallback",
       optNpxStudio: "Also launch Web Studio",
       installNpmOpts: "2. Global CLI options",
       optNpmGithub: "Install directly from GitHub via npm",
@@ -184,10 +193,11 @@
 
       cliTitle: "Command reference",
       cliSub: "Everything is a command, and every command is copyable.",
-      cliNpx: "Zero-install plugin", cliOfflineZip: "Offline ZIP install",
+      cliSetup: "Interactive 12-Agent Wizard", cliNpx: "Silent / CI Setup (JSON)",
+      cliPlatformPkgs: "Platform npm Packages", cliOfflineZip: "Offline ZIP install",
       cliBuild: "Build &amp; package", cliStudio: "Web Studio",
       cliScope: "Storage scope", cliPack: "Mnemon pack",
-      cliUpdate: "Auto update", cliUninstall: "Safe uninstall",
+      cliUpdate: "Auto update", cliUninstall: "Auto update &amp; safe uninstall",
 
       licenseTitle: "Memloom Community License v2.0",
       licenseSub: "Run the artifacts for anything, free. Pay only to use the source code commercially.",
@@ -245,7 +255,7 @@
       faq3Q: "Do I need an API key?",
       faq3A: "No. Level-1 recall is fully local and key-free. Dense vectors and the background LLM worker are optional and work with a local Ollama instance or any OpenAI-compatible endpoint.",
       faq4Q: "How do I install it in an air-gapped environment?",
-      faq4A: "Download the platform ZIP bundle and <code>SHA256SUMS.txt</code> from GitHub Releases (or build them via <code>npm run package:release</code>), then run <code>install.ps1 -Platform &lt;host&gt; -ZipPath .\\memloom-&lt;host&gt;-v5.0.4.zip</code>, <code>install.sh &lt;host&gt; --zip ...</code>, or <code>memloom install-plugin &lt;host&gt; --from-zip ...</code>.",
+      faq4A: 'Download the platform ZIP bundle and <code>SHA256SUMS.txt</code> from GitHub Releases (or build them via <code>npm run package:release</code>), then run <code>install.ps1 -Platform &lt;host&gt; -ZipPath .\\memloom-&lt;host&gt;-<span data-version>' + VERSION_TAG + '</span>.zip</code>, <code>install.sh &lt;host&gt; --zip ...</code>, or <code>memloom install-plugin &lt;host&gt; --from-zip ...</code>.',
       faq5Q: "Can I use Memloom at work?",
       faq5A: "Yes, and for free. The npm package, GitHub Release bundles and plugin bundles may be run for any purpose: internal systems, production deployment, client delivery and commercial products built on top. A paid commercial license is needed only when you fork or modify the source for commercial use, redistribute a modified source, ship a closed-source fork as your own product, or offer a paid hosted or packaged service built on the source. That case goes to 2496155694@qq.com.",
 
@@ -266,11 +276,11 @@
         codebuddy: "Installs the CodeBuddy hooks and MCP integration.",
         workbuddy: "Installs the WorkBuddy hooks and MCP integration."
       },
-      extraNpx: "Tip: After publishing to npm, the scoped command runs directly; until then, enable the GitHub repo option above (uses scripts/prepare-dist.mjs automatically).",
-      extraNpm: "Tip: Global CLI installs memloom, memloom-mcp and memloom-hook into PATH so Studio Auto-Update can sync all plugins.",
-      extraGhOffline: "Offline mode works with zero internet: download the ZIP + SHA256SUMS.txt from GitHub Releases or generate them locally with npm run package:release.",
-      extraGhOnline: "Online GitHub Releases require a published release tag on GitHub; if none is published yet, switch to Offline local ZIP or npx GitHub repo.",
-      extraSource: "Source build compiles core TypeScript, the single-file Preact Studio, and all 8 self-contained platform plugin bundles."
+      extraNpx: "Tip: Running memloom setup in an interactive terminal launches a zero-dependency 12-agent wizard; pass --yes in CI/scripts for pure JSON output.",
+      extraNpm: "Tip: Global CLI installs memloom, memloom-mcp and memloom-hook into PATH. DSH / OpenCode / Magpie also publish standalone scoped npm packages.",
+      extraGhOffline: "Offline mode works with zero internet: download ZIP + SHA256SUMS.txt from GitHub Releases or run npm run package:release. Omit -Platform/host in a terminal to open the interactive selection menu.",
+      extraGhOnline: "Run install.ps1 / install.sh without arguments in an interactive terminal for the numbered agent menu, or pass -Yes / --yes for silent auto-detection.",
+      extraSource: "Source build compiles core TypeScript, the single-file Preact Studio v5.8, and all 8 self-contained platform plugin bundles."
     },
 
     zh: {
@@ -280,16 +290,16 @@
       themeLight: "浅色", themeDark: "深色", menu: "目录",
 
       heroRail: "概览",
-      heroRailNote: "样本登记表<br />修订 5.0.4 · 2026",
+      heroRailNote: '样本登记表<br />修订 <span data-version="clean">' + VERSION_CLEAN + "</span> · 2026",
       heroEyebrow: "本地优先 · 零 SQLite · 100% 兼容 dsh-mnemon",
       heroTitle: "分层认知与程序性记忆 OS",
-      heroLede: "在一个纯文件保险库里统一陈述性、情景与程序性记忆。模块化 Preact Studio、12 个 Agent 的接入切换台，以及 8 个自包含平台插件包。",
+      heroLede: "在一个纯文件保险库里统一陈述性、情景与程序性记忆。Studio v5.8 配备固定顶栏、ETag 增量同步、虚拟列表与分屏 Markdown 编辑器，搭配零依赖 12 Agent 交互式安装向导、8 个自包含插件包与 3 个独立平台 npm 包。",
       heroCta: "开始安装", heroTour: "界面预览", heroGithub: "GitHub",
       metaRuntime: "运行环境", metaVersion: "版本", metaLicense: "许可",
       metaLicenseValue: "Memloom 社区许可协议 v2.0",
       metaRepo: "上游仓库",
       metaAgents: "Agent", metaAgentsValue: "一个切换台接入 12 个宿主",
-      metaBundles: "插件包", metaBundlesValue: "8 个自包含插件包 · 0 个 SQLite 数据库",
+      metaBundles: "插件包", metaBundlesValue: "8 个平台插件包 + 3 个独立 npm 包 · 零 SQLite",
 
       archTitle: "记忆模型",
       archSub: "五类来源汇入四层记忆。召回策略决定什么能进入上下文窗口。",
@@ -313,7 +323,7 @@
       archNote: "零 SQLite。每个字节都是文件，随时可用普通工具读取、对比、备份与版本化。",
 
       studioTitle: "界面预览",
-      studioSub: "Memloom Studio v5.0 的六张图版。点击图版或主图全屏查看，方向键翻页。",
+      studioSub: 'Memloom Studio v5.8（<span data-version>' + VERSION_TAG + '</span>）六张实机图版。点击图版或主图全屏查看，方向键翻页。',
       stageLabel: "图版", zoomHint: "放大",
       shot1Title: "1. 可组合记忆系统面板",
       shot1Short: "热切换策略、5 类来源与 7 项增强",
@@ -335,14 +345,14 @@
       f1Body: "零 SQLite。读写严格的 v1 <code>runtime/memories.json</code>、<code>USER.md</code> / <code>MEMORY.md</code> 与带 frontmatter 的 Markdown，并支持一键作用域切换。",
       f2Title: "三层混合召回",
       f2Body: "增量 BM25 + 中日韩二元组 + 本地向量 + wikilink 扩散激活，可选 Ollama / OpenAI 向量与可插拔远程提供方。",
-      f3Title: "模块化 Preact Studio",
-      f3Body: "单文件 CSP 干净的 Studio，含可组合记忆看板、扩展组件、实时 SSE 回合流、中英双语与亮/暗/跟随系统主题。",
+      f3Title: "模块化 Preact Studio v5.8",
+      f3Body: "固定顶栏交互、ETag <code>ifNoneMatch</code> 增量同步与百倍分片缓存、<code>VirtualList</code> 虚拟列表、分屏 Markdown 编辑器、批量操作、窄窗适配、实时 SSE 回合流与中英双语主题。",
       f4Title: "Skill Market 2.0",
-      f4Body: "台账、评测、30 快照版本与非回归门控，并提供 SHA-256 校验与多 Agent 部署的开放技能市场。",
+      f4Body: "台账、评测、30 快照版本与非回归门控，开放技能市场支持安装态筛选、远程源错误诊断、SHA-256 校验与多 Agent 一键部署。",
       f5Title: "云同步与团队包",
       f5Body: "基于基线祖先的三向合并，支持 S3 SigV4、WebDAV、Git（明文或 AES-256-GCM E2EE）与云文件夹，以及只读 <code>.mnemon/team/</code> 团队包。",
-      f6Title: "Anti-Rot 与自动更新",
-      f6Body: "校验路径、符号锚点与 Git 变更，暂停过期投影，并通过可配置的自动更新中心保持最新。",
+      f6Title: "Anti-Rot 2.0 与交互式安装",
+      f6Body: "校验路径、符号锚点与 Git 变更并支持 <code>heal_all</code> 一键批量自愈，搭配零依赖 <code>memloom setup</code> 12 Agent 交互向导与自动更新中心。",
 
       installTitle: "安装",
       installSub: "四种方式：npx 零安装、npm 全局 CLI、GitHub Releases / 离线 ZIP 包，或从源码构建。每一种组合都是一条真实命令。",
@@ -353,8 +363,9 @@
 
       installPick: "1. 选择 AI 宿主",
       chipAll: "all（自动检测）",
-      installNpxOpts: "2. 包源选项",
-      optNpxGithub: "附带 GitHub 仓库直装命令（未发 npm 前也可用）",
+      installNpxOpts: "2. 向导与包源选项",
+      optNpxWizard: "使用零依赖 12 Agent 交互式安装向导 (memloom setup)",
+      optNpxGithub: "附带 GitHub 仓库直装命令",
       optNpxStudio: "同时打开 Web Studio",
       installNpmOpts: "2. 全局安装选项",
       optNpmGithub: "直接从 GitHub 仓库通过 npm 安装",
@@ -388,10 +399,11 @@
 
       cliTitle: "命令行参考",
       cliSub: "一切皆命令，每条命令都可一键复制。",
-      cliNpx: "npx 一行安装", cliOfflineZip: "离线 ZIP 安装",
+      cliSetup: "12 Agent 交互式向导", cliNpx: "静默 / CI 自动初始化 (JSON)",
+      cliPlatformPkgs: "独立平台 npm 包", cliOfflineZip: "离线 ZIP 安装",
       cliBuild: "构建与离线打包", cliStudio: "Web Studio",
       cliScope: "存储作用域", cliPack: "Mnemon 包",
-      cliUpdate: "自动更新", cliUninstall: "安全卸载",
+      cliUpdate: "自动更新", cliUninstall: "自动更新与安全卸载",
 
       licenseTitle: "Memloom 社区许可协议 v2.0",
       licenseSub: "发布的制品随便用，免费。只有商业使用源码才需要付费。",
@@ -449,7 +461,7 @@
       faq3Q: "需要 API Key 吗？",
       faq3A: "不需要。第一层召回完全本地且零密钥。稠密向量与后台 LLM Worker 是可选项，可使用本地 Ollama 或任意 OpenAI 兼容端点。",
       faq4Q: "如何在断网或内网环境下安装？",
-      faq4A: "从 GitHub Releases 下载对应平台的 ZIP 包与 <code>SHA256SUMS.txt</code>（或本地通过 <code>npm run package:release</code> 生成），然后运行 <code>install.ps1 -Platform &lt;host&gt; -ZipPath .\\memloom-&lt;host&gt;-v5.0.4.zip</code>、<code>install.sh &lt;host&gt; --zip ...</code> 或 <code>memloom install-plugin &lt;host&gt; --from-zip ...</code>。",
+      faq4A: '从 GitHub Releases 下载对应平台的 ZIP 包与 <code>SHA256SUMS.txt</code>（或本地通过 <code>npm run package:release</code> 生成），然后运行 <code>install.ps1 -Platform &lt;host&gt; -ZipPath .\\memloom-&lt;host&gt;-<span data-version>' + VERSION_TAG + '</span>.zip</code>、<code>install.sh &lt;host&gt; --zip ...</code> 或 <code>memloom install-plugin &lt;host&gt; --from-zip ...</code>。',
       faq5Q: "可以在公司里使用吗？",
       faq5A: "可以，而且免费。npm 包、GitHub Release 离线包与插件包可用于任何目的：公司内部系统、生产环境部署、交付客户项目，以及在其之上构建的商业产品。只有当你为商业目的 fork 或改造源码、再分发改造后的源码、把闭源改造版当作自有产品发布，或基于源码提供收费托管与打包服务时，才需要付费商业授权。这类情况请发邮件至 2496155694@qq.com。",
 
@@ -470,11 +482,11 @@
         codebuddy: "安装 CodeBuddy 的 Hooks 与 MCP 集成。",
         workbuddy: "安装 WorkBuddy 的 Hooks 与 MCP 集成。"
       },
-      extraNpx: "提示：发布到 npm 后可直接用作用域包名运行；尚未发布前，勾选上方「GitHub 仓库直装」即可直接通过 GitHub 运行（自动触发 prepare 构建）。",
-      extraNpm: "提示：全局安装会把 memloom、memloom-mcp、memloom-hook 加入 PATH，方便自动更新中心统一同步各宿主插件。",
-      extraGhOffline: "完全离线可用：从 GitHub Releases 下载对应 ZIP 与 SHA256SUMS.txt（或由 npm run package:release 生成）即可在无网环境完成安装。",
-      extraGhOnline: "在线一键脚本依赖 GitHub Releases 已发布的版本包；若尚未发布 Release，请切换为「离线本地 ZIP 包」或使用 npx GitHub 仓库安装。",
-      extraSource: "源码构建将编译核心引擎、单文件 Preact Studio 与全部 8 个自包含平台插件包。"
+      extraNpx: "提示：在交互终端直接运行 memloom setup 会自动扫描本机 12 个 Agent 并开启勾选向导；脚本或 CI 中加 --yes 自动以纯 JSON 输出。",
+      extraNpm: "提示：全局安装将 memloom / memloom-mcp / memloom-hook 加入 PATH；DSH / OpenCode / Magpie 同时提供独立作用域 npm 插件包。",
+      extraGhOffline: "完全离线可用：下载 ZIP 与 SHA256SUMS.txt（或本地 npm run package:release）即可无网安装；无参数运行脚本会打开编号多选菜单。",
+      extraGhOnline: "在交互终端无参数运行 install.ps1 / install.sh 会自动扫描本机已装 Agent 并弹出编号菜单；传入 -Yes / --yes 可静默自动安装。",
+      extraSource: "源码构建将编译核心引擎、单文件 Preact Studio v5.8 与全部 8 个自包含平台插件包。"
     }
   };
 
@@ -487,6 +499,7 @@
     shotIdx: 0,
     lbMode: "gallery",
     opts: {
+      npxWizard: true,
       npxGithub: false,
       npxStudio: false,
       npmGithub: false,
@@ -660,6 +673,43 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* Version auto-sync ([data-version] & [data-copy-template])          */
+  /* ------------------------------------------------------------------ */
+  function applyVersionPlaceholders() {
+    var nodes = document.querySelectorAll("[data-version]");
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      var mode = (el.getAttribute("data-version") || "tag").toLowerCase();
+      if (mode === "clean") {
+        el.textContent = VERSION_CLEAN;
+      } else if (mode === "template") {
+        var tpl = el.getAttribute("data-version-template") || "";
+        el.textContent = tpl.replace(/\{tag\}/g, VERSION_TAG).replace(/\{clean\}/g, VERSION_CLEAN);
+      } else {
+        el.textContent = VERSION_TAG;
+      }
+    }
+
+    var copyNodes = document.querySelectorAll("[data-copy-template]");
+    for (var j = 0; j < copyNodes.length; j++) {
+      var btn = copyNodes[j];
+      var copyTpl = btn.getAttribute("data-copy-template") || "";
+      btn.setAttribute(
+        "data-copy",
+        copyTpl.replace(/\{tag\}/g, VERSION_TAG).replace(/\{clean\}/g, VERSION_CLEAN)
+      );
+    }
+
+    document.title =
+      state.lang === "zh"
+        ? "Memloom " + VERSION_TAG + " — 分层认知与程序性记忆 OS"
+        : "Memloom " + VERSION_TAG + " — Tiered Cognitive & Procedural Memory OS";
+
+    var ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) ogTitle.setAttribute("content", "Memloom " + VERSION_TAG);
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Apply language                                                     */
   /* ------------------------------------------------------------------ */
   function applyLang(lang) {
@@ -678,6 +728,7 @@
     var langBtn = document.getElementById("langToggle");
     if (langBtn) langBtn.textContent = state.lang === "zh" ? "EN" : "中文";
 
+    applyVersionPlaceholders();
     store("memloom.lang", state.lang);
     renderShot(state.shotIdx);
     renderInstall();
@@ -695,16 +746,25 @@
     var lines = [];
 
     if (state.method === "npx") {
-      if (state.opts.npxGithub) {
-        lines.push("# Run directly from GitHub repo (no clone, auto-builds on install)");
-        lines.push("npx -y github:" + REPO_SLUG + " install-plugin " + p);
-        lines.push("");
-        lines.push("# Or once published to npm:");
+      if (state.opts.npxWizard) {
+        lines.push("# Interactive 12-agent wizard (auto-detects installed hosts in TTY; pass --yes for CI/JSON):");
+        lines.push("npx -y " + PKG + " setup");
+      } else {
+        lines.push("npx -y " + PKG + " install-plugin " + p);
       }
-      lines.push("npx -y " + PKG + " install-plugin " + p);
+      if (PLATFORM_NPM_PKGS[p]) {
+        lines.push("");
+        lines.push("# Or install the standalone scoped platform npm package:");
+        lines.push("npm install " + PLATFORM_NPM_PKGS[p]);
+      }
+      if (state.opts.npxGithub) {
+        lines.push("");
+        lines.push("# Direct GitHub repo fallback (no clone, auto-builds on install):");
+        lines.push("npx -y github:" + REPO_SLUG + (state.opts.npxWizard ? " setup" : " install-plugin " + p));
+      }
       if (state.opts.npxStudio) {
         var studioPkg = state.opts.npxGithub ? ("github:" + REPO_SLUG) : PKG;
-        lines.push("npx -y " + studioPkg + " studio --no-open");
+        lines.push("npx -y " + studioPkg + " studio");
       }
       if (p === "claude-code" || p === "all") {
         lines.push("");
@@ -720,8 +780,13 @@
       } else {
         lines.push("npm install -g " + PKG);
       }
-      if (state.opts.npmSetup) lines.push("memloom setup");
-      lines.push("memloom install-plugin " + p);
+      if (state.opts.npmSetup) lines.push("memloom setup  # TTY interactive wizard (or --yes for scripts)");
+      if (p !== "all") lines.push("memloom install-plugin " + p);
+      if (PLATFORM_NPM_PKGS[p]) {
+        lines.push("");
+        lines.push("# Standalone platform npm package:");
+        lines.push("npm install " + PLATFORM_NPM_PKGS[p]);
+      }
       lines.push("memloom version --remote");
       return lines.join("\n");
     }
@@ -732,7 +797,7 @@
         lines.push("# 1. Download from " + REPO + "/releases (or run: npm run package:release)");
         if (state.os === "win") {
           if (p === "all") {
-            lines.push(".\\scripts\\install.ps1 -Platform all -OfflineDir .\\release");
+            lines.push(".\\scripts\\install.ps1 -OfflineDir .\\release  # interactive menu (add -Yes for silent)");
             lines.push("# Or via CLI: memloom install-plugin all --offline-dir .\\release");
           } else {
             lines.push("# Files needed: " + zipName + " + SHA256SUMS.txt");
@@ -741,7 +806,7 @@
           }
         } else {
           if (p === "all") {
-            lines.push("bash ./scripts/install.sh all --offline-dir ./release");
+            lines.push("bash ./scripts/install.sh --offline-dir ./release  # interactive menu (add --yes for silent)");
             lines.push("# Or via CLI: memloom install-plugin all --offline-dir ./release");
           } else {
             lines.push("# Files needed: " + zipName + " + SHA256SUMS.txt");
@@ -751,9 +816,23 @@
         }
       } else {
         if (state.os === "win") {
-          lines.push("& ([scriptblock]::Create((irm " + RAW_BASE + "/scripts/install.ps1))) -Platform " + p);
+          if (p === "all") {
+            lines.push("# Interactive menu (scans local agents; add -Yes for silent auto-detect):");
+            lines.push("& ([scriptblock]::Create((irm " + RAW_BASE + "/scripts/install.ps1)))");
+            lines.push("# Silent auto-detect:");
+            lines.push("& ([scriptblock]::Create((irm " + RAW_BASE + "/scripts/install.ps1))) -Yes");
+          } else {
+            lines.push("& ([scriptblock]::Create((irm " + RAW_BASE + "/scripts/install.ps1))) -Platform " + p);
+          }
         } else {
-          lines.push("curl -fsSL " + RAW_BASE + "/scripts/install.sh | bash -s -- " + p);
+          if (p === "all") {
+            lines.push("# Interactive menu (download & run in TTY) or silent --yes:");
+            lines.push("curl -fsSL " + RAW_BASE + "/scripts/install.sh -o install-memloom.sh && bash install-memloom.sh");
+            lines.push("# Or silent pipe:");
+            lines.push("curl -fsSL " + RAW_BASE + "/scripts/install.sh | bash -s -- --yes");
+          } else {
+            lines.push("curl -fsSL " + RAW_BASE + "/scripts/install.sh | bash -s -- " + p);
+          }
         }
         if (p === "claude-code" || p === "all") {
           lines.push("");
@@ -843,6 +922,7 @@
     bindGroup("#osChips .chip", "data-os", function (v) { state.os = v; });
     bindGroup("#deliveryChips .chip", "data-delivery", function (v) { state.delivery = v; });
 
+    bindOpt("optNpxWizard", "npxWizard");
     bindOpt("optNpxGithub", "npxGithub");
     bindOpt("optNpxStudio", "npxStudio");
     bindOpt("optNpmGithub", "npmGithub");
@@ -999,6 +1079,7 @@
 
     var savedLang = load("memloom.lang");
     applyLang(savedLang === "zh" ? "zh" : "en");
+    applyVersionPlaceholders();
   }
 
   if (document.readyState === "loading") {

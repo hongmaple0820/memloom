@@ -60,7 +60,7 @@ describe("Memloom v5.1: Multi-Agent Studio Fallback, Detached Singleton & ZCode 
         inProcess: true,
         openBrowser: false,
         tab: "skills",
-        idleTimeoutMs: 2000,
+        idleTimeoutMs: 15_000,
       });
       closeFn = first.closeInProcess;
 
@@ -93,10 +93,39 @@ describe("Memloom v5.1: Multi-Agent Studio Fallback, Detached Singleton & ZCode 
       assert.ok(res.content[0]?.text.includes(String(studio.targetUrl)));
       engine.queue.stop();
 
-      // Wait past idleTimeoutMs so background timer closes HTTP server & removes studio-session.json
-      await new Promise((r) => setTimeout(r, 2500));
-      assert.equal(await probeStudioSession(first, 400), false);
-      assert.equal(fs.existsSync(getStudioSessionPath(vault)), false);
+      // Close reused server cleanly before verifying idle auto-shutdown in isolation
+      if (closeFn) {
+        await closeFn();
+        closeFn = undefined;
+      }
+      const sessionPath = getStudioSessionPath(vault);
+      assert.equal(fs.existsSync(sessionPath), false);
+
+      // Start an isolated short-idle instance without heavy synchronous workload interference
+      const idleSrv = await ensureStudioServer({
+        vaultHome: vault,
+        inProcess: true,
+        openBrowser: false,
+        tab: "skills",
+        idleTimeoutMs: 600,
+      });
+      closeFn = idleSrv.closeInProcess;
+      assert.equal(idleSrv.reused, false);
+      assert.ok(fs.existsSync(sessionPath), "studio-session.json must be created for idle test");
+
+      // Wait until background idle timer removes studio-session.json (do not probe before file removal to avoid refreshing lastActivityMs)
+      const deadline = Date.now() + 5000;
+      let closedByIdle = false;
+      while (Date.now() < deadline) {
+        if (!fs.existsSync(sessionPath) && !(await probeStudioSession(idleSrv, 400))) {
+          closedByIdle = true;
+          break;
+        }
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      assert.equal(closedByIdle, true, "Studio server should auto-close after idleTimeoutMs");
+      assert.equal(await probeStudioSession(idleSrv, 400), false);
+      assert.equal(fs.existsSync(sessionPath), false);
       closeFn = undefined;
     } finally {
       if (closeFn) await closeFn().catch(() => undefined);

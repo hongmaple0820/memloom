@@ -101,6 +101,8 @@ const dshBridgeToken =
 export const isDshBridge = Boolean(dshBridgeMeta && dshBridgeToken);
 export const isMagpiePage =
   typeof document !== "undefined" && Boolean(document.querySelector('meta[name="memloom-magpie-page"]'));
+export const isOrcaPanel =
+  typeof document !== "undefined" && Boolean(document.querySelector('meta[name="memloom-orca-panel"]'));
 export const mcpApp = new App({ name: "Memloom Studio", version: "5.0.0" });
 
 interface MagpieThemePayload {
@@ -138,6 +140,22 @@ export function detectMagpieTheme(input: unknown): "light" | "dark" | undefined 
     if (typeof obj.dark === "boolean") return obj.dark ? "dark" : "light";
   }
   return undefined;
+}
+
+export interface OrcaBridgeApi {
+  plugin?: {
+    request?: (method: string, payload?: Record<string, unknown>) => Promise<unknown>;
+  };
+  on?: (event: string, cb: (payload: unknown) => void) => (() => void) | void;
+  theme?: MagpieThemePayload | string | null;
+}
+
+interface OrcaGlobalHost {
+  orca?: OrcaBridgeApi;
+}
+
+export function detectOrcaTheme(input: unknown): "light" | "dark" | undefined {
+  return detectMagpieTheme(input);
 }
 
 export function getMagpieServiceConfig(): { apiBase: string; token: string } {
@@ -372,6 +390,35 @@ export async function callServer(name: string, args: Record<string, unknown> = {
         "*",
       );
     });
+  }
+
+  if (isOrcaPanel) {
+    const g = globalThis as unknown as OrcaGlobalHost;
+    const reqFn = g.orca?.plugin?.request;
+    if (typeof reqFn !== "function") {
+      throw new Error("Orca plugin host bridge unavailable");
+    }
+    const raw = (await reqFn("memloom.tool", { name, arguments: args })) as {
+      ok?: boolean;
+      structuredContent?: Record<string, unknown>;
+      content?: Array<{ type: string; text?: string }>;
+      error?: string;
+    } | null;
+    if (!raw || raw.ok === false) {
+      throw new Error(raw?.error || raw?.content?.[0]?.text || `Orca tool call failed: ${name}`);
+    }
+    if (raw.structuredContent && typeof raw.structuredContent === "object") {
+      return raw.structuredContent;
+    }
+    const firstText = raw.content?.find((c) => c.type === "text");
+    if (firstText && typeof firstText.text === "string") {
+      try {
+        return JSON.parse(firstText.text) as Record<string, unknown>;
+      } catch {
+        return { text: firstText.text };
+      }
+    }
+    return {};
   }
 
   const res = await mcpApp.callServerTool({ name, arguments: args });

@@ -17,7 +17,8 @@ export type SupportedAgentId =
   | "trae"
   | "codebuddy"
   | "workbuddy"
-  | "magpie";
+  | "magpie"
+  | "orca";
 
 export interface AgentConnectionResult {
   agentId: SupportedAgentId;
@@ -31,7 +32,7 @@ export interface AgentConnectionResult {
   message: string;
 }
 
-export type AgentUiSurfaceMode = "mcp-apps" | "cordis-panel" | "magpie-page" | "browser-studio";
+export type AgentUiSurfaceMode = "mcp-apps" | "cordis-panel" | "magpie-page" | "orca-panel" | "browser-studio";
 export type AgentPluginKind =
   | "native-plugin"
   | "zcode-plugin"
@@ -41,6 +42,7 @@ export type AgentPluginKind =
   | "cordis-plugin"
   | "opencode-plugin"
   | "magpie-plugin"
+  | "orca-plugin"
   | "ide-mcp"
   | "cli-mcp";
 
@@ -63,6 +65,7 @@ export const AGENT_CAPABILITIES: Record<SupportedAgentId, AgentCapabilityProfile
   codebuddy: { uiMode: "browser-studio", pluginKind: "codebuddy-plugin", nativePanelSupported: false },
   workbuddy: { uiMode: "browser-studio", pluginKind: "codebuddy-plugin", nativePanelSupported: false },
   magpie: { uiMode: "magpie-page", pluginKind: "magpie-plugin", nativePanelSupported: true },
+  orca: { uiMode: "orca-panel", pluginKind: "orca-plugin", nativePanelSupported: true },
 };
 
 /**
@@ -506,6 +509,8 @@ export function detectInstalledAgents(homeDir = os.homedir()): DetectedAgent[] {
   const workbuddyMcp = path.join(workbuddyDir, "mcp.json");
   const magpieDir = path.join(homeDir, ".config", "magpie");
   const magpieLib = path.join(magpieDir, "library.json");
+  const orcaDir = path.join(homeDir, ".orca");
+  const orcaPluginManifest = path.join(orcaDir, "plugins", "memloom", "orca-plugin.json");
 
   return [
     {
@@ -605,6 +610,14 @@ export function detectInstalledAgents(homeDir = os.homedir()): DetectedAgent[] {
       installed: fileContains(magpieLib, '"memloom"'),
       configPath: magpieLib,
       capabilities: ["Magpie Library MCP", "Magpie Page", "Tools Plugin"],
+    },
+    {
+      id: "orca",
+      name: "Orca (Agent IDE)",
+      detected: fs.existsSync(orcaDir),
+      installed: fs.existsSync(orcaPluginManifest),
+      configPath: orcaPluginManifest,
+      capabilities: ["Orca Sidebar Panel", "Trusted Worker RPC", "Worktree Context", "Skills"],
     },
   ];
 }
@@ -898,6 +911,29 @@ function isMemloomOpenCodePluginEntry(entry: unknown, extraSpec?: string): boole
     norm === "@hongmaple0820/memloom/opencode" ||
     norm.endsWith("/opencode/plugins/memloom")
   );
+}
+
+export function patchOrcaPluginMcp(pluginDir: string, nodeBin: string, mcpScript: string): boolean {
+  const manifestPath = path.join(pluginDir, "orca-plugin.json");
+  if (!fs.existsSync(manifestPath)) return false;
+  const root = readJsonOrJsonc(manifestPath);
+  const contributes =
+    root.contributes && typeof root.contributes === "object" && !Array.isArray(root.contributes)
+      ? { ...(root.contributes as Record<string, unknown>) }
+      : {};
+  const existingServers = Array.isArray(contributes.mcpServers)
+    ? (contributes.mcpServers as Array<Record<string, unknown>>)
+    : [];
+  const filtered = existingServers.filter((entry) => entry && entry.name !== "memloom");
+  filtered.push({
+    name: "memloom",
+    command: nodeBin,
+    args: [mcpScript],
+  });
+  contributes.mcpServers = filtered;
+  root.contributes = contributes;
+  atomicWriteJsonSync(manifestPath, root);
+  return true;
 }
 
 export function configureAgent(
@@ -1208,6 +1244,43 @@ export function configureAgent(
         message: installed
           ? `Antigravity native plugin active at ${pluginDir}`
           : `Antigravity native plugin not installed at ${pluginDir}. Run 'memloom install-antigravity' first.`,
+      };
+    }
+
+    case "orca": {
+      const pluginDir = path.join(homeDir, ".orca", "plugins", "memloom");
+      const manifestPath = path.join(pluginDir, "orca-plugin.json");
+      if (action === "disconnect") {
+        if (fs.existsSync(pluginDir)) {
+          fs.rmSync(pluginDir, { recursive: true, force: true });
+        }
+        return {
+          agentId,
+          action,
+          ok: true,
+          configPath: manifestPath,
+          restartRequired: true,
+          message: `Orca plugin disconnected (${pluginDir})`,
+        };
+      }
+
+      if (!options?.skipPluginCopy) {
+        const orcaSrc = findBundledPlatformDir("orca-plugin", "orca-plugin.json");
+        if (orcaSrc) {
+          copyDirectoryInPlaceSafe(orcaSrc, pluginDir);
+        }
+      }
+      const patched = patchOrcaPluginMcp(pluginDir, nodeBin, mcpScript);
+      const installed = fs.existsSync(manifestPath);
+      return {
+        agentId,
+        action,
+        ok: installed,
+        configPath: manifestPath,
+        restartRequired: true,
+        message: installed
+          ? `Orca ${patched ? "connected (Native Sidebar Panel + MCP)" : "connected"} (${manifestPath})`
+          : `Orca plugin bundle not built yet at ${manifestPath}. Run 'npm run build' first.`,
       };
     }
   }

@@ -18,6 +18,7 @@ const BUNDLE_ASSETS = [
   { bundleDir: "codebuddy-plugin", assetPrefix: "memloom-codebuddy" },
   { bundleDir: "opencode-plugin", assetPrefix: "memloom-opencode" },
   { bundleDir: "magpie-plugin", assetPrefix: "memloom-magpie" },
+  { bundleDir: "orca-plugin", assetPrefix: "memloom-orca" },
 ];
 
 function collectFiles(dirPath, baseDir = dirPath, acc = {}) {

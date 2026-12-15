@@ -542,6 +542,74 @@ async function buildPluginBundle() {
     "utf8",
   );
   console.log(`Built Magpie plugin bundle (${magpiePkgName}): ${magpieOutDir}`);
+
+  // 13. Emit Orca v2 native sidebar panel + trusted-worker plugin bundle (dist/orca-plugin)
+  const orcaOutDir = path.join(rootDir, "dist", "orca-plugin");
+  seedRuntimeAssets(orcaOutDir, false);
+  if (fs.existsSync(rootNotices)) {
+    fs.copyFileSync(rootNotices, path.join(orcaOutDir, "THIRD-PARTY-NOTICES.md"));
+  }
+  fs.mkdirSync(path.join(orcaOutDir, "worker"), { recursive: true });
+  await esbuild.build({
+    entryPoints: [path.join(rootDir, "src", "orca-bridge", "worker.ts")],
+    bundle: true,
+    minify: true,
+    platform: "node",
+    format: "esm",
+    target: ["node20"],
+    charset: "utf8",
+    external: ["node:*"],
+    banner: { js: ESM_CJS_BANNER },
+    outfile: path.join(orcaOutDir, "worker", "main.mjs"),
+  });
+  const orcaPanelDir = path.join(orcaOutDir, "panel");
+  fs.mkdirSync(orcaPanelDir, { recursive: true });
+  fs.copyFileSync(path.join(rootDir, "ui", "orca-panel.html"), path.join(orcaPanelDir, "index.html"));
+  fs.copyFileSync(path.join(rootDir, "dist", "ui", "workbench.css"), path.join(orcaPanelDir, "style.css"));
+  fs.copyFileSync(path.join(rootDir, "dist", "ui", "workbench.js"), path.join(orcaPanelDir, "app.js"));
+  writeJson(path.join(orcaOutDir, "orca-plugin.json"), {
+    $schema: "https://stablyai.github.io/orca/schemas/orca-plugin.v2.schema.json",
+    manifestVersion: 2,
+    id: "memloom",
+    name: "Memloom",
+    version,
+    description,
+    execution: "trusted-worker",
+    pluginApi: 1,
+    engines: {
+      orca: ">=1.4.276",
+    },
+    main: "worker/main.mjs",
+    skills: "skills",
+    contributes: {
+      panels: [
+        {
+          id: "studio",
+          title: "Memloom Studio",
+          entry: "panel/index.html",
+          ui: "html",
+        },
+      ],
+      mcpServers: [
+        {
+          name: "memloom",
+          command: "npx",
+          args: ["-y", "@hongmaple0820/memloom", "mcp"],
+        },
+      ],
+    },
+    capabilities: [
+      {
+        kind: "workspace:read",
+      },
+    ],
+  });
+  fs.writeFileSync(
+    path.join(orcaOutDir, "README.md"),
+    `# Memloom Orca Plugin\n\nSelf-contained Orca v2 plugin with native sidebar panel (\`panel/index.html\`), \`trusted-worker\` RPC bridge (\`worker/main.mjs\`), skills, and declarative MCP server.\n\nInstall via \`npx -y @hongmaple0820/memloom install-plugin orca\`.\n`,
+    "utf8",
+  );
+  console.log(`Built Orca plugin bundle: ${orcaOutDir}`);
 }
 
 buildPluginBundle().catch((err) => {

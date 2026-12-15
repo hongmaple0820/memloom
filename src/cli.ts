@@ -3,7 +3,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
+  collectSetupCandidates,
+  detectWizardLang,
   executeFullUninstall,
+  executeSetupPlan,
+  formatSetupSummary,
   inspectStorageScope,
   inspectVersionStatus,
   installAllDetectedPlugins,
@@ -14,7 +18,9 @@ import {
   normalizeProjectKey,
   openUrlInBrowser,
   planFullUninstall,
+  resolveExplicitAgentsArg,
   runAutoUpdateCycle,
+  runInteractiveSetupWizard,
   runRecallBenchmark,
   scaffoldTeamPack,
   startStudioServer,
@@ -31,7 +37,11 @@ function parseFlags(argv: string[]): { positional: string[]; flags: Record<strin
   const flags: Record<string, string | boolean> = {};
   for (let i = 0; i < argv.length; i++) {
     const tok = argv[i];
-    if (tok.startsWith("--")) {
+    if (tok === "-y") {
+      flags.yes = true;
+    } else if (tok === "-h") {
+      flags.help = true;
+    } else if (tok.startsWith("--")) {
       const eq = tok.indexOf("=");
       if (eq > 0) {
         flags[tok.slice(2, eq)] = tok.slice(eq + 1);
@@ -128,24 +138,97 @@ Usage:
   memloom reindex
   memloom install-antigravity [--target <plugin-dir>]
   memloom install-zcode [--target <plugin-dir>]
-  memloom install-plugin <antigravity|zcode|claude-code|codex|codebuddy|workbuddy|dsh|opencode|magpie|all> [--target <dir>] [--from-zip <path.zip>] [--offline-dir <dir>] [--no-connect]
+  memloom install-plugin <antigravity|zcode|claude-code|codex|codebuddy|workbuddy|dsh|opencode|magpie|orca|all> [--target <dir>] [--from-zip <path.zip>] [--offline-dir <dir>] [--no-connect]
   memloom uninstall-plugin <platform> [--target <dir>] [--keep-config]
   memloom uninstall [--dry-run] [--purge-data --yes]
   memloom version [--remote] [--json]
   memloom update [--remote] [--check-only] [--auto]
-  memloom setup [--no-hooks]
+  memloom setup [--yes|-y] [--agents <all|detected|none|id1,id2>] [--scope <auto|global-mnemon|global-memloom|workspace|workspaces|custom>] [--path <dir>] [--no-hooks] [--open-studio] [--no-open] [--json] [--lang zh|en]
 `);
 }
 
 async function main(): Promise<void> {
   const { positional, flags } = parseFlags(process.argv.slice(2));
   const cmd = positional[0];
-  const engine = new MemloomEngine(strFlag(flags, "home"));
-
   if (!cmd || cmd === "help" || flags.help) {
     printHelp();
     return;
   }
+
+  if (cmd === "setup") {
+    const homeDir = strFlag(flags, "home-dir") || os.homedir();
+    const vaultHome = strFlag(flags, "home");
+    const workspacePath = strFlag(flags, "workspace") || process.cwd();
+    const lang = detectWizardLang(strFlag(flags, "lang"));
+    const isTTY = Boolean(process.stdin.isTTY && process.stdout.isTTY);
+    const hasExplicitSelection = Boolean(strFlag(flags, "agents") || strFlag(flags, "scope"));
+    const nonInteractive = Boolean(flags.yes || flags.json || flags["non-interactive"] || hasExplicitSelection);
+    const shouldInteractive = Boolean(flags.interactive) || (isTTY && !nonInteractive);
+
+    if (shouldInteractive) {
+      const wiz = await runInteractiveSetupWizard({
+        homeDir,
+        vaultHome,
+        workspacePath,
+        lang,
+        defaultWithHooks: !flags["no-hooks"],
+        defaultOpenStudio: !flags["no-open"],
+      });
+      if (wiz.cancelled || !wiz.plan) return;
+      const result = await executeSetupPlan(wiz.plan, {
+        homeDir,
+        vaultHome,
+        workspacePath,
+        openBrowser: !flags["no-open"],
+      });
+      if (flags.json) {
+        console.log(JSON.stringify(result, null, 2));
+      } else {
+        console.log(formatSetupSummary(result, lang));
+      }
+      return;
+    }
+
+    const candidates = collectSetupCandidates({ homeDir, vaultHome });
+    const explicitAgents = resolveExplicitAgentsArg(strFlag(flags, "agents"), candidates);
+    const selectedAgents =
+      explicitAgents !== undefined ? explicitAgents : candidates.filter((c) => c.detected).map((c) => c.id);
+    const currentScope = inspectStorageScope({ workspacePath, homeDir });
+    const scopeArg = strFlag(flags, "scope") as StorageScopeKind | undefined;
+    const validScopes: StorageScopeKind[] = [
+      "auto",
+      "global-mnemon",
+      "global-memloom",
+      "workspace",
+      "workspaces",
+      "custom",
+    ];
+    if (scopeArg && !validScopes.includes(scopeArg)) {
+      console.error(`Unsupported scope '${scopeArg}'. Valid: ${validScopes.join(", ")}`);
+      process.exit(1);
+    }
+
+    const result = await executeSetupPlan(
+      {
+        selectedAgents,
+        scope: scopeArg ?? currentScope.configuredScope,
+        customScopePath: strFlag(flags, "path"),
+        withHooks: !flags["no-hooks"],
+        openStudio: Boolean(flags["open-studio"]) && !flags["no-open"],
+        interactive: false,
+      },
+      {
+        homeDir,
+        vaultHome,
+        workspacePath,
+        openBrowser: !flags["no-open"],
+      },
+    );
+    console.log(JSON.stringify(result, null, 2));
+    return;
+  }
+
+  const engine = new MemloomEngine(strFlag(flags, "home"));
 
   switch (cmd) {
     case "init":
@@ -775,35 +858,7 @@ async function main(): Promise<void> {
     }
 
     case "setup": {
-      const withHooks = !flags["no-hooks"];
-      const scope = inspectStorageScope();
-      let pluginDir: string | undefined;
-      if (fs.existsSync(path.join(os.homedir(), ".gemini"))) {
-        try {
-          pluginDir = installAntigravityPlugin();
-        } catch {
-          // ignore if plugin-bundle not built
-        }
-      }
-      const detected = engine.detectAgents().filter((a) => a.detected && a.id !== "antigravity");
-      const connected = detected.map((a) =>
-        engine.configureAgent(a.id as Parameters<typeof engine.configureAgent>[0], "connect", { withHooks }),
-      );
-      const sync = syncAllRuntimes(engine, { installPluginFn: installAntigravityPlugin });
-      console.log(
-        JSON.stringify(
-          {
-            setupComplete: true,
-            storageRoot: scope.effectiveRoot,
-            antigravityPlugin: pluginDir ?? null,
-            connectedAgents: connected,
-            sync,
-            nextCommand: "memloom studio",
-          },
-          null,
-          2,
-        ),
-      );
+      // Handled before engine instantiation above
       return;
     }
 

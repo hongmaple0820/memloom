@@ -218,6 +218,14 @@ export {
   type MagpieOpenStudioRequest,
   type MagpieStudioRuntimeMeta,
 } from "./opencode-magpie/magpie-hooks.js";
+export {
+  createOrcaBridgeRuntime,
+  default as activateOrcaWorker,
+  deactivate as deactivateOrcaWorker,
+  type OrcaBridgeRuntime,
+  type OrcaHostPanelRpcPayload,
+  type OrcaPluginApi,
+} from "./orca-bridge/worker.js";
 export { detectGitBranch } from "./engine/git-branch.js";
 export {
   formatSessionStartResponse,
@@ -280,6 +288,7 @@ export {
   configureAgent,
   doctorAgents,
   getAgentCapability,
+  patchOrcaPluginMcp,
   resolveSharedMcpBinary,
   resolveSharedHookBinary,
   type SupportedAgentId,
@@ -288,7 +297,7 @@ export {
   type AgentUiSurfaceMode,
   type AgentConnectionResult,
   type AgentDoctorCheck,
-};
+} from "./agents/connector.js";
 export {
   CloudSyncEngine,
   MnemonPackManager,
@@ -346,6 +355,21 @@ export {
   type FullUninstallPlan,
   type FullUninstallResult,
 } from "./system/lifecycle.js";
+export {
+  AGENT_TO_PLUGIN_PLATFORM,
+  collectSetupCandidates,
+  detectWizardLang,
+  executeSetupPlan,
+  formatSetupSummary,
+  parseSelectionInput,
+  resolveExplicitAgentsArg,
+  runInteractiveSetupWizard,
+  type InteractiveWizardResult,
+  type SetupAgentCandidate,
+  type SetupExecutionResult,
+  type SetupPlan,
+  type WizardLang,
+} from "./system/setup-wizard.js";
 export {
   buildCompositionSnapshot,
   loadCustomExtensions,

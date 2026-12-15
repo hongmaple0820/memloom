@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Memloom v5.0.4 — Tiered Cognitive &amp; Procedural Memory OS</title>
-  <meta name="description" content="Memloom is a local-first, zero-SQLite tiered cognitive and procedural memory OS: a modular Preact Studio, a 12-agent switchboard and 8 platform plugin bundles." />
-  <meta property="og:title" content="Memloom v5.0.4" />
+  <title>Memloom v5.0.12 — Tiered Cognitive &amp; Procedural Memory OS</title>
+  <meta name="description" content="Memloom is a local-first, zero-SQLite tiered cognitive and procedural memory OS: Studio v5.8 with fixed-shell UX, ETag incremental sync, VirtualList, split Markdown editor, 12-agent interactive setup and 8 platform plugin bundles." />
+  <meta property="og:title" content="Memloom v5.0.12" />
   <meta property="og:description" content="Zero-SQLite tiered cognitive &amp; procedural memory OS — local-first, 100% dsh-mnemon compatible." />
   <link rel="icon" href="./assets/logo.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="./site.css" />
@@ -34,7 +34,7 @@
           <circle class="dot" cx="64" cy="64" r="6.5" />
         </svg>
         <span class="brand-name">Memloom</span>
-        <span class="brand-ver">v5.0.4</span>
+        <span class="brand-ver" data-version>v5.0.12</span>
       </a>
 
       <nav class="nav" id="nav" aria-label="Sections">
@@ -71,7 +71,7 @@
           <aside class="rail hero-rail">
             <p class="rail-k mono">SHEET 01</p>
             <p class="rail-v" data-i18n="heroRail">Overview</p>
-            <p class="rail-note mono" data-i18n="heroRailNote">Specimen sheet<br />rev 5.0.4 · 2026</p>
+            <p class="rail-note mono" data-i18n="heroRailNote">Specimen sheet<br />rev <span data-version="clean">5.0.12</span> · 2026</p>
           </aside>
           <div class="body hero-grid">
             <div class="hero-text">
@@ -79,8 +79,9 @@
               <h1 class="hero-title">Memloom</h1>
               <p class="hero-def" data-i18n="heroTitle">Tiered cognitive &amp; procedural memory OS</p>
               <p class="lede" data-i18n="heroLede">
-                Declarative, episodic and procedural memory in one pure-file vault. A modular Preact Studio,
-                a 12-agent switchboard and eight self-contained platform plugin bundles.
+                Declarative, episodic and procedural memory in one pure-file vault. Studio v5.8 with fixed-shell UX,
+                ETag incremental sync, VirtualList &amp; split Markdown editor, a zero-dependency interactive 12-agent setup wizard,
+                and 8 self-contained platform plugin bundles plus independent npm packages.
               </p>
               <div class="hero-actions">
                 <a class="btn btn-primary" href="#install" data-i18n="heroCta">Install</a>
@@ -95,7 +96,7 @@
               </div>
               <div class="spec-row">
                 <dt class="mono" data-i18n="metaVersion">Version</dt>
-                <dd>v5.0.4</dd>
+                <dd data-version>v5.0.12</dd>
               </div>
               <div class="spec-row">
                 <dt class="mono" data-i18n="metaLicense">License</dt>
@@ -111,7 +112,7 @@
               </div>
               <div class="spec-row">
                 <dt class="mono" data-i18n="metaBundles">Bundles</dt>
-                <dd data-i18n="metaBundlesValue">8 self-contained plugin bundles · 0 SQLite databases</dd>
+                <dd data-i18n="metaBundlesValue">8 platform bundles + 3 scoped npm plugins · 0 SQLite</dd>
               </div>
             </dl>
           </div>
@@ -221,7 +222,7 @@
           <div class="sec-head">
             <span class="sec-num mono">03</span>
             <h2 class="sec-title" data-i18n="studioTitle">Studio tour</h2>
-            <p class="sec-note" data-i18n="studioSub">Six plates from Memloom Studio v5.0. Click a plate or the stage to open it full size; arrow keys browse.</p>
+            <p class="sec-note" data-i18n="studioSub">Six plates from Memloom Studio v5.8 (<span data-version>v5.0.12</span>). Click a plate or the stage to open it full size; arrow keys browse.</p>
           </div>
         </div>
       </div>
@@ -356,15 +357,15 @@
               <li>
                 <span class="idx mono">03</span>
                 <div>
-                  <h3 data-i18n="f3Title">Modular Preact Studio</h3>
-                  <p data-i18n="f3Body">Single-file CSP-clean Studio with a composable memory board, extension widgets, live SSE turn feed, bilingual i18n and light / dark / system themes.</p>
+                  <h3 data-i18n="f3Title">Modular Preact Studio v5.8</h3>
+                  <p data-i18n="f3Body">Fixed-shell sticky toolbars, ETag <code>ifNoneMatch</code> incremental sync + 100x section cache, <code>VirtualList</code>, split Markdown editor, batch ops, narrow-pane polish, SSE live turn feed &amp; bilingual themes.</p>
                 </div>
               </li>
               <li>
                 <span class="idx mono">04</span>
                 <div>
                   <h3 data-i18n="f4Title">Skill Market 2.0</h3>
-                  <p data-i18n="f4Body">Ledger, evals, 30-snapshot versioning and a non-regression gate, plus an open market with SHA-256 verification and multi-agent deployment.</p>
+                  <p data-i18n="f4Body">Ledger, evals, 30-snapshot versioning and a non-regression gate, plus an open market with state filters, remote source error diagnostics, SHA-256 verification and multi-agent deployment.</p>
                 </div>
               </li>
               <li>
@@ -377,8 +378,8 @@
               <li>
                 <span class="idx mono">06</span>
                 <div>
-                  <h3 data-i18n="f6Title">Anti-Rot &amp; auto-update</h3>
-                  <p data-i18n="f6Body">Verifies paths, symbol anchors and Git churn, pauses stale projections, and keeps everything current through a configurable Auto-Update Center.</p>
+                  <h3 data-i18n="f6Title">Anti-Rot 2.0 &amp; interactive setup</h3>
+                  <p data-i18n="f6Body">Verifies paths, symbol anchors and Git churn with 1-click <code>heal_all</code> batch self-healing, paired with a zero-dependency interactive <code>memloom setup</code> wizard and Auto-Update Center.</p>
                 </div>
               </li>
             </ol>
@@ -439,8 +440,9 @@
             </div>
 
             <div class="method-panel" id="panelNpx">
-              <p class="field-label mono" data-i18n="installNpxOpts">2. Registry source</p>
-              <label class="check"><input type="checkbox" id="optNpxGithub" /> <span data-i18n="optNpxGithub">Include direct GitHub repo fallback (works before npm publish)</span></label>
+              <p class="field-label mono" data-i18n="installNpxOpts">2. Interactive &amp; registry options</p>
+              <label class="check"><input type="checkbox" id="optNpxWizard" checked /> <span data-i18n="optNpxWizard">Use interactive 12-agent setup wizard (memloom setup)</span></label>
+              <label class="check"><input type="checkbox" id="optNpxGithub" /> <span data-i18n="optNpxGithub">Include direct GitHub repo fallback</span></label>
               <label class="check"><input type="checkbox" id="optNpxStudio" /> <span data-i18n="optNpxStudio">Also launch Web Studio</span></label>
             </div>
 
@@ -509,11 +511,11 @@
             <tbody>
               <tr><td>Google Antigravity</td><td class="mono dim">dist/plugin-bundle</td><td data-i18n="rowAnti">Native MCP Apps embedded Studio + hooks + rules + skill</td></tr>
               <tr><td>ZCode (Z.ai)</td><td class="mono dim">dist/zcode-plugin</td><td data-i18n="rowZ">Native <code>.zcode-plugin/plugin.json</code> surfaces + MCP + hooks</td></tr>
-              <tr><td>DeepSeek Harness (DSH)</td><td class="mono dim">dist/dsh-plugin</td><td data-i18n="rowDsh">Cordis sidebar bridge + <code>srcDoc</code> iframe transport</td></tr>
-              <tr><td>Magpie</td><td class="mono dim">dist/magpie-plugin</td><td data-i18n="rowMagpie">Dual-tool ESM plugin + offline native page + MCP library</td></tr>
+              <tr><td>DeepSeek Harness (DSH)</td><td class="mono dim">@hongmaple0820/dsh-memloom · dist/dsh-plugin</td><td data-i18n="rowDsh">Cordis sidebar bridge + <code>srcDoc</code> iframe transport</td></tr>
+              <tr><td>Magpie</td><td class="mono dim">@hongmaple0820/magpie-memloom · dist/magpie-plugin</td><td data-i18n="rowMagpie">Dual-tool ESM plugin + offline native page + MCP library</td></tr>
               <tr><td>Claude Code</td><td class="mono dim">dist/claude-plugin</td><td data-i18n="rowClaude"><code>.claude-plugin</code> + hooks + MCP + browser Studio fallback</td></tr>
               <tr><td>OpenAI Codex</td><td class="mono dim">dist/codex-plugin</td><td data-i18n="rowCodex">MCP + hooks + browser Studio fallback</td></tr>
-              <tr><td>OpenCode</td><td class="mono dim">dist/opencode-plugin</td><td data-i18n="rowOpen">ESM tools &amp; lifecycle plugin + MCP + browser Studio fallback</td></tr>
+              <tr><td>OpenCode</td><td class="mono dim">@hongmaple0820/opencode-memloom · dist/opencode-plugin</td><td data-i18n="rowOpen">ESM tools &amp; lifecycle plugin + MCP + browser Studio fallback</td></tr>
               <tr><td>CodeBuddy</td><td class="mono dim">dist/codebuddy-plugin</td><td data-i18n="rowBuddy">Hooks + MCP + browser Studio fallback</td></tr>
               <tr><td>WorkBuddy</td><td class="mono dim">dist/codebuddy-plugin</td><td data-i18n="rowBuddy">Hooks + MCP + browser Studio fallback</td></tr>
               <tr><td>Gemini CLI</td><td data-i18n="switchboard">1-click Agent Switchboard</td><td data-i18n="rowOthers">Automated MCP / hook wiring + browser Studio fallback</td></tr>
@@ -539,36 +541,36 @@
       <div class="wrap sec-body">
         <div class="cli-grid" id="cliGrid">
           <div class="cli-item">
-            <div class="cli-head"><span class="mono" data-i18n="cliNpx">Zero-install plugin</span><button class="btn-copy" data-copy="npx -y @hongmaple0820/memloom install-plugin all" type="button" data-i18n="copy">Copy</button></div>
-            <pre><code>npx -y @hongmaple0820/memloom install-plugin all</code></pre>
+            <div class="cli-head"><span class="mono" data-i18n="cliSetup">Interactive 12-Agent Wizard</span><button class="btn-copy" data-copy="npx -y @hongmaple0820/memloom setup" type="button" data-i18n="copy">Copy</button></div>
+            <pre><code>npx -y @hongmaple0820/memloom setup</code></pre>
           </div>
           <div class="cli-item">
-            <div class="cli-head"><span class="mono" data-i18n="cliOfflineZip">Offline ZIP install</span><button class="btn-copy" data-copy="node dist/cli.js install-plugin antigravity --from-zip ./memloom-antigravity-v5.0.4.zip" type="button" data-i18n="copy">Copy</button></div>
-            <pre><code>node dist/cli.js install-plugin antigravity --from-zip ./memloom-antigravity-v5.0.4.zip</code></pre>
+            <div class="cli-head"><span class="mono" data-i18n="cliNpx">Silent / CI Setup (JSON)</span><button class="btn-copy" data-copy="npx -y @hongmaple0820/memloom setup --yes" type="button" data-i18n="copy">Copy</button></div>
+            <pre><code>npx -y @hongmaple0820/memloom setup --yes</code></pre>
           </div>
           <div class="cli-item">
-            <div class="cli-head"><span class="mono" data-i18n="cliBuild">Build &amp; package</span><button class="btn-copy" data-copy="npm install &amp;&amp; npm run build &amp;&amp; npm run package:release" type="button" data-i18n="copy">Copy</button></div>
-            <pre><code>npm install &amp;&amp; npm run build &amp;&amp; npm run package:release</code></pre>
+            <div class="cli-head"><span class="mono" data-i18n="cliPlatformPkgs">Platform npm Packages</span><button class="btn-copy" data-copy="npm install @hongmaple0820/dsh-memloom @hongmaple0820/opencode-memloom @hongmaple0820/magpie-memloom" type="button" data-i18n="copy">Copy</button></div>
+            <pre><code>npm install @hongmaple0820/dsh-memloom @hongmaple0820/opencode-memloom @hongmaple0820/magpie-memloom</code></pre>
           </div>
           <div class="cli-item">
-            <div class="cli-head"><span class="mono" data-i18n="cliStudio">Web Studio</span><button class="btn-copy" data-copy="node dist/cli.js studio --no-open" type="button" data-i18n="copy">Copy</button></div>
-            <pre><code>node dist/cli.js studio --no-open</code></pre>
+            <div class="cli-head"><span class="mono" data-i18n="cliOfflineZip">Offline ZIP install</span><button class="btn-copy" data-copy="memloom install-plugin antigravity --from-zip ./memloom-antigravity-v5.0.12.zip" data-copy-template="memloom install-plugin antigravity --from-zip ./memloom-antigravity-{tag}.zip" type="button" data-i18n="copy">Copy</button></div>
+            <pre><code data-version="template" data-version-template="memloom install-plugin antigravity --from-zip ./memloom-antigravity-{tag}.zip">memloom install-plugin antigravity --from-zip ./memloom-antigravity-v5.0.12.zip</code></pre>
           </div>
           <div class="cli-item">
-            <div class="cli-head"><span class="mono" data-i18n="cliScope">Storage scope</span><button class="btn-copy" data-copy="node dist/cli.js scope" type="button" data-i18n="copy">Copy</button></div>
-            <pre><code>node dist/cli.js scope</code></pre>
+            <div class="cli-head"><span class="mono" data-i18n="cliStudio">Web Studio</span><button class="btn-copy" data-copy="npx -y @hongmaple0820/memloom studio" type="button" data-i18n="copy">Copy</button></div>
+            <pre><code>npx -y @hongmaple0820/memloom studio</code></pre>
           </div>
           <div class="cli-item">
-            <div class="cli-head"><span class="mono" data-i18n="cliPack">Mnemon pack</span><button class="btn-copy" data-copy="node dist/cli.js pack-export --out ./my-vault.zip --scope full" type="button" data-i18n="copy">Copy</button></div>
-            <pre><code>node dist/cli.js pack-export --out ./my-vault.zip --scope full</code></pre>
+            <div class="cli-head"><span class="mono" data-i18n="cliScope">Storage scope</span><button class="btn-copy" data-copy="memloom scope" type="button" data-i18n="copy">Copy</button></div>
+            <pre><code>memloom scope</code></pre>
           </div>
           <div class="cli-item">
-            <div class="cli-head"><span class="mono" data-i18n="cliUpdate">Auto update</span><button class="btn-copy" data-copy="node dist/cli.js update --auto" type="button" data-i18n="copy">Copy</button></div>
-            <pre><code>node dist/cli.js update --auto</code></pre>
+            <div class="cli-head"><span class="mono" data-i18n="cliPack">Mnemon pack</span><button class="btn-copy" data-copy="memloom pack-export --out ./my-vault.zip --scope full" type="button" data-i18n="copy">Copy</button></div>
+            <pre><code>memloom pack-export --out ./my-vault.zip --scope full</code></pre>
           </div>
           <div class="cli-item">
-            <div class="cli-head"><span class="mono" data-i18n="cliUninstall">Safe uninstall</span><button class="btn-copy" data-copy="node dist/cli.js uninstall --dry-run" type="button" data-i18n="copy">Copy</button></div>
-            <pre><code>node dist/cli.js uninstall --dry-run</code></pre>
+            <div class="cli-head"><span class="mono" data-i18n="cliUninstall">Auto update &amp; safe uninstall</span><button class="btn-copy" data-copy="memloom update --auto &amp;&amp; memloom uninstall --dry-run" type="button" data-i18n="copy">Copy</button></div>
+            <pre><code>memloom update --auto &amp;&amp; memloom uninstall --dry-run</code></pre>
           </div>
         </div>
       </div>
@@ -758,7 +760,7 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
             </details>
             <details>
               <summary data-i18n="faq4Q">How do I install it in an air-gapped environment?</summary>
-              <p data-i18n="faq4A">Download the platform ZIP bundle and <code>SHA256SUMS.txt</code> from GitHub Releases (or build them via <code>npm run package:release</code>), then run <code>install.ps1 -Platform &lt;host&gt; -ZipPath .\memloom-&lt;host&gt;-v5.0.0.zip</code>, <code>install.sh &lt;host&gt; --zip ...</code>, or <code>memloom install-plugin &lt;host&gt; --from-zip ...</code>.</p>
+              <p data-i18n="faq4A">Download the platform ZIP bundle and <code>SHA256SUMS.txt</code> from GitHub Releases (or build them via <code>npm run package:release</code>), then run <code>install.ps1 -Platform &lt;host&gt; -ZipPath .\memloom-&lt;host&gt;-<span data-version>v5.0.12</span>.zip</code>, <code>install.sh &lt;host&gt; --zip ...</code>, or <code>memloom install-plugin &lt;host&gt; --from-zip ...</code>.</p>
             </details>
             <details>
               <summary data-i18n="faq5Q">Can I use Memloom at work?</summary>
@@ -773,7 +775,7 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
   <footer class="site-footer">
     <div class="wrap footer-inner">
       <div class="footer-left">
-        <p class="footer-brand">Memloom <span class="mono">v5.0.4</span></p>
+        <p class="footer-brand">Memloom <span class="mono" data-version>v5.0.12</span></p>
         <p class="footer-note" data-i18n="footerNote">Local-first tiered cognitive &amp; procedural memory OS. Built by 鸿枫 (hongmaple).</p>
         <p class="footer-license mono" data-i18n="footerLicense">Memloom Community License v2.0</p>
       </div>

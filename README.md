@@ -1,4 +1,4 @@
-# Memloom v5.0
+# Memloom v5.0.12 (Studio v5.8)
 
 [English](.github/README.md) | 简体中文
 
@@ -6,7 +6,7 @@
 > **许可证：** [Memloom 社区许可协议 v2.0](LICENSE)（使用发布的制品免费，含商业使用；源码商用需付费授权）
 > **官网 / 文档：** <https://hongmaple0820.github.io/memloom/> · **问题反馈：** <https://github.com/hongmaple0820/memloom/issues> · **商业授权：** 2496155694@qq.com
 
-## Memloom Studio v5.0 核心界面一览
+## Memloom Studio v5.8 核心界面一览
 
 ### 1. 可组合记忆系统面板（Composable Memory Board）
 像搭积木一样热切换 **L0–L3 分层记忆策略** 与 **通用按需策略**（切换无需迁移数据）。可独立开关 **5 类记忆与技能来源**（`运行时工作记忆`、`结构化知识档案`、`记忆空间`、`技能中枢 (SKILL.md)`、`团队只读记忆包 (.mnemon/team/)`）、**7 项可选能力增强**（`会话快照冻结`、`Git 分支隔离感知`、`回合自动提炼捕获`、`子代理隐私隔离`、`可选稠密向量增强`、`可选后台小模型工作流`、`对话技能自进化`），并支持 `+ 添加自定义扩展`，通过右侧抽屉配置即时生效。
@@ -33,51 +33,56 @@
 
 ![跨平台技能中枢与自进化](./docs/screenshots/05-skills-hub.jpg)
 
-### 6. 12 大 AI Agent 接入矩阵与四协议端到端加密云同步
-一键接入或断开 **12 大 AI Agent**，自动识别各宿主 UI 形态（内置面板 / DSH 侧边栏 / Magpie 内置页 / 浏览器面板降级）；内置 **一键导入**（`Mnemon`、`Claude`、`Codex`、`DSH`）以及 **四协议云同步**（`S3 兼容存储 (R2 / AWS / MinIO / OSS / COS)`、`WebDAV`、`Git`、`本地同步文件夹`），支持 `scrypt + AES-256-GCM` 客户端端到端加密、三路差异预览、双向合并与本地校验快照。
+### 6. 13 大 AI Agent 接入矩阵与四协议端到端加密云同步
+一键接入或断开 **13 大 AI Agent**，自动识别各宿主 UI 形态（内置面板 / DSH 侧边栏 / Magpie 内置页 / Orca 原生侧边栏面板 / 浏览器面板降级）；内置 **一键导入**（`Mnemon`、`Claude`、`Codex`、`DSH`）以及 **四协议云同步**（`S3 兼容存储 (R2 / AWS / MinIO / OSS / COS)`、`WebDAV`、`Git`、`本地同步文件夹`），支持 `scrypt + AES-256-GCM` 客户端端到端加密、三路差异预览、双向合并与本地校验快照。
 
-![12 大 AI Agent 接入矩阵与四协议云同步](./docs/screenshots/06-agents-sync.jpg)
+![13 大 AI Agent 接入矩阵与四协议云同步](./docs/screenshots/06-agents-sync.jpg)
 
 ---
 
-## 核心架构特性（v5.0）
+## 核心架构特性（v5.0.12 / Studio v5.8）
 
 1. **零 SQLite 纯文件存储与一键作用域切换（`Node >= 20`）**：
    - **自动探测与无损切换（`~/.memloom-root.json`）**：优先自动挂载已存在的 `~/.mnemon`（否则使用 `~/.memloom`），支持在 `auto`、`global-mnemon`、`global-memloom`、`workspace`（`.mnemon`）、`workspaces`（`workspaces/<hash>`）与 `custom` 之间无损切换。
    - **100% 兼容 `dsh-mnemon`**：严格双向兼容 v1 `runtime/memories.json`、`USER.md` / `MEMORY.md`（`\n§\n`）、`documents/index.json` + 9 字段 YAML frontmatter `.md` 与 `data/.dsh-memory-bodies.json`，同时将演进谱系、活力度与治理状态独立存放在 `state/memloom/`。
-2. **三层混合召回（`strict-v1` 质量门控）与 Anti-Rot 2.0 防腐**：
+2. **三层混合召回（`strict-v1` 质量门控）与 Anti-Rot 2.0 批量自愈**：
    - **Level 1（零密钥纯本地）**：纯 JS 增量 Okapi BM25 + NFKC 中英文双字分词 + 256 维本地语义向量 + 一跳 `[[wikilink]]` 图谱扩散激活 + 负反馈感知艾宾浩斯记忆活力衰减。
    - **Level 2（可选稠密向量）**：支持本地 **Ollama**（`/api/embed`）或 **OpenAI 兼容接口**（`/v1/embeddings`）后台异步补全稠密向量（`state/memloom/embeddings/`）。
    - **Level 3（可选外部记忆服务）**：可插拔对接 `mem0`、`openviking`、`hindsight`、`supermemory`。
-   - **Anti-Rot 2.0 防腐引擎**：持续校验记忆锚点中的文件路径、`#SymbolName` 符号与 Git 高频变更热点；自动暂停飘移失效的 `L1` 记忆注入，支持一键自愈迁移后的路径。
-3. **模块化 Preact Studio 与跨 Agent 浏览器自动降级**：
-   - **单文件 CSP 洁净包（`dist/ui/workbench.html`）**：基于模块化 Preact（`ui/src/**`）构建，集成实时 SSE 回合动态、中英双语切换与浅色/深色/跟随系统主题。
-   - **跨端可视化自动降级**：通过 `detectHostUiSupport` 自动识别宿主能力；对于纯终端或暂不支持内嵌面板的 Agent，调用 `memloom_open_workbench` 会自动拉起独立单实例回环 Web Studio（`--studio-daemon`，支持空闲自动退出与 `#tab` 深链跳转）并返回可点击的本地访问地址。
+   - **Anti-Rot 2.0 防腐与批量自愈（v5.7）**：持续校验记忆锚点中的文件路径、`#SymbolName` 符号与 Git 高频变更热点；支持 `heal_all` 一键批量自愈迁移路径，以及收件箱 `accept_all` / `dismiss_all` 批量治理。
+3. **模块化 Preact Studio v5.7 / v5.8 与跨 Agent 浏览器自动降级**：
+   - **固定顶栏外壳与窄窗精修（v5.7 / v5.8）**：顶部功能工具栏与技能市场筛选栏独立固定不随列表滚动，新增 `ErrorBoundary` 视图级容错与窄侧边栏自适应布局。
+   - **百倍分片缓存 + ETag 增量同步 + 虚拟列表（v5.7 / v5.8）**：仪表盘重型分片（图谱、实体、备份、技能候选）按 epoch 智能缓存与即时失效；支持 `dashboardVersion` + `ifNoneMatch` 零重绘短路同步，搭配零依赖 `VirtualList` 应对海量记忆与技能条目。
+   - **分屏 Markdown 编辑器与批量操作（v5.8）**：知识档案支持实时分屏编辑与预览；L0–L3 运行时记忆支持批量置顶、取消置顶、升降层与删除（`memloom_app_runtime_batch`）。
+   - **跨端可视化自动降级**：单文件 CSP 洁净包（`dist/ui/workbench.html`），集成实时 SSE 回合动态、中英双语与浅色/深色/系统主题；无内嵌面板宿主自动拉起独立单实例回环 Web Studio（`--studio-daemon`，支持空闲自动退出与 `#tab` 深链跳转）。
 4. **开放技能市场 2.0 与非退步评测门控**：
    - 完整维护 `skills/` 台账（`ledger.json`、`evals.json`、30 版 `versions/` 快照与 `trash/`），支持关联对话证据、评测集非退步校验，以及对接 `skills.sh` / GitHub / `/.well-known/agent-skills/index.json` 进行 SHA-256 校验安装。
+   - **市场 2.0 升级（v5.7 / v5.8）**：支持按安装状态筛选（`installed` / `available`）、分类计数、排序与远程源异常诊断（`sourceErrors`，单个远程源失败不影响内置精选列表）。
 5. **可选后台小模型工作流、团队记忆包与三路 E2EE 同步**：
    - **后台小模型引擎**：支持零密钥本地 Ollama 或 OpenAI 兼容 `/chat/completions`，执行语义提炼、写入冲突发现、睡眠整合摘要及技能草稿生成与打分（异常时自动无缝回退本地规则）。
    - **只读团队记忆包（`.mnemon/team/`）**：随代码仓库 Git 共享团队规范，不污染个人记忆库。
    - **`Mnemon Pack (.zip)` 与祖先基准三路合并**：纯 TS ZIP 编解码器（防 Zip-Slip 与解压炸弹）+ 基于 `state/sync/base.json` 的真实三路合并同步。
-6. **标准化安装、卸载与自动更新中心**：
-   - 统一的多平台安装、Windows 安全原地覆盖升级、单平台安全卸载与全量卸载（默认 100% 保留个人记忆库，仅在显式传入 `--purge-data --yes` 时清理记忆目录）。
-   - Studio 内置四标签 **版本与更新中心**（版本概览 / 多平台插件治理 / 自动更新策略 / 安全卸载），支持配置 `autoCheck`、`autoSyncRuntime`、`checkIntervalHours`、`channel` 与 `skippedVersion`。
+ 6. **零依赖交互式安装向导、独立平台 npm 包与自动更新中心**：
+    - **标准化交互式向导（`memloom setup`）**：在 TTY 交互终端自动扫描本机 13 个 Agent，一键勾选目标平台、存储作用域、Hooks 与自动打开 Studio，并统一安装所有已选多平台插件包；非 TTY 或 `--yes` / `--json` 保持纯脚本自动化兼容。
+   - **独立作用域平台 npm 包**：除全能主包 `@hongmaple0820/memloom`（双兼容 DSH / OpenCode / Magpie）外，同时发布 `@hongmaple0820/dsh-memloom`、`@hongmaple0820/opencode-memloom`、`@hongmaple0820/magpie-memloom`。
+   - **自动更新与安全卸载**：Windows 安全原地覆盖升级、单平台/全量安全卸载（默认 100% 保留个人记忆库，仅在 `--purge-data --yes` 时清理），Studio 内置四标签 **版本与更新中心**。
 
 ---
 
-## 12 大 AI Agent 生态与 8 平台独立插件包
+## 13 大 AI Agent 生态与 9 平台独立插件包
 
-执行 `npm run build` 会在 `dist/` 下产出 **8 个自包含多平台插件包**，并在代码中支持 **12 个 AI Agent** 一键配置：
+执行 `npm run build` 会在 `dist/` 下产出 **9 个自包含多平台插件包**，并在代码中支持 **13 个 AI Agent** 一键配置（其中 **5 个平台支持原生内嵌 UI 面板**）：
 
 | Agent / 宿主 | 产物包 / 接入方式 | UI 形态与核心能力 |
 | :--- | :--- | :--- |
 | **Google Antigravity** | `dist/plugin-bundle` | 原生 MCP Apps 内嵌面板 + MCP + Hook 闭环 + 规则与技能 |
 | **ZCode (Z.ai)** | `dist/zcode-plugin` | 原生 `.zcode-plugin/plugin.json`（`ui.surfaces`）面板 + MCP + Hooks |
-| **DeepSeek Harness (DSH)** | `dist/dsh-plugin` | DSH 侧边栏极薄 Cordis 壳（`/memloom-studio`）+ `srcDoc` iframe `postMessage` 桥接 |
-| **Magpie** | `dist/magpie-plugin` | Magpie 原生离线页面（`magpie-page.html` + `live.js`）+ Tools ESM 插件 + `library.json` MCP |
+| **DeepSeek Harness (DSH)** | `@hongmaple0820/dsh-memloom` · `dist/dsh-plugin` | DSH 侧边栏极薄 Cordis 壳（`/memloom-studio`）+ `srcDoc` iframe `postMessage` 桥接 |
+| **Magpie** | `@hongmaple0820/magpie-memloom` · `dist/magpie-plugin` | Magpie 原生离线页面（`magpie-page.html` + `live.js`）+ Tools ESM 插件 + `library.json` MCP |
+| **Orca (Agent IDE)** | `dist/orca-plugin` | Orca 原生侧边栏面板（`orca-panel.html` + `trusted-worker` RPC 桥接）+ 声明式 `mcpServers` + 技能 |
 | **Claude Code** | `dist/claude-plugin` | `.claude-plugin` + Hooks + MCP + 浏览器 Web Studio 降级 |
 | **OpenAI Codex** | `dist/codex-plugin` | MCP + Hooks + 浏览器 Web Studio 降级 |
-| **OpenCode** | `dist/opencode-plugin` | ESM Tools & 生命周期插件 + MCP + 浏览器 Web Studio 降级 |
+| **OpenCode** | `@hongmaple0820/opencode-memloom` · `dist/opencode-plugin` | ESM Tools & 生命周期插件 + MCP + 浏览器 Web Studio 降级 |
 | **CodeBuddy** | `dist/codebuddy-plugin` | Hooks + MCP + 浏览器 Web Studio 降级 |
 | **WorkBuddy** | `dist/codebuddy-plugin` | Hooks + MCP + 浏览器 Web Studio 降级 |
 | **Gemini CLI** | 一键接入矩阵 | 自动配置 MCP 与 Hooks + 浏览器 Web Studio 降级 |
@@ -90,54 +95,66 @@
 
 Memloom 仅依赖 **`Node >= 20`**，支持以下四种安装流程，覆盖常规联网、无克隆零安装、内网断网离线以及二次开发场景：
 
-### 方式一：`npx` 零安装（无需克隆仓库）
+### 方式一：`npx` 零依赖交互式安装向导（推荐）
 ```bash
-# 发布 npm 后直接运行：
-npx -y @hongmaple0820/memloom install-plugin <antigravity|zcode|dsh|claude-code|codex|codebuddy|workbuddy|opencode|magpie|all>
+# 在交互终端启动 13 Agent 零依赖向导（自动探测已装宿主、勾选平台/作用域/Hooks/打开 Studio）：
+npx -y @hongmaple0820/memloom setup
 
-# 未发 npm 前也可直接通过 GitHub 仓库运行（安装时由 scripts/prepare-dist.mjs 自动构建）：
-npx -y github:hongmaple0820/memloom install-plugin all
-npx -y github:hongmaple0820/memloom studio --no-open
+# CI / 脚本静默模式（自动探测并统一安装多平台插件包，输出纯 JSON）：
+npx -y @hongmaple0820/memloom setup --yes
+
+# 或按平台直装插件包 / 独立作用域平台 npm 包：
+npx -y @hongmaple0820/memloom install-plugin <antigravity|zcode|dsh|magpie|orca|claude-code|codex|codebuddy|workbuddy|opencode|all>
+npm install @hongmaple0820/dsh-memloom       # DeepSeek Harness 独立插件包
+npm install @hongmaple0820/opencode-memloom  # OpenCode 独立插件包
+npm install @hongmaple0820/magpie-memloom    # Magpie 独立插件包
+
+# 也可直接通过 GitHub 仓库运行（安装时自动触发构建）：
+npx -y github:hongmaple0820/memloom setup
 ```
 
 ### 方式二：`npm` 全局 CLI 安装（支持自动更新中心）
 ```bash
-# 从 npm（发布后）或直接从 GitHub 安装全局 CLI：
 npm install -g @hongmaple0820/memloom
-# npm install -g github:hongmaple0820/memloom
+# Or directly from GitHub: npm install -g github:hongmaple0820/memloom
 
-memloom setup
-memloom install-plugin <antigravity|zcode|dsh|claude-code|codex|codebuddy|workbuddy|opencode|magpie|all>
+memloom setup            # TTY 下打开交互向导；加 --yes / --json 走静默脚本模式
+memloom doctor           # 检查全部 13 个 Agent 接入健康度
+memloom studio           # 启动独立可视化 Web Studio
 memloom version --remote
 ```
 
-### 方式三：GitHub Releases 一键安装 & GitHub 离线 ZIP 包安装（支持断网环境）
-预构建自包含插件包与 `SHA256SUMS.txt` 可通过 [GitHub Releases](https://github.com/hongmaple0820/memloom/releases) 在线拉取，也可下载后在完全断网的内网机器上离线安装：
+### 方式三：GitHub Releases 交互式脚本 & 离线 ZIP 包安装（支持断网环境）
+预构建自包含插件包与 `SHA256SUMS.txt` 可通过 [GitHub Releases](https://github.com/hongmaple0820/memloom/releases) 在线拉取，也可下载后在完全断网的内网机器上离线安装。无参数在交互终端运行 `install.ps1` / `install.sh` 会自动扫描本机已装 Agent 并提供编号多选菜单；加 `-Yes` / `--yes` 可静默安装：
 
 **离线 ZIP 包安装（零网络依赖）：**
 ```powershell
-# Windows (PowerShell) —— 指定单个平台 ZIP，或指定包含多个离线包的目录：
-.\scripts\install.ps1 -Platform antigravity -ZipPath .\memloom-antigravity-v5.0.0.zip
-.\scripts\install.ps1 -Platform all -OfflineDir .\release
+# Windows (PowerShell) —— 交互选择菜单 / 静默模式 / 指定单个 ZIP：
+.\scripts\install.ps1 -OfflineDir .\release
+.\scripts\install.ps1 -OfflineDir .\release -Yes
+.\scripts\install.ps1 -Platform antigravity -ZipPath .\memloom-antigravity-v5.0.12.zip
 ```
 ```bash
-# macOS / Linux (Bash)：
-bash ./scripts/install.sh antigravity --zip ./memloom-antigravity-v5.0.0.zip
-bash ./scripts/install.sh all --offline-dir ./release
+# macOS / Linux (Bash) —— 交互选择菜单 / 静默模式 / 指定单个 ZIP：
+bash ./scripts/install.sh --offline-dir ./release
+bash ./scripts/install.sh --offline-dir ./release --yes
+bash ./scripts/install.sh antigravity --zip ./memloom-antigravity-v5.0.12.zip
 
 # 或直接使用 Memloom CLI 离线安装：
-memloom install-plugin antigravity --from-zip ./memloom-antigravity-v5.0.0.zip
+memloom install-plugin antigravity --from-zip ./memloom-antigravity-v5.0.12.zip
 memloom install-plugin all --offline-dir ./release
 ```
 
-**在线一键安装（需已发布 Release Tag）& Claude Code 市场源：**
+**在线一键安装 & Claude Code 市场源：**
 ```powershell
-# Windows (PowerShell)：
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.ps1))) -Platform all
+# Windows (PowerShell) —— 交互式编号菜单（加 -Yes 静默自动检测，或指定 -Platform <host>）：
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.ps1)))
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.ps1))) -Yes
 ```
 ```bash
-# macOS / Linux (Bash)：
-curl -fsSL https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.sh | bash -s -- all
+# macOS / Linux (Bash) —— 交互菜单或管道静默模式：
+curl -fsSL https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.sh -o install-memloom.sh && bash install-memloom.sh
+curl -fsSL https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.sh | bash -s -- --yes
 
 # Claude Code —— 直接添加 GitHub 仓库为原生插件市场源：
 /plugin marketplace add hongmaple0820/memloom
@@ -146,19 +163,19 @@ curl -fsSL https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/
 ### 方式四：从源码构建与常用 CLI 命令
 
 ```bash
-# 1. 克隆仓库、安装依赖、构建（核心引擎 + Preact Studio + 8 平台插件包）并运行测试
+# 1. 克隆仓库、安装依赖、构建（核心引擎 + Preact Studio + 9 平台插件包）并运行测试
 git clone https://github.com/hongmaple0820/memloom.git
 cd memloom
 npm install
 npm run build
 npm test
-npm run package:release   # 可选：在 dist/release/ 生成 8 个平台离线 ZIP + SHA256SUMS.txt
+npm run package:release   # 可选：在 dist/release/ 生成 9 个平台离线 ZIP + SHA256SUMS.txt
 
 # 2. 一键初始化与自动连接已检测到的本机 Agent
 node dist/cli.js setup
 
 # 3. 安装 / 升级 / 卸载指定平台插件
-node dist/cli.js install-plugin <antigravity|zcode|claude-code|codex|codebuddy|workbuddy|dsh|opencode|magpie|all>
+node dist/cli.js install-plugin <antigravity|zcode|claude-code|codex|codebuddy|workbuddy|dsh|opencode|magpie|orca|all>
 node dist/cli.js uninstall-plugin <platform>
 
 # 4. 版本诊断、共享运行时同步与自动更新周期
@@ -187,12 +204,12 @@ node dist/cli.js bench
 
 ## 目录结构
 
-- `src/` — 核心纯文件记忆引擎、三层混合召回、Anti-Rot 2.0、MCP 服务与分发器、通用 Hooks、独立 Web Studio 服务与守护拉起、DSH Cordis 桥接、OpenCode/Magpie 插件、生命周期与自动更新模块。
-- `ui/` — 模块化 Preact Studio 源码（`ui/src/**`）、中英双语词典（`ui/i18n.ts`）以及 Magpie 原生页面静态资源（`ui/magpie-page.html`、`ui/magpie-icon.svg`）。
+- `src/` — 核心纯文件记忆引擎、三层混合召回、Anti-Rot 2.0、MCP 服务与分发器、通用 Hooks、独立 Web Studio 服务与守护拉起、DSH Cordis 桥接、Orca `trusted-worker` 桥接、OpenCode/Magpie 插件、生命周期与自动更新模块。
+- `ui/` — 模块化 Preact Studio 源码（`ui/src/**`）、中英双语词典（`ui/i18n.ts`）、Magpie 原生页面（`ui/magpie-page.html`、`ui/magpie-icon.svg`）以及 Orca 原生侧边栏面板入口（`ui/orca-panel.html`）。
 - `plugin/` — Antigravity / 通用插件清单、常驻规则（`AGENTS.md`）与工作流技能（`SKILL.md`）。
 - `docs/` — Studio 界面截图、零构建中英双语静态官网（GitHub Pages）与文档资源。
-- `scripts/` — 单文件 UI 打包脚本（`build-ui.mjs`）与 8 平台插件打包脚本（`build-plugin.mjs`）。
-- `test/` — 覆盖 v1–v5.6 全链路能力的 Node 自动化测试套件。
+- `scripts/` — 单文件 UI 打包脚本（`build-ui.mjs`）与 9 平台插件打包脚本（`build-plugin.mjs`）。
+- `test/` — 覆盖 v1–v5.8 全链路能力的 Node 自动化测试套件。
 
 ## 开源协议
 

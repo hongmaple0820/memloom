@@ -100,7 +100,7 @@ describe("Memloom v5.5: Scoped npm, Root Native Plugin Manifests & GitHub Releas
     }
   });
 
-  it("packages all 8 self-contained platform release zips with valid SHA256SUMS.txt and expected entries", () => {
+  it("packages all 9 self-contained platform release zips with valid SHA256SUMS.txt and expected entries", () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "package.json"), "utf8")) as { version: string };
     const tag = `v${pkg.version}`;
 
@@ -124,6 +124,7 @@ describe("Memloom v5.5: Scoped npm, Root Native Plugin Manifests & GitHub Releas
       { file: `memloom-codebuddy-${tag}.zip`, requiredEntry: ".codebuddy-plugin/plugin.json" },
       { file: `memloom-opencode-${tag}.zip`, requiredEntry: "index.mjs" },
       { file: `memloom-magpie-${tag}.zip`, requiredEntry: "page/index.html" },
+      { file: `memloom-orca-${tag}.zip`, requiredEntry: "orca-plugin.json" },
     ];
 
     assert.equal(sumsLines.length, expectedArchives.length);

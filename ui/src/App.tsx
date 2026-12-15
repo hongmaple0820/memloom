@@ -5,11 +5,13 @@ import type { DashboardPayload, FullNote, IconName, MainTab, MemoryTier, SkillIt
 import {
   callServer,
   detectMagpieTheme,
+  detectOrcaTheme,
   getMagpieInitialDashboard,
   getMagpieServiceConfig,
   getWebStudioToken,
   isDshBridge,
   isMagpiePage,
+  isOrcaPanel,
   isWebStudio,
   loadCachedDashboard,
   loadSavedTheme,
@@ -20,6 +22,7 @@ import {
   saveThemeSetting,
   tAntiRotStatus,
   tEnum,
+  type OrcaBridgeApi,
   type ThemeSetting,
 } from "./api/client.js";
 import { CommandPalette } from "./components/CommandPalette.js";
@@ -125,7 +128,7 @@ export function App() {
     const root = document.documentElement;
     if (theme === "light" || theme === "dark") {
       root.dataset.theme = theme;
-      if (!isWebStudio && !isDshBridge && !isMagpiePage) applyDocumentTheme(theme);
+      if (!isWebStudio && !isDshBridge && !isMagpiePage && !isOrcaPanel) applyDocumentTheme(theme);
     } else if (hostTheme) {
       root.dataset.theme = hostTheme;
     } else {
@@ -397,6 +400,35 @@ export function App() {
         window.clearTimeout(refreshDebounce);
         window.clearInterval(pollTimer);
         es?.close();
+      };
+    }
+
+    if (isOrcaPanel) {
+      let active = true;
+      let refreshDebounce = 0;
+      const orca = (globalThis as unknown as { orca?: OrcaBridgeApi }).orca;
+      const initialTheme = detectOrcaTheme(orca?.theme);
+      if (initialTheme) setHostTheme(initialTheme);
+
+      const unsubUpdate = orca?.on?.("memloom.update", () => {
+        if (!active) return;
+        window.clearTimeout(refreshDebounce);
+        refreshDebounce = window.setTimeout(() => {
+          void refreshDashboard().catch(() => {});
+        }, 240);
+      });
+      const unsubTheme = orca?.on?.("theme", (th) => {
+        if (!active) return;
+        const resolved = detectOrcaTheme(th);
+        if (resolved) setHostTheme(resolved);
+      });
+
+      void refreshDashboard().catch((err) => showToast(String(err), true));
+      return () => {
+        active = false;
+        window.clearTimeout(refreshDebounce);
+        if (typeof unsubUpdate === "function") unsubUpdate();
+        if (typeof unsubTheme === "function") unsubTheme();
       };
     }
 

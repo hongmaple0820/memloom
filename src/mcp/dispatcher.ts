@@ -76,6 +76,7 @@ const AGENT_ENUM = [
   "codebuddy",
   "workbuddy",
   "magpie",
+  "orca",
 ];
 
 export const TOOLS: Tool[] = [
@@ -1326,6 +1327,23 @@ export function createMemloomDispatcher(options?: {
       try {
         switch (name) {
           case "memloom_open_workbench": {
+            const initialTab = normalizeStudioTab(typeof args.tab === "string" ? args.tab : undefined);
+            const rawMode = args.mode;
+            const mode = rawMode === "browser" || rawMode === "embedded" ? rawMode : "auto";
+            const hostCtx = options?.getHostUiContext?.();
+            const hostSupport = hostCtx ? detectHostUiSupport(hostCtx) : undefined;
+            const shouldLaunchBrowser =
+              mode === "browser" || (mode === "auto" && Boolean(hostSupport && !hostSupport.supportsEmbeddedUi));
+
+            const studio = shouldLaunchBrowser
+              ? await ensureStudioServer({
+                  vaultHome: engine.paths.home,
+                  workspacePath: options?.workspacePath,
+                  tab: initialTab,
+                  openBrowser: args.openBrowser !== false,
+                })
+              : undefined;
+
             const payload = buildDashboardPayload(engine, {
               project: typeof args.project === "string" ? args.project : undefined,
               workspacePath: options?.workspacePath,
@@ -1340,21 +1358,8 @@ export function createMemloomDispatcher(options?: {
               openTasks: number;
               sessions: number;
             };
-            const initialTab = normalizeStudioTab(typeof args.tab === "string" ? args.tab : undefined);
-            const rawMode = args.mode;
-            const mode = rawMode === "browser" || rawMode === "embedded" ? rawMode : "auto";
-            const hostCtx = options?.getHostUiContext?.();
-            const hostSupport = hostCtx ? detectHostUiSupport(hostCtx) : undefined;
-            const shouldLaunchBrowser =
-              mode === "browser" || (mode === "auto" && Boolean(hostSupport && !hostSupport.supportsEmbeddedUi));
 
-            if (shouldLaunchBrowser) {
-              const studio = await ensureStudioServer({
-                vaultHome: engine.paths.home,
-                workspacePath: options?.workspacePath,
-                tab: initialTab,
-                openBrowser: args.openBrowser !== false,
-              });
+            if (studio) {
               const enriched: Record<string, unknown> = {
                 ...payload,
                 ...(initialTab ? { initialTab } : {}),

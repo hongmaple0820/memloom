@@ -107,7 +107,7 @@ export function detectHostUiSupport(ctx?: HostUiContext): HostUiSupportResult {
   }
 
   if (clientName && !/claude[-_\s]?code/i.test(clientName)) {
-    if (/antigravity|\bagy\b|zcode|claude[-_\s]?desktop|claude\.ai/i.test(clientName)) {
+    if (/antigravity|\bagy\b|zcode|orca|claude[-_\s]?desktop|claude\.ai/i.test(clientName)) {
       return {
         supportsEmbeddedUi: true,
         reason: "known-embedded-host",

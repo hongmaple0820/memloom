@@ -13,6 +13,8 @@ import {
   OPENCODE_PLUGIN_NPM_SPEC,
   patchDshDesktopProfile,
   patchMagpiePluginsJson,
+  patchOrcaPluginMcp,
+  resolveSharedMcpBinary,
   type AgentUiSurfaceMode,
   type SupportedAgentId,
 } from "../agents/connector.js";
@@ -31,7 +33,8 @@ export type PluginPlatformId =
   | "workbuddy"
   | "dsh"
   | "opencode"
-  | "magpie";
+  | "magpie"
+  | "orca";
 
 export interface PluginInstallStatus {
   id: PluginPlatformId;
@@ -148,6 +151,18 @@ const PLUGIN_SPECS: PluginSpec[] = [
     manifestRelPath: "package.json",
     driftCheckFiles: ["index.mjs", "memloom.hooks.mjs", "page/index.html", "page/style.css", "page/app.js", "ui/workbench.html"],
     restartRequired: false,
+  },
+  {
+    id: "orca",
+    agentId: "orca",
+    name: "Orca (Agent IDE)",
+    bundleDirName: "orca-plugin",
+    assetPrefix: "memloom-orca",
+    agentHomeSubdir: ".orca",
+    defaultInstallDir: (h) => path.join(h, ".orca", "plugins", "memloom"),
+    manifestRelPath: "orca-plugin.json",
+    driftCheckFiles: ["worker/main.mjs", "panel/index.html", "panel/style.css", "panel/app.js", "orca-plugin.json"],
+    restartRequired: true,
   },
   {
     id: "claude-code",
@@ -316,8 +331,9 @@ export function normalizePluginPlatform(raw?: string): PluginPlatformId {
   if (clean === "dsh" || clean === "deepseek-harness") return "dsh";
   if (clean === "opencode") return "opencode";
   if (clean === "magpie") return "magpie";
+  if (clean === "orca") return "orca";
   throw new Error(
-    `Unsupported plugin platform '${raw}'. Choose one of: antigravity, zcode, claude-code, codex, codebuddy, workbuddy, dsh, opencode, magpie.`,
+    `Unsupported plugin platform '${raw}'. Choose one of: antigravity, zcode, claude-code, codex, codebuddy, workbuddy, dsh, opencode, magpie, orca.`,
   );
 }
 
@@ -441,7 +457,7 @@ export function installPlatformPlugin(
       });
       atomicWriteJsonSync(path.join(destDir, "hooks.json"), {
         "memloom-lifecycle": {
-          enabled: true,
+          enabled: options?.withHooks !== false,
           SessionStart: [
             {
               type: "command",
@@ -467,12 +483,17 @@ export function installPlatformPlugin(
         homeDir,
         vaultHome: options?.vaultHome,
         withHooks: options?.withHooks,
-        skipPluginCopy: platform === "zcode" || platform === "dsh",
+        skipPluginCopy: platform === "zcode" || platform === "dsh" || platform === "orca",
         ...(platform === "opencode"
           ? { pluginSpec: isOfflineInstall ? path.resolve(destDir) : OPENCODE_PLUGIN_NPM_SPEC }
           : {}),
       });
       agentConnected = conn.ok;
+    }
+
+    if (platform === "orca" && options?.connectAgent !== false) {
+      const { nodeBin, mcpScript } = resolveSharedMcpBinary(options?.vaultHome);
+      patchOrcaPluginMcp(destDir, nodeBin, mcpScript);
     }
 
     if (platform === "dsh") {
