@@ -80,7 +80,8 @@
     en: {
       skipLink: "Skip to content",
       navArch: "Memory", navStudio: "Studio", navFeatures: "Features", navInstall: "Install",
-      navAgents: "Agents", navCli: "CLI", navLicense: "License", navSupport: "Support", navFaq: "FAQ",
+      navAgents: "Agents", navCli: "CLI", navRoadmap: "Roadmap", navChangelog: "Changelog",
+      navLicense: "License", navSupport: "Support", navFaq: "FAQ",
       themeLight: "Light", themeDark: "Dark", menu: "Menu",
 
       heroRail: "Overview",
@@ -199,6 +200,20 @@
       cliScope: "Storage scope", cliPack: "Mnemon pack",
       cliUpdate: "Auto update", cliUninstall: "Auto update &amp; safe uninstall",
 
+      roadmapTitle: "Roadmap",
+      roadmapSub: "What is shipping now, what comes next, and what is on the horizon.",
+      roadmapRail: "A direction, not a contract. Shipped work is recorded in the changelog.",
+      roadmapSource: "Source of truth: ROADMAP.md in the repository.",
+      rmNow: "[ NOW ]", rmNext: "[ NEXT ]", rmLater: "[ LATER ]",
+      rmEmpty: "Roadmap data is unavailable in this copy of the site.",
+      changelogTitle: "Changelog",
+      changelogSub: "Every release, newest first. Full notes live in CHANGELOG.md.",
+      changelogRail: "Semantic versions, dated entries, bilingual notes.",
+      changelogReleases: "GitHub Releases",
+      clCurrent: "CURRENT",
+      clViewRelease: "Release notes",
+      clEmpty: "Changelog data is unavailable in this copy of the site.",
+
       licenseTitle: "Memloom Community License v2.0",
       licenseSub: "Run the artifacts for anything, free. Pay only to use the source code commercially.",
       licenseRail: "Artifacts and source code are licensed separately. The split is the whole rule.",
@@ -286,7 +301,8 @@
     zh: {
       skipLink: "跳到正文",
       navArch: "记忆模型", navStudio: "界面", navFeatures: "特性", navInstall: "安装",
-      navAgents: "Agent 支持", navCli: "命令行", navLicense: "许可", navSupport: "支持", navFaq: "常见问题",
+      navAgents: "Agent 支持", navCli: "命令行", navRoadmap: "路线图", navChangelog: "更新日志",
+      navLicense: "许可", navSupport: "支持", navFaq: "常见问题",
       themeLight: "浅色", themeDark: "深色", menu: "目录",
 
       heroRail: "概览",
@@ -404,6 +420,20 @@
       cliBuild: "构建与离线打包", cliStudio: "Web Studio",
       cliScope: "存储作用域", cliPack: "Mnemon 包",
       cliUpdate: "自动更新", cliUninstall: "自动更新与安全卸载",
+
+      roadmapTitle: "更新路线图",
+      roadmapSub: "正在做什么、下一步做什么、更远处规划什么。",
+      roadmapRail: "路线图表达方向而非承诺；已完成的工作都记录在更新日志里。",
+      roadmapSource: "事实来源：仓库根目录 ROADMAP.md。",
+      rmNow: "[ 进行中 ]", rmNext: "[ 下一步 ]", rmLater: "[ 更远规划 ]",
+      rmEmpty: "当前站点副本中缺少路线图数据。",
+      changelogTitle: "版本更新说明",
+      changelogSub: "每次发版按时间倒序排列，完整说明见 CHANGELOG.md。",
+      changelogRail: "语义化版本、带日期的条目、中英双语说明。",
+      changelogReleases: "GitHub Releases",
+      clCurrent: "当前版本",
+      clViewRelease: "查看发布说明",
+      clEmpty: "当前站点副本中缺少更新日志数据。",
 
       licenseTitle: "Memloom 社区许可协议 v2.0",
       licenseSub: "发布的制品随便用，免费。只有商业使用源码才需要付费。",
@@ -710,6 +740,94 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* Roadmap + Changelog (data: docs/releases.js)                       */
+  /* ------------------------------------------------------------------ */
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = text;
+    return node;
+  }
+
+  function renderReleases() {
+    var data = (typeof window !== "undefined" && window.MEMLOOM_RELEASES) || null;
+    var dict = I18N[state.lang];
+    var isZh = state.lang === "zh";
+
+    var roadmapRoot = document.getElementById("roadmapList");
+    if (roadmapRoot) {
+      roadmapRoot.textContent = "";
+      var phases = data && Array.isArray(data.roadmap) ? data.roadmap : [];
+      if (phases.length === 0) {
+        roadmapRoot.appendChild(el("p", "note mono", dict.rmEmpty));
+      } else {
+        for (var i = 0; i < phases.length; i++) {
+          var phase = phases[i];
+          var card = el("article", "phase phase-" + (phase.status || "next"));
+          var head = el("div", "phase-head");
+          var statusLabel =
+            phase.status === "now" ? dict.rmNow : (phase.status === "next" ? dict.rmNext : dict.rmLater);
+          head.appendChild(el("span", "mono phase-tag", statusLabel));
+          head.appendChild(el("h3", "phase-title", isZh ? phase.titleZh : phase.titleEn));
+          head.appendChild(el("span", "mono phase-scope", isZh ? phase.scopeZh : phase.scopeEn));
+          card.appendChild(head);
+
+          var list = el("ul", "phase-items");
+          var items = phase.items || [];
+          for (var j = 0; j < items.length; j++) {
+            var li = el("li");
+            var num = j + 1;
+            li.appendChild(el("span", "mono phase-dot", num < 10 ? "0" + num : String(num)));
+            li.appendChild(el("span", "phase-text", isZh ? items[j].zh : items[j].en));
+            list.appendChild(li);
+          }
+          card.appendChild(list);
+          roadmapRoot.appendChild(card);
+        }
+      }
+    }
+
+    var clRoot = document.getElementById("changelogList");
+    if (clRoot) {
+      clRoot.textContent = "";
+      var entries = data && Array.isArray(data.changelog) ? data.changelog : [];
+      if (entries.length === 0) {
+        clRoot.appendChild(el("p", "note mono", dict.clEmpty));
+      } else {
+        for (var k = 0; k < entries.length; k++) {
+          var entry = entries[k];
+          var row = el("article", "cl-entry" + (entry.current ? " cl-current" : ""));
+          var meta = el("div", "cl-meta");
+          var releaseUrl = REPO + "/releases/tag/v" + entry.version;
+          var ver = el("a", "cl-version mono", "v" + entry.version);
+          ver.href = releaseUrl;
+          ver.target = "_blank";
+          ver.rel = "noopener";
+          meta.appendChild(ver);
+          meta.appendChild(el("span", "mono cl-date", entry.date));
+          if (entry.current) meta.appendChild(el("span", "mono cl-badge", dict.clCurrent));
+          row.appendChild(meta);
+
+          var body = el("div", "cl-body");
+          var ul = el("ul", "cl-items");
+          var lines = (isZh ? entry.itemsZh : entry.itemsEn) || [];
+          for (var m = 0; m < lines.length; m++) {
+            ul.appendChild(el("li", "", lines[m]));
+          }
+          body.appendChild(ul);
+          var link = el("a", "mono cl-link", dict.clViewRelease + " \u2192");
+          link.href = releaseUrl;
+          link.target = "_blank";
+          link.rel = "noopener";
+          body.appendChild(link);
+          row.appendChild(body);
+          clRoot.appendChild(row);
+        }
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Apply language                                                     */
   /* ------------------------------------------------------------------ */
   function applyLang(lang) {
@@ -732,6 +850,7 @@
     store("memloom.lang", state.lang);
     renderShot(state.shotIdx);
     renderInstall();
+    renderReleases();
   }
 
   /* ------------------------------------------------------------------ */

@@ -1,0 +1,172 @@
+/* Memloom release data — single source for the Roadmap & Changelog sections.
+   Mirrors ROADMAP.md and CHANGELOG.md in the repository root. Update both together. */
+window.MEMLOOM_RELEASES = {
+  updated: "2026-12-15",
+  roadmap: [
+    {
+      id: "now",
+      status: "now",
+      titleZh: "正在进行",
+      titleEn: "Now",
+      scopeZh: "v5.0.x · 主线",
+      scopeEn: "v5.0.x · mainline",
+      items: [
+        {
+          zh: "交互式 CLI 2.0：统一 npx 与全局命令的安装、更新、卸载体验，品牌横幅、步骤进度、确认摘要与结果总结。",
+          en: "Interactive CLI 2.0: one coherent install / update / uninstall flow for npx and global commands with a branded banner, step progress, confirmation summaries and result recaps."
+        },
+        {
+          zh: "官网路线图与更新日志：中英双语、深浅主题一致，数据与仓库 ROADMAP.md / CHANGELOG.md 同步。",
+          en: "Roadmap & Changelog on the site: bilingual and theme-aware, kept in sync with ROADMAP.md and CHANGELOG.md."
+        }
+      ]
+    },
+    {
+      id: "next",
+      status: "next",
+      titleZh: "下一步",
+      titleEn: "Next",
+      scopeZh: "v5.1",
+      scopeEn: "v5.1",
+      items: [
+        {
+          zh: "离线包完整性与签名校验：在 SHA-256 基础上补充产物清单与签名校验，离线安装前即可发现被篡改或不完整的 ZIP。",
+          en: "Offline bundle manifest and signature verification on top of SHA-256, so tampered or incomplete ZIPs fail before install."
+        },
+        {
+          zh: "Studio 大库性能：继续优化十万级记忆条目下的首屏、搜索与星图渲染，保持零 SQLite 约束。",
+          en: "Studio performance at hundreds of thousands of memory entries while keeping the zero-SQLite constraint."
+        },
+        {
+          zh: "导入器扩展：增强 Claude / Codex / DSH 会话导入的增量识别与去重策略。",
+          en: "Smarter incremental importers for Claude / Codex / DSH sessions with better de-duplication."
+        },
+        {
+          zh: "文档站检索：官网内置纯前端检索，按版本、平台与关键词定位安装命令与 FAQ。",
+          en: "Pure-front-end search across the documentation site by version, platform and keyword."
+        }
+      ]
+    },
+    {
+      id: "later",
+      status: "later",
+      titleZh: "更远规划",
+      titleEn: "Later",
+      scopeZh: "v5.2+",
+      scopeEn: "v5.2+",
+      items: [
+        {
+          zh: "团队包治理：.mnemon/team/ 只读团队包的版本对比、审批流与冲突提示。",
+          en: "Team-pack governance: diff, approval flow and conflict hints for read-only .mnemon/team/ packs."
+        },
+        {
+          zh: "记忆质量评估面板：把召回基准、Anti-Rot 2.0 与技能评测结果可视化到 Studio 仪表盘。",
+          en: "Memory quality dashboard in Studio covering the recall benchmark, Anti-Rot 2.0 and skill evals."
+        },
+        {
+          zh: "更多宿主适配：跟随主流 AI 编程宿主的新扩展协议，持续补齐一键接入与原生面板。",
+          en: "Continued native integrations for new AI coding host extension protocols."
+        },
+        {
+          zh: "插件市场生态：开放第三方技能包发布规范与校验流程。",
+          en: "Open publishing and verification spec for third-party skill packs."
+        }
+      ]
+    }
+  ],
+  changelog: [
+    {
+      version: "5.0.12",
+      date: "2026-12-15",
+      current: true,
+      itemsZh: [
+        "新增 Orca v2 原生侧边栏面板插件（install-plugin orca），修复 Studio 空闲竞态。",
+        "新增零依赖 13 Agent 交互式安装向导（memloom setup）与 install.ps1 / install.sh 交互式多选菜单。",
+        "Studio v5.8：ETag 增量同步与分区缓存、VirtualList 虚拟列表、分屏 Markdown 编辑器、批量操作与窄窗适配。",
+        "Studio v5.7：固定顶栏交互、Skill Market 2.0、批量自愈与面板布局打磨。",
+        "官网 [data-version] 全量绑定 package.json，截图更新为 6 张实机图版。"
+      ],
+      itemsEn: [
+        "Added the Orca v2 native sidebar panel plugin (install-plugin orca) and fixed a Studio idle race.",
+        "Added a zero-dependency 13-agent interactive setup wizard (memloom setup) plus interactive multi-select menus in install.ps1 / install.sh.",
+        "Studio v5.8: ETag incremental sync with section cache, VirtualList, split Markdown editor, batch operations and narrow-pane polish.",
+        "Studio v5.7: fixed-shell sticky toolbars, Skill Market 2.0, batch self-healing and layout refinements.",
+        "Bound every [data-version] placeholder on the website to package.json and refreshed the six Studio plates."
+      ]
+    },
+    {
+      version: "5.0.11",
+      date: "2026-12-15",
+      itemsZh: [
+        "对齐 DSH Cordis webServer 扩展方式，补全错误详情。",
+        "修正 Magpie 页面标题与启动器超时处理。"
+      ],
+      itemsEn: [
+        "Aligned the DSH Cordis webServer extension contract and surfaced richer error details.",
+        "Fixed the Magpie page title and launcher timeout handling."
+      ]
+    },
+    {
+      version: "5.0.10",
+      date: "2026-12-14",
+      itemsZh: [
+        "接入 DSH 桌面 profile、Magpie npm 规格与 OpenCode 插件数组，ZCode 安装改为非覆盖式复制。",
+        "发版脚本保留完整 TTY 以支持 npm 网页 2FA，自动继承 Windows 代理并增加幂等重试。"
+      ],
+      itemsEn: [
+        "Wired the DSH desktop profile, Magpie npm spec and OpenCode plugin array; ZCode installs now copy without clobbering existing files.",
+        "Release scripts keep a full TTY for npm web 2FA, inherit the Windows proxy and retry idempotently."
+      ]
+    },
+    {
+      version: "5.0.9",
+      date: "2026-12-14",
+      itemsZh: [
+        "根包双兼容与 9 个独立作用域平台插件包拆分发布。",
+        "README 收敛为中文主文档 + 英文镜像，恢复 Star History 图表。"
+      ],
+      itemsEn: [
+        "Shipped the dual-compatible root package plus nine independent scoped platform plugin packages.",
+        "Collapsed the Chinese README to one source of truth with an English mirror and restored the Star History chart."
+      ]
+    },
+    {
+      version: "5.0.4",
+      date: "2026-12-07",
+      itemsZh: [
+        "协议升级为 Memloom Community License v2.0（制品免费含商用 / 源码商用付费双轨）。",
+        "官网重建为「Loom Archive / 织机档案」设计语言：零构建、中英双语、深浅主题。",
+        "补充 X、哔哩哔哩、微信公众号「鸿枫技术栈」二维码与作者联系方式。"
+      ],
+      itemsEn: [
+        "Relicensed under Memloom Community License v2.0 (free artifacts including commercial use / paid commercial source use).",
+        "Rebuilt the site in the \"Loom Archive\" design language: zero-build, bilingual, light and dark themes.",
+        "Added X, Bilibili and the 鸿枫技术栈 WeChat Official Account QR code plus author contacts."
+      ]
+    },
+    {
+      version: "5.0.1",
+      date: "2026-12-07",
+      itemsZh: [
+        "新增双轨发版脚本（npm 浏览器授权发布 + GitHub Releases 离线 ZIP / .tgz）。",
+        "官网新增 6 张 Studio 实机图版与 4 种安装方式（npx / npm / 离线 ZIP / 源码），修复二维码展示。"
+      ],
+      itemsEn: [
+        "Added dual-track release scripts (npm browser-auth publishing + GitHub Releases offline ZIP / .tgz).",
+        "Added six Studio plates and four install modes (npx / npm / offline ZIP / source) to the site and fixed QR rendering."
+      ]
+    },
+    {
+      version: "5.0.0",
+      date: "2026-12-03",
+      itemsZh: [
+        "首个 v5 正式版：Preact Studio、12 Agent 插件矩阵、自动更新中心、纯文件分层记忆引擎与 MCP 服务。",
+        "原生多平台分发：GitHub Releases、根插件清单与独立作用域 npm 包。"
+      ],
+      itemsEn: [
+        "First v5 stable release: Preact Studio, 12-agent plugin matrix, Auto-Update Center, pure-file tiered memory engine and MCP server.",
+        "Native multi-platform distribution: GitHub Releases, root plugin manifests and scoped npm packages."
+      ]
+    }
+  ]
+};
