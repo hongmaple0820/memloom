@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -31,10 +32,21 @@ jobs:
         uses: actions/configure-pages@v5
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        id: upload
+        uses: actions/upload-pages-artifact@v5
         with:
           path: ./docs
+          # 保留 .nojekyll 等隐藏文件（v4+ 默认排除 dotfiles）
+          include-hidden-files: true
+
+      - name: Verify artifact upload
+        run: |
+          if [ -z "${{ steps.upload.outputs.artifact_id }}" ]; then
+            echo "::error::github-pages artifact was not uploaded by upload-pages-artifact"
+            exit 1
+          fi
+          echo "Uploaded github-pages artifact: ${{ steps.upload.outputs.artifact_id }}"
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
