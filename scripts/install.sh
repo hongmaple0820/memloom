@@ -153,9 +153,14 @@ select_platforms_interactive() {
   echo ""
   echo "============================================================"
   echo "  Memloom Interactive Plugin Installer (Bash)"
+  echo "  Local-first tiered cognitive & procedural memory OS"
+  echo "  Author  : 鸿枫 (hongmaple) · https://scale-os.hongmaple.top/"
+  echo "  Site    : https://hongmaple0820.github.io/memloom/"
+  echo "  License : Memloom Community License v2.0 (artifacts free)"
   echo "============================================================"
   echo "  Home directory : ${HOME_DIR}"
   echo "  Detected hosts : ${#DETECTED[@]} / ${#ALL_PLATFORMS[@]}"
+  echo "  Tip: '*' marks the default selection; press Enter to install it."
   echo ""
 
   local idx=1
@@ -407,6 +412,13 @@ print_summary() {
   echo "    - Interactive 13-Agent  : npx -y @hongmaple0820/memloom setup"
   echo "    - Verify health         : npx -y @hongmaple0820/memloom doctor"
   echo "    - Global CLI (optional) : npm install -g @hongmaple0820/memloom"
+  echo "    - Update / Uninstall    : npx -y @hongmaple0820/memloom update | npx -y @hongmaple0820/memloom uninstall"
+  echo "============================================================"
+  echo "  Author  : 鸿枫 (hongmaple) · https://scale-os.hongmaple.top/"
+  echo "  Changelog: https://hongmaple0820.github.io/memloom/#changelog"
+  echo "  Roadmap  : https://hongmaple0820.github.io/memloom/#roadmap"
+  echo "  Issues   : https://github.com/hongmaple0820/memloom/issues"
+  echo "  If Memloom helps you, a GitHub star goes a long way."
   echo "============================================================"
 }
 

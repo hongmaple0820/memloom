@@ -1,5 +1,4 @@
 import os from "node:os";
-import readline from "node:readline";
 import {
   configureAgent,
   detectInstalledAgents,
@@ -18,8 +17,18 @@ import {
   type PluginPlatformId,
 } from "./lifecycle.js";
 import { syncAllRuntimes, type VersionSyncResult } from "./versions.js";
+import {
+  createLineReader,
+  createStyler,
+  parseYesNo,
+  renderBrandBanner,
+  renderBrandFooter,
+  renderStepHeading,
+  type CliLang,
+  type LineReader,
+} from "./cli-ui.js";
 
-export type WizardLang = "zh" | "en";
+export type WizardLang = CliLang;
 
 export const AGENT_TO_PLUGIN_PLATFORM: Partial<Record<SupportedAgentId, PluginPlatformId>> = {
   antigravity: "antigravity",
@@ -271,45 +280,6 @@ function uiModeLabel(mode: string, lang: WizardLang): string {
   return "Browser Studio";
 }
 
-function createLineReader(
-  input: NodeJS.ReadableStream,
-  output: NodeJS.WritableStream,
-): { ask: (prompt: string) => Promise<string | null>; close: () => void } {
-  const rl = readline.createInterface({ input, output, terminal: Boolean((input as NodeJS.ReadStream).isTTY) });
-  const queue: string[] = [];
-  const waiters: Array<(val: string | null) => void> = [];
-  let closed = false;
-
-  rl.on("line", (line) => {
-    const waiter = waiters.shift();
-    if (waiter) waiter(line);
-    else queue.push(line);
-  });
-  rl.on("close", () => {
-    closed = true;
-    while (waiters.length > 0) {
-      waiters.shift()?.(null);
-    }
-  });
-
-  return {
-    ask(prompt: string): Promise<string | null> {
-      output.write(prompt);
-      if (queue.length > 0) return Promise.resolve(queue.shift()!);
-      if (closed) return Promise.resolve(null);
-      return new Promise<string | null>((resolve) => {
-        waiters.push(resolve);
-      });
-    },
-    close() {
-      if (!closed) {
-        closed = true;
-        rl.close();
-      }
-    },
-  };
-}
-
 /**
  * 零依赖交互式安装向导（TTY 友好）：自动扫描 12 大 AI Agent，支持勾选平台、存储作用域、Hooks 与自动打开 Studio。
  */
@@ -322,6 +292,8 @@ export async function runInteractiveSetupWizard(options?: {
   lang?: WizardLang;
   defaultWithHooks?: boolean;
   defaultOpenStudio?: boolean;
+  /** 复用调用方的行读取器（交互式控制中心内嵌套向导时避免重复接管 stdin）。 */
+  reader?: LineReader;
 }): Promise<InteractiveWizardResult> {
   const input = options?.input ?? process.stdin;
   const output = options?.output ?? process.stdout;
@@ -329,14 +301,7 @@ export async function runInteractiveSetupWizard(options?: {
   const lang = options?.lang ?? detectWizardLang();
   const zh = lang === "zh";
 
-  const useColor = Boolean((output as NodeJS.WriteStream).isTTY) && !process.env.NO_COLOR;
-  const c = {
-    bold: (s: string) => (useColor ? `\x1b[1m${s}\x1b[0m` : s),
-    dim: (s: string) => (useColor ? `\x1b[2m${s}\x1b[0m` : s),
-    cyan: (s: string) => (useColor ? `\x1b[36m${s}\x1b[0m` : s),
-    green: (s: string) => (useColor ? `\x1b[32m${s}\x1b[0m` : s),
-    yellow: (s: string) => (useColor ? `\x1b[33m${s}\x1b[0m` : s),
-  };
+  const c = createStyler(output);
 
   const candidates = collectSetupCandidates({ homeDir, vaultHome: options?.vaultHome });
   const scopeInfo = inspectStorageScope({ workspacePath: options?.workspacePath, homeDir });
@@ -346,19 +311,19 @@ export async function runInteractiveSetupWizard(options?: {
   let selectedIndices = detectedIndices.length > 0 ? [...detectedIndices] : [1];
 
   const writeLine = (s = "") => output.write(`${s}\n`);
-  const reader = createLineReader(input, output);
+  const ownsReader = !options?.reader;
+  const reader = options?.reader ?? createLineReader(input, output);
 
   try {
-    writeLine("");
-    writeLine(c.bold(c.cyan("============================================================")));
-    writeLine(
-      c.bold(
-        zh
-          ? "  Memloom 标准化交互式安装向导 (12-Agent Switchboard)"
-          : "  Memloom Interactive Setup Wizard (12-Agent Switchboard)",
-      ),
-    );
-    writeLine(c.bold(c.cyan("============================================================")));
+    for (const line of renderBrandBanner({
+      lang,
+      styler: c,
+      subtitle: zh
+        ? "交互式安装向导 · 13 Agent 切换台"
+        : "Interactive setup wizard · 13-agent switchboard",
+    })) {
+      writeLine(line);
+    }
     writeLine(
       c.dim(
         zh
@@ -369,8 +334,8 @@ export async function runInteractiveSetupWizard(options?: {
     writeLine(
       c.dim(
         zh
-          ? `  本机探测到 ${detectedIndices.length} / ${candidates.length} 个 AI Agent 宿主`
-          : `  Detected ${detectedIndices.length} / ${candidates.length} installed AI Agent hosts`,
+          ? `  本机探测到 ${detectedIndices.length} / ${candidates.length} 个 AI Agent 宿主 · 全程可随时按 q 取消`
+          : `  Detected ${detectedIndices.length} / ${candidates.length} installed AI Agent hosts · press q at any prompt to cancel`,
       ),
     );
     writeLine("");
@@ -378,10 +343,13 @@ export async function runInteractiveSetupWizard(options?: {
     // Step 1: Multi-select AI Agents
     const renderAgentList = () => {
       writeLine(
-        c.bold(
+        renderStepHeading(
+          1,
+          4,
           zh
-            ? "[步骤 1/4] 选择要安装插件与接入的 AI Agent 宿主："
-            : "[Step 1/4] Select AI Agent hosts to install & connect:",
+            ? "选择要安装插件与接入的 AI Agent 宿主"
+            : "Select AI Agent hosts to install & connect",
+          c,
         ),
       );
       const selectedSet = new Set(selectedIndices);
@@ -427,10 +395,13 @@ export async function runInteractiveSetupWizard(options?: {
     // Step 2: Storage Scope
     writeLine("");
     writeLine(
-      c.bold(
+      renderStepHeading(
+        2,
+        4,
         zh
-          ? "[步骤 2/4] 选择记忆库存储作用域（无损切换，不删除任何已有数据）："
-          : "[Step 2/4] Choose memory vault storage scope (non-destructive):",
+          ? "选择记忆库存储作用域（无损切换，不删除任何已有数据）"
+          : "Choose memory vault storage scope (non-destructive)",
+        c,
       ),
     );
     const defaultScopeIdx = Math.max(
@@ -470,24 +441,53 @@ export async function runInteractiveSetupWizard(options?: {
 
     // Step 3: Lifecycle Hooks
     writeLine("");
+    writeLine(
+      renderStepHeading(
+        3,
+        4,
+        zh ? "生命周期 Hooks（会话启动自动注入 + 结束自动提炼）" : "Lifecycle Hooks (SessionStart recall + Stop auto-capture)",
+        c,
+      ),
+    );
     const defHooks = options?.defaultWithHooks !== false;
     const hooksAns = await reader.ask(
       zh
-        ? `[步骤 3/4] 启用生命周期 Hooks（会话启动自动注入记忆 + 结束自动提炼）？ ${defHooks ? "[Y/n]" : "[y/N]"}: `
-        : `[Step 3/4] Enable lifecycle Hooks (SessionStart recall + Stop auto-capture)? ${defHooks ? "[Y/n]" : "[y/N]"}: `,
+        ? `  启用？ ${defHooks ? "[Y/n]" : "[y/N]"}: `
+        : `  Enable? ${defHooks ? "[Y/n]" : "[y/N]"}: `,
     );
     const withHooks = parseYesNo(hooksAns, defHooks);
 
     // Step 4: Auto-open Web Studio
     writeLine("");
+    writeLine(
+      renderStepHeading(
+        4,
+        4,
+        zh ? "安装完成后启动并打开 Memloom Web Studio" : "Launch Memloom Web Studio after setup",
+        c,
+      ),
+    );
     const defStudio = options?.defaultOpenStudio !== false;
     const studioAns = await reader.ask(
       zh
-        ? `[步骤 4/4] 安装完成后自动启动并打开 Memloom Web Studio？ ${defStudio ? "[Y/n]" : "[y/N]"}: `
-        : `[Step 4/4] Launch Memloom Web Studio in your browser after setup? ${defStudio ? "[Y/n]" : "[y/N]"}: `,
+        ? `  自动打开？ ${defStudio ? "[Y/n]" : "[y/N]"}: `
+        : `  Open automatically? ${defStudio ? "[Y/n]" : "[y/N]"}: `,
     );
     const openStudio = parseYesNo(studioAns, defStudio);
 
+    writeLine("");
+    writeLine(c.dim("  " + "─".repeat(64)));
+    writeLine(c.bold(zh ? "  安装计划" : "  Setup plan"));
+    const chosenNames = selectedAgents
+      .map((id) => candidates.find((cand) => cand.id === id)?.name || id)
+      .join(", ");
+    writeLine(
+      `  ${c.dim(zh ? "宿主" : "Hosts")}   ${selectedAgents.length > 0 ? chosenNames : zh ? "(无，仅初始化记忆库)" : "(none, vault only)"}`,
+    );
+    writeLine(`  ${c.dim(zh ? "存储" : "Scope")}   ${chosenScope}${customScopePath ? ` -> ${customScopePath}` : ""}`);
+    writeLine(`  ${c.dim("Hooks")}   ${withHooks ? (zh ? "启用" : "enabled") : zh ? "跳过" : "skipped"}`);
+    writeLine(`  ${c.dim("Studio")}  ${openStudio ? zh ? "完成后打开" : "open after setup" : zh ? "不打开" : "do not open"}`);
+    writeLine(c.dim("  " + "─".repeat(64)));
     writeLine("");
     return {
       cancelled: false,
@@ -501,20 +501,16 @@ export async function runInteractiveSetupWizard(options?: {
       },
     };
   } finally {
-    reader.close();
+    if (ownsReader) reader.close();
   }
 }
 
-function parseYesNo(raw: string | null, fallback: boolean): boolean {
-  if (!raw || !raw.trim()) return fallback;
-  const v = raw.trim().toLowerCase();
-  if (v === "y" || v === "yes" || v === "1" || v === "true") return true;
-  if (v === "n" || v === "no" || v === "0" || v === "false") return false;
-  return fallback;
-}
+export type SetupProgressEvent =
+  | { step: number; total: number; status: "start" | "done" | "warn"; label: string; detail?: string };
 
 /**
  * 执行统一的初始化计划：切换作用域 + 批量安装多平台插件包 + 接入纯 MCP/Hook 宿主 + 同步共享运行时 + 可选拉起 Web Studio。
+ * onProgress 仅在交互式调用方传入；默认静默，保证 --yes / CI 的 stdout 是纯 JSON。
  */
 export async function executeSetupPlan(
   plan: SetupPlan,
@@ -523,6 +519,7 @@ export async function executeSetupPlan(
     vaultHome?: string;
     workspacePath?: string;
     openBrowser?: boolean;
+    onProgress?: (event: SetupProgressEvent) => void;
   },
 ): Promise<SetupExecutionResult> {
   const homeDir = options?.homeDir ?? os.homedir();
@@ -550,8 +547,20 @@ export async function executeSetupPlan(
   const warnings: string[] = [];
   let antigravityPlugin: string | null = null;
 
+  // 进度总数：每个选中宿主 1 步 + 运行时同步 1 步 + 可选 Studio 1 步
+  const totalSteps = Math.max(1, plan.selectedAgents.length) + 1 + (plan.openStudio ? 1 : 0);
+  let progressStep = 0;
+  const emit = (status: SetupProgressEvent["status"], label: string, detail?: string) => {
+    progressStep += 1;
+    options?.onProgress?.({ step: progressStep, total: totalSteps, status, label, detail });
+  };
+
   try {
+    if (plan.selectedAgents.length === 0) {
+      emit("done", plan.interactive ? "初始化记忆库" : "init vault", engine.paths.home);
+    }
     for (const agentId of plan.selectedAgents) {
+      emit("start", agentId);
       const pluginPlatform = AGENT_TO_PLUGIN_PLATFORM[agentId];
       if (pluginPlatform) {
         try {
@@ -576,10 +585,14 @@ export async function executeSetupPlan(
               message: plugRes.message,
             });
           }
+          emit("done", agentId, `plugin v${plugRes.version} -> ${plugRes.pluginDir}`);
           continue;
         } catch (err) {
           warnings.push(`${agentId}: plugin bundle skipped (${String(err instanceof Error ? err.message : err)})`);
-          if (agentId === "antigravity") continue;
+          if (agentId === "antigravity") {
+            emit("warn", agentId, String(err instanceof Error ? err.message : err));
+            continue;
+          }
         }
       }
 
@@ -590,12 +603,15 @@ export async function executeSetupPlan(
           withHooks: plan.withHooks,
         });
         connectedAgents.push(conn);
+        emit(conn.ok ? "done" : "warn", agentId, conn.configPath);
       } catch (err) {
         warnings.push(`${agentId}: connect failed (${String(err instanceof Error ? err.message : err)})`);
+        emit("warn", agentId, String(err instanceof Error ? err.message : err));
       }
     }
 
     const sync = syncAllRuntimes(engine, { homeDir });
+    emit("done", plan.interactive ? "同步共享运行时与插件" : "sync runtimes", `${sync.syncedFiles.length} files`);
 
     let studio: SetupExecutionResult["studio"];
     if (plan.openStudio) {
@@ -612,8 +628,10 @@ export async function executeSetupPlan(
           pid: srv.pid,
           browserOpened: srv.browserOpened,
         };
+        emit("done", "Web Studio", srv.targetUrl);
       } catch (err) {
         warnings.push(`studio: failed to launch (${String(err instanceof Error ? err.message : err)})`);
+        emit("warn", "Web Studio", String(err instanceof Error ? err.message : err));
       }
     }
 
@@ -640,9 +658,11 @@ export async function executeSetupPlan(
 export function formatSetupSummary(result: SetupExecutionResult, lang: WizardLang): string {
   const zh = lang === "zh";
   const lines: string[] = [];
-  lines.push("============================================================");
+  const rule = "  " + "─".repeat(64);
+  lines.push("");
+  lines.push(rule);
   lines.push(zh ? "  ✓ Memloom 初始化与多平台安装完成" : "  ✓ Memloom Setup Complete");
-  lines.push("============================================================");
+  lines.push(rule);
   lines.push(
     zh
       ? `  存储作用域 : ${result.storageScope} -> ${result.storageRoot}`
@@ -696,9 +716,12 @@ export function formatSetupSummary(result: SetupExecutionResult, lang: WizardLan
     );
   }
   lines.push(zh ? "  后续常用命令:" : "  Next Steps:");
+  lines.push("    memloom                   # " + (zh ? "打开交互式控制中心（安装 / 更新 / 卸载）" : "Open the interactive hub (install / update / uninstall)"));
   lines.push("    memloom studio            # " + (zh ? "启动独立可视化工作台" : "Launch standalone Web Studio"));
-  lines.push("    memloom doctor            # " + (zh ? "检查全部 12 个 Agent 接入健康度" : "Verify all 12 agent connections"));
+  lines.push("    memloom doctor            # " + (zh ? "检查全部 13 个 Agent 接入健康度" : "Verify all 13 agent connections"));
+  lines.push("    memloom update            # " + (zh ? "检查更新并同步共享运行时" : "Check updates & sync shared runtimes"));
   lines.push("    memloom version --remote  # " + (zh ? "检查最新版本与插件同步状态" : "Check updates & plugin sync"));
-  lines.push("============================================================");
+  lines.push(rule);
+  lines.push(...renderBrandFooter(lang, createStyler()));
   return lines.join("\n");
 }

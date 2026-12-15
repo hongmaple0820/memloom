@@ -1,4 +1,4 @@
-param(
+﻿param(
   [string]$Platform = "",
   [string]$Version = "latest",
   [string]$Repo = "hongmaple0820/memloom",
@@ -65,9 +65,14 @@ function Select-PlatformsInteractive {
   Write-Host ""
   Write-Host "============================================================" -ForegroundColor Cyan
   Write-Host "  Memloom Interactive Plugin Installer (PowerShell)" -ForegroundColor Cyan
+  Write-Host "  Local-first tiered cognitive & procedural memory OS" -ForegroundColor Cyan
+  Write-Host "  Author  : 鸿枫 (hongmaple) · https://scale-os.hongmaple.top/" -ForegroundColor DarkGray
+  Write-Host "  Site    : https://hongmaple0820.github.io/memloom/" -ForegroundColor DarkGray
+  Write-Host "  License : Memloom Community License v2.0 (artifacts free)" -ForegroundColor DarkGray
   Write-Host "============================================================" -ForegroundColor Cyan
   Write-Host ("  Home directory : {0}" -f $HomeDir) -ForegroundColor DarkGray
   Write-Host ("  Detected hosts : {0} / {1}" -f $detected.Count, $PlatformOrder.Count) -ForegroundColor DarkGray
+  Write-Host "  Tip: '*' marks the default selection; press Enter to install it." -ForegroundColor DarkGray
   Write-Host ""
 
   for ($i = 0; $i -lt $PlatformOrder.Count; $i++) {
@@ -251,6 +256,13 @@ function Write-InstallSummary {
   Write-Host "    - Interactive 13-Agent  : npx -y @hongmaple0820/memloom setup"
   Write-Host "    - Verify health         : npx -y @hongmaple0820/memloom doctor"
   Write-Host "    - Global CLI (optional) : npm install -g @hongmaple0820/memloom"
+  Write-Host "    - Update / Uninstall    : npx -y @hongmaple0820/memloom update | npx -y @hongmaple0820/memloom uninstall"
+  Write-Host "============================================================" -ForegroundColor Green
+  Write-Host "  Author   : 鸿枫 (hongmaple) · https://scale-os.hongmaple.top/" -ForegroundColor DarkGray
+  Write-Host "  Changelog: https://hongmaple0820.github.io/memloom/#changelog" -ForegroundColor DarkGray
+  Write-Host "  Roadmap  : https://hongmaple0820.github.io/memloom/#roadmap" -ForegroundColor DarkGray
+  Write-Host "  Issues   : https://github.com/hongmaple0820/memloom/issues" -ForegroundColor DarkGray
+  Write-Host "  If Memloom helps you, a GitHub star goes a long way." -ForegroundColor DarkGray
   Write-Host "============================================================" -ForegroundColor Green
 }
 

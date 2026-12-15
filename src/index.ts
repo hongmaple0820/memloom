@@ -368,8 +368,29 @@ export {
   type SetupAgentCandidate,
   type SetupExecutionResult,
   type SetupPlan,
+  type SetupProgressEvent,
   type WizardLang,
 } from "./system/setup-wizard.js";
+export {
+  MEMLOOM_BRAND,
+  cliVersion,
+  createLineReader,
+  createStyler,
+  isInteractiveTerminal,
+  renderBrandBanner,
+  renderBrandFooter,
+  renderProgressLine,
+  renderStepHeading,
+  type CliLang,
+  type Styler,
+} from "./system/cli-ui.js";
+export {
+  runInteractiveHub,
+  runInteractiveSetupFlow,
+  runInteractiveUninstallFlow,
+  runInteractiveUpdateFlow,
+  type InteractiveFlowOptions,
+} from "./system/cli-hub.js";
 export {
   buildCompositionSnapshot,
   loadCustomExtensions,

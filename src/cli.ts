@@ -7,7 +7,6 @@ import {
   detectWizardLang,
   executeFullUninstall,
   executeSetupPlan,
-  formatSetupSummary,
   inspectStorageScope,
   inspectVersionStatus,
   installAllDetectedPlugins,
@@ -20,7 +19,6 @@ import {
   planFullUninstall,
   resolveExplicitAgentsArg,
   runAutoUpdateCycle,
-  runInteractiveSetupWizard,
   runRecallBenchmark,
   scaffoldTeamPack,
   startStudioServer,
@@ -31,6 +29,13 @@ import {
   type StorageScopeKind,
 } from "./index.js";
 import type { TaskPriority, TaskStatus } from "./types.js";
+import { cliVersion, createStyler, isInteractiveTerminal, MEMLOOM_BRAND, renderBrandBanner } from "./system/cli-ui.js";
+import {
+  runInteractiveHub,
+  runInteractiveSetupFlow,
+  runInteractiveUninstallFlow,
+  runInteractiveUpdateFlow,
+} from "./system/cli-hub.js";
 
 function parseFlags(argv: string[]): { positional: string[]; flags: Record<string, string | boolean> } {
   const positional: string[] = [];
@@ -41,6 +46,8 @@ function parseFlags(argv: string[]): { positional: string[]; flags: Record<strin
       flags.yes = true;
     } else if (tok === "-h") {
       flags.help = true;
+    } else if (tok === "-v") {
+      flags.version = true;
     } else if (tok.startsWith("--")) {
       const eq = tok.indexOf("=");
       if (eq > 0) {
@@ -83,7 +90,16 @@ function installZcodePlugin(targetDir?: string): string {
 }
 
 function printHelp(): void {
-  console.log(`memloom — Local-first, cross-agent memory, task, and session continuity engine
+  const styler = createStyler(process.stdout);
+  for (const line of renderBrandBanner({ lang: "zh", styler })) console.log(line);
+  console.log(`  memloom — 本地优先的跨 Agent 记忆、任务与会话续接引擎
+
+快速开始（在交互式终端运行，全程有默认值与步骤提示）:
+  memloom                      # 交互式控制中心：安装 / 更新 / Studio / 体检 / 卸载
+  memloom setup                # 交互式安装向导（13 Agent 自动探测，--yes 走纯 JSON）
+  memloom update               # 检查更新 → 确认 → 同步运行时 → 结果总结
+  memloom uninstall            # 卸载预览 → 确认 → 默认保留个人记忆数据
+  memloom -v | --version       # 打印版本与作者信息
 
 Usage:
   memloom status
@@ -145,12 +161,40 @@ Usage:
   memloom update [--remote] [--check-only] [--auto]
   memloom setup [--yes|-y] [--agents <all|detected|none|id1,id2>] [--scope <auto|global-mnemon|global-memloom|workspace|workspaces|custom>] [--path <dir>] [--no-hooks] [--open-studio] [--no-open] [--json] [--lang zh|en]
 `);
+  console.log(`  ${MEMLOOM_BRAND.license} · ${MEMLOOM_BRAND.author} · ${MEMLOOM_BRAND.authorUrl}`);
+  console.log(`  ${MEMLOOM_BRAND.siteUrl} · ${MEMLOOM_BRAND.repoUrl}`);
 }
 
 async function main(): Promise<void> {
   const { positional, flags } = parseFlags(process.argv.slice(2));
   const cmd = positional[0];
-  if (!cmd || cmd === "help" || flags.help) {
+  if (flags.version && !cmd) {
+    console.log(`Memloom v${cliVersion()} · ${MEMLOOM_BRAND.author} · ${MEMLOOM_BRAND.siteUrl} · ${MEMLOOM_BRAND.license}`);
+    return;
+  }
+  if (flags.help && !cmd) {
+    printHelp();
+    return;
+  }
+  if (!cmd) {
+    if (isInteractiveTerminal()) {
+      await runInteractiveHub({
+        lang: detectWizardLang(strFlag(flags, "lang")),
+        homeDir: strFlag(flags, "home-dir") || os.homedir(),
+        vaultHome: strFlag(flags, "home"),
+        workspacePath: strFlag(flags, "workspace") || process.cwd(),
+        openBrowser: !flags["no-open"],
+      });
+      return;
+    }
+    printHelp();
+    return;
+  }
+  if (cmd === "help") {
+    printHelp();
+    return;
+  }
+  if (flags.help) {
     printHelp();
     return;
   }
@@ -166,26 +210,15 @@ async function main(): Promise<void> {
     const shouldInteractive = Boolean(flags.interactive) || (isTTY && !nonInteractive);
 
     if (shouldInteractive) {
-      const wiz = await runInteractiveSetupWizard({
+      await runInteractiveSetupFlow({
         homeDir,
         vaultHome,
         workspacePath,
         lang,
         defaultWithHooks: !flags["no-hooks"],
         defaultOpenStudio: !flags["no-open"],
-      });
-      if (wiz.cancelled || !wiz.plan) return;
-      const result = await executeSetupPlan(wiz.plan, {
-        homeDir,
-        vaultHome,
-        workspacePath,
         openBrowser: !flags["no-open"],
       });
-      if (flags.json) {
-        console.log(JSON.stringify(result, null, 2));
-      } else {
-        console.log(formatSetupSummary(result, lang));
-      }
       return;
     }
 
@@ -822,6 +855,20 @@ async function main(): Promise<void> {
     case "uninstall": {
       const dryRun = Boolean(flags["dry-run"]);
       const purgeData = Boolean(flags["purge-data"]);
+      if (
+        !dryRun &&
+        !purgeData &&
+        !flags.yes &&
+        !flags.json &&
+        isInteractiveTerminal()
+      ) {
+        await runInteractiveUninstallFlow({
+          engine,
+          lang: detectWizardLang(strFlag(flags, "lang")),
+          homeDir: strFlag(flags, "home-dir") || os.homedir(),
+        });
+        return;
+      }
       if (purgeData && !flags.yes && !dryRun) {
         console.error("Refusing to purge user memory data without '--yes'. Pass '--dry-run' first to preview.");
         process.exit(1);
@@ -849,6 +896,14 @@ async function main(): Promise<void> {
       if (flags["check-only"]) {
         const report = await inspectVersionStatus(engine, { checkRemote: true });
         console.log(JSON.stringify({ report }, null, 2));
+        return;
+      }
+      if (!flags.json && isInteractiveTerminal()) {
+        await runInteractiveUpdateFlow({
+          engine,
+          lang: detectWizardLang(strFlag(flags, "lang")),
+          homeDir: strFlag(flags, "home-dir") || os.homedir(),
+        });
         return;
       }
       const sync = syncAllRuntimes(engine, { installPluginFn: installAntigravityPlugin });
