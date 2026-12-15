@@ -1726,18 +1726,23 @@ body {
   body,
   #app-root {
     height: auto;
-    overflow: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
   }
   .studio {
     height: auto;
     max-height: none;
-    overflow: visible;
+    max-width: 100%;
+    overflow-x: hidden;
+    overflow-y: visible;
     grid-template-columns: 1fr;
   }
   .stage {
     height: auto;
     max-height: none;
-    overflow: visible;
+    max-width: 100%;
+    overflow-x: hidden;
+    overflow-y: visible;
   }
   .stage-body,
   .view-shell,
@@ -1747,22 +1752,25 @@ body {
   .market-scroll {
     overflow: visible;
     height: auto;
+    max-width: 100%;
   }
   .gov-bar-wrap {
     position: sticky;
     top: 0;
-    padding-left: 14px;
-    padding-right: 14px;
+    padding-left: 12px;
+    padding-right: 12px;
+    max-width: 100%;
   }
   .view-header,
   .market-toolbar {
-    padding-left: 14px;
-    padding-right: 14px;
+    padding-left: 12px;
+    padding-right: 12px;
+    max-width: 100%;
   }
   .view-scroll,
   .view-body-fixed {
-    padding-left: 14px;
-    padding-right: 14px;
+    padding-left: 12px;
+    padding-right: 12px;
   }
   .kpi-strip {
     grid-template-columns: 1fr;
@@ -1772,7 +1780,8 @@ body {
   }
   .graph-shell,
   .md-workspace,
-  .grid-2 {
+  .grid-2,
+  .md-editor-split {
     grid-template-columns: 1fr;
     height: auto;
     overflow: visible;
@@ -1781,6 +1790,12 @@ body {
     height: auto;
     min-height: 280px;
     overflow: visible;
+  }
+  .narrow-only-btn {
+    display: inline-flex !important;
+  }
+  .narrow-hide {
+    display: none !important;
   }
   .rail {
     position: static;
@@ -2465,4 +2480,85 @@ body {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px;
+}
+
+/* v5.8 VirtualList, Split Markdown Editor, Batch Bar & Source Health */
+.kn-item-fixed {
+  height: 86px;
+  min-height: 86px;
+  max-height: 86px;
+  margin-bottom: 4px;
+  flex-shrink: 0;
+  overflow: hidden;
+  justify-content: center;
+}
+
+.kn-item-fixed-vault {
+  height: 78px;
+  min-height: 78px;
+  max-height: 78px;
+  margin-bottom: 4px;
+  flex-shrink: 0;
+  overflow: hidden;
+  justify-content: center;
+}
+
+.modal-card-wide {
+  max-width: min(920px, 96vw);
+}
+
+.md-editor-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.md-editor-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.md-preview-pane {
+  border: 1px solid var(--line-1);
+  border-radius: 8px;
+  background: var(--surface-0);
+  padding: 10px 12px;
+  min-height: 260px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.batch-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-border);
+  margin-bottom: 10px;
+}
+
+.source-err-banner {
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  background: var(--warn-soft);
+  border: 1px solid color-mix(in srgb, var(--warn) 38%, var(--line-1));
+  color: var(--warn);
+  font-size: 12px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.narrow-only-btn {
+  display: none;
 }

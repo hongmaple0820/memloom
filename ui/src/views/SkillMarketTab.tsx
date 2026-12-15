@@ -3,7 +3,13 @@ import { callServer, type TranslatorFn } from "../api/client.js";
 import { Drawer } from "../components/Drawer.js";
 import { Icon } from "../components/Icon.js";
 import { Switch } from "../components/Switch.js";
-import { fmtBytes, type DashboardPayload } from "../../ui-helpers.js";
+import { fmtBytes, fmtDate, type DashboardPayload } from "../../ui-helpers.js";
+
+interface MarketSourceError {
+  sourceId: string;
+  label: string;
+  error: string;
+}
 
 interface MarketItem {
   slug: string;
@@ -101,6 +107,8 @@ export function SkillMarketTab(props: {
   const [items, setItems] = useState<MarketItem[]>([]);
   const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>({});
   const [sources, setSources] = useState(props.data.marketSources ?? []);
+  const [sourceErrors, setSourceErrors] = useState<MarketSourceError[]>([]);
+  const [syncingSourceId, setSyncingSourceId] = useState("");
   const [searching, setSearching] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize] = useState(20);
@@ -130,6 +138,7 @@ export function SkillMarketTab(props: {
         page: number;
         totalPages: number;
         categoryCounts: Record<string, number>;
+        sourceErrors: MarketSourceError[];
       }
     >
   >(new Map());
@@ -157,6 +166,7 @@ export function SkillMarketTab(props: {
       setPage(cached.page);
       setTotalPages(cached.totalPages);
       setCategoryCounts(cached.categoryCounts);
+      setSourceErrors(cached.sourceErrors);
       setSearching(false);
       return;
     }
@@ -179,11 +189,13 @@ export function SkillMarketTab(props: {
       const nextPage = typeof res.page === "number" ? res.page : 1;
       const nextTotalPages = typeof res.totalPages === "number" ? res.totalPages : 0;
       const nextCatCounts = (res.categoryCounts as Record<string, number> | undefined) || {};
+      const nextSourceErrors = Array.isArray(res.sourceErrors) ? (res.sourceErrors as MarketSourceError[]) : [];
       setItems(nextItems);
       setTotal(nextTotal);
       setPage(nextPage);
       setTotalPages(nextTotalPages);
       setCategoryCounts(nextCatCounts);
+      setSourceErrors(nextSourceErrors);
       if (Array.isArray(res.sources)) setSources(res.sources as typeof sources);
       cacheRef.current.set(cacheKey, {
         items: nextItems,
@@ -191,6 +203,7 @@ export function SkillMarketTab(props: {
         page: nextPage,
         totalPages: nextTotalPages,
         categoryCounts: nextCatCounts,
+        sourceErrors: nextSourceErrors,
       });
     } catch (err) {
       if (mountedRef.current && seq === reqSeqRef.current) props.onToast(String(err), true);
@@ -527,6 +540,23 @@ export function SkillMarketTab(props: {
           setShowBackTop(top > 260);
         }}
       >
+        {sourceErrors.length > 0 && (
+          <div class="source-err-banner">
+            <div class="row" style={{ gap: "8px", minWidth: 0, flex: 1 }}>
+              <Icon name="alert" size={14} />
+              <div style={{ minWidth: 0 }}>
+                <strong>{t("marketSourceErrorsTitle")}</strong>
+                <div class="mono" style={{ fontSize: "11px", wordBreak: "break-word" }}>
+                  {sourceErrors.map((e) => `${e.label}: ${e.error}`).join(" · ")}
+                </div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-sm" onClick={() => setSourcesDrawer(true)}>
+              {t("btnManageSources", { count: sources.filter((s) => s.enabled).length })}
+            </button>
+          </div>
+        )}
+
         {searching && items.length === 0 ? (
           <div class="skeleton-grid">
             {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -735,8 +765,34 @@ export function SkillMarketTab(props: {
                     <span class="chip">{src.kind}</span>
                   </div>
                   <div class="mono" style={{ marginTop: "3px", wordBreak: "break-all" }}>{src.location}</div>
+                  {src.lastSyncedAt && (
+                    <div class="mono" style={{ fontSize: "11px", color: "var(--ink-3)", marginTop: "2px" }}>
+                      {t("marketLastSynced", { time: fmtDate(src.lastSyncedAt) })}
+                    </div>
+                  )}
                 </div>
                 <div class="row" style={{ flexShrink: 0 }}>
+                  <button
+                    type="button"
+                    class={`btn btn-sm ${syncingSourceId === src.id ? "is-loading" : ""}`}
+                    disabled={Boolean(syncingSourceId)}
+                    onClick={async () => {
+                      setSyncingSourceId(src.id);
+                      try {
+                        const res = await callServer("memloom_app_skill_action", { op: "market_refresh", id: src.id });
+                        if (Array.isArray(res.sources)) setSources(res.sources as typeof sources);
+                        cacheRef.current.clear();
+                        await runSearch(query, category, 1, stateFilter, sortBy, true);
+                      } catch (err) {
+                        props.onToast(String(err), true);
+                      } finally {
+                        if (mountedRef.current) setSyncingSourceId("");
+                      }
+                    }}
+                  >
+                    <Icon name="refresh" size={12} />
+                    <span>{t("btnSyncSource")}</span>
+                  </button>
                   <Switch
                     checked={src.enabled}
                     onChange={async () => {

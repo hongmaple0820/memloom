@@ -44,6 +44,12 @@ export interface MarketSourceEntry {
   lastSyncedAt?: string;
 }
 
+export interface MarketSourceError {
+  sourceId: string;
+  label: string;
+  error: string;
+}
+
 export interface MarketSecurityAudit {
   auditor: string;
   verdict: "pass" | "warn" | "fail";
@@ -364,6 +370,7 @@ export class SkillMarketClient {
   private proxyFetch: typeof fetch;
   private sourceItemsCache = new Map<string, { ts: number; items: MarketSkillItem[] }>();
   private skillsShQueryCache = new Map<string, { ts: number; items: MarketSkillItem[] }>();
+  private lastErrors: MarketSourceError[] = [];
   private static readonly SOURCE_CACHE_TTL_MS = 90_000;
   private static readonly SKILLS_SH_CACHE_TTL_MS = 45_000;
 
@@ -373,6 +380,10 @@ export class SkillMarketClient {
     this.cacheDir = path.join(this.marketDir, "cache");
     fs.mkdirSync(this.cacheDir, { recursive: true });
     this.proxyFetch = createProxyAwareFetch();
+  }
+
+  getLastSourceErrors(): MarketSourceError[] {
+    return [...this.lastErrors];
   }
 
   clearMemoryCache(): void {
@@ -605,10 +616,10 @@ export class SkillMarketClient {
     };
   }
 
-  private async collectMarketResults(
+  private async collectMarketResultsWithDiagnostics(
     query: string,
     fetcherOrOptions: typeof fetch | { category?: string; fetcher?: typeof fetch } = fetch,
-  ): Promise<MarketSkillItem[]> {
+  ): Promise<{ items: MarketSkillItem[]; sourceErrors: MarketSourceError[] }> {
     const opts = typeof fetcherOrOptions === "function" ? { fetcher: fetcherOrOptions } : fetcherOrOptions;
     const isCustomFetcher = opts.fetcher !== undefined && opts.fetcher !== fetch;
     const fetcher = opts.fetcher ?? fetch;
@@ -617,6 +628,7 @@ export class SkillMarketClient {
     const q = query.trim().toLowerCase();
     const sources = this.listSources().filter((s) => s.enabled);
     const now = Date.now();
+    const sourceErrors: MarketSourceError[] = [];
 
     const matchesQueryAndCat = (item: MarketSkillItem): boolean => {
       if (catFilter && catFilter !== "all" && item.category !== catFilter) return false;
@@ -627,8 +639,9 @@ export class SkillMarketClient {
     };
 
     const getCachedOrFetch = async (
+      src: MarketSourceEntry,
       cacheKey: string,
-      loader: () => Promise<MarketSkillItem[]>,
+      loader: (onErr: (msg: string) => void) => Promise<MarketSkillItem[]>,
     ): Promise<MarketSkillItem[]> => {
       if (!isCustomFetcher) {
         const hit = this.sourceItemsCache.get(cacheKey);
@@ -636,8 +649,13 @@ export class SkillMarketClient {
           return hit.items;
         }
       }
-      const items = await loader();
-      if (!isCustomFetcher) {
+      let errMsg = "";
+      const items = await loader((msg) => {
+        errMsg = msg;
+      });
+      if (errMsg) {
+        sourceErrors.push({ sourceId: src.id, label: src.label, error: errMsg });
+      } else if (!isCustomFetcher) {
         this.sourceItemsCache.set(cacheKey, { ts: Date.now(), items });
       }
       return items;
@@ -654,21 +672,21 @@ export class SkillMarketClient {
     for (const src of sources) {
       if (src.kind === "well-known") {
         remoteTasks.push(
-          getCachedOrFetch(`wk:${src.id}:${src.location}`, () => this.fetchWellKnownIndex(src, effectiveFetch)).then(
-            (items) => items.filter(matchesQueryAndCat),
-          ),
+          getCachedOrFetch(src, `wk:${src.id}:${src.location}`, (onErr) =>
+            this.fetchWellKnownIndex(src, effectiveFetch, onErr),
+          ).then((items) => items.filter(matchesQueryAndCat)),
         );
       } else if (src.kind === "github") {
         remoteTasks.push(
-          getCachedOrFetch(`gh:${src.id}:${src.location}`, () => this.fetchGitHubRepoSkills(src, effectiveFetch)).then(
-            (items) => items.filter(matchesQueryAndCat),
-          ),
+          getCachedOrFetch(src, `gh:${src.id}:${src.location}`, (onErr) =>
+            this.fetchGitHubRepoSkills(src, effectiveFetch, onErr),
+          ).then((items) => items.filter(matchesQueryAndCat)),
         );
       } else if (src.kind === "registry-json") {
         remoteTasks.push(
-          getCachedOrFetch(`reg:${src.id}:${src.location}`, () => this.fetchRegistryJson(src, effectiveFetch)).then(
-            (items) => items.filter(matchesQueryAndCat),
-          ),
+          getCachedOrFetch(src, `reg:${src.id}:${src.location}`, (onErr) =>
+            this.fetchRegistryJson(src, effectiveFetch, onErr),
+          ).then((items) => items.filter(matchesQueryAndCat)),
         );
       } else if (src.kind === "skills-sh" && q.length >= 2) {
         remoteTasks.push(
@@ -679,8 +697,13 @@ export class SkillMarketClient {
                 return hit.items;
               }
             }
-            const shItems = await this.searchSkillsSh(q, effectiveFetch);
-            if (!isCustomFetcher) {
+            let shErr = "";
+            const shItems = await this.searchSkillsSh(q, effectiveFetch, (msg) => {
+              shErr = msg;
+            });
+            if (shErr) {
+              sourceErrors.push({ sourceId: src.id, label: src.label, error: shErr });
+            } else if (!isCustomFetcher) {
               this.skillsShQueryCache.set(q, { ts: Date.now(), items: shItems });
             }
             return shItems;
@@ -700,7 +723,16 @@ export class SkillMarketClient {
       }
     }
 
-    return results;
+    this.lastErrors = sourceErrors;
+    return { items: results, sourceErrors };
+  }
+
+  private async collectMarketResults(
+    query: string,
+    fetcherOrOptions: typeof fetch | { category?: string; fetcher?: typeof fetch } = fetch,
+  ): Promise<MarketSkillItem[]> {
+    const { items } = await this.collectMarketResultsWithDiagnostics(query, fetcherOrOptions);
+    return items;
   }
 
   async searchMarket(
@@ -717,9 +749,13 @@ export class SkillMarketClient {
   ): Promise<{
     items: MarketSkillItem[];
     categoryCounts: Record<string, number>;
+    sourceErrors: MarketSourceError[];
   }> {
     const opts = typeof fetcherOrOptions === "function" ? { fetcher: fetcherOrOptions } : fetcherOrOptions;
-    const allForQuery = await this.collectMarketResults(query, { fetcher: opts.fetcher, category: "all" });
+    const { items: allForQuery, sourceErrors } = await this.collectMarketResultsWithDiagnostics(query, {
+      fetcher: opts.fetcher,
+      category: "all",
+    });
     const categoryCounts: Record<string, number> = { all: allForQuery.length };
     for (const item of allForQuery) {
       if (item.category) {
@@ -731,7 +767,7 @@ export class SkillMarketClient {
       catFilter && catFilter !== "all"
         ? allForQuery.filter((item) => item.sourceId === "skills-sh" || item.category === catFilter)
         : allForQuery;
-    return { items, categoryCounts };
+    return { items, categoryCounts, sourceErrors };
   }
 
   async searchMarketPaged(
@@ -744,11 +780,12 @@ export class SkillMarketClient {
     pageSize: number;
     totalPages: number;
     categoryCounts: Record<string, number>;
+    sourceErrors: MarketSourceError[];
   }> {
     const opts = typeof fetcherOrOptions === "function" ? { fetcher: fetcherOrOptions } : fetcherOrOptions;
     const page = typeof opts.page === "number" && opts.page > 0 ? Math.floor(opts.page) : 1;
     const pageSize = typeof opts.pageSize === "number" && opts.pageSize > 0 ? Math.min(Math.floor(opts.pageSize), 100) : 20;
-    const { items: results, categoryCounts } = await this.searchMarketAll(query, opts);
+    const { items: results, categoryCounts, sourceErrors } = await this.searchMarketAll(query, opts);
     const total = results.length;
     const totalPages = Math.max(1, Math.ceil(total / pageSize));
     const safePage = Math.min(page, totalPages);
@@ -760,34 +797,51 @@ export class SkillMarketClient {
       pageSize,
       totalPages,
       categoryCounts,
+      sourceErrors,
     };
   }
 
-  private async fetchRegistryJson(src: MarketSourceEntry, fetcher: typeof fetch): Promise<MarketSkillItem[]> {
+  private async fetchRegistryJson(
+    src: MarketSourceEntry,
+    fetcher: typeof fetch,
+    onError?: (msg: string) => void,
+  ): Promise<MarketSkillItem[]> {
     try {
       let raw: unknown;
       if (/^https?:\/\//i.test(src.location)) {
         const res = await fetcher(src.location, { signal: AbortSignal.timeout(10_000) });
-        if (!res.ok) return [];
+        if (!res.ok) {
+          onError?.(`HTTP ${res.status}`);
+          return [];
+        }
         raw = await res.json();
       } else if (fs.existsSync(src.location)) {
         raw = JSON.parse(fs.readFileSync(src.location, "utf8"));
       } else {
+        onError?.("File not found");
         return [];
       }
 
       return this.parseRegistrySkills(raw, src);
-    } catch {
+    } catch (err) {
+      onError?.(err instanceof Error ? err.message : String(err));
       return [];
     }
   }
 
-  async fetchWellKnownIndex(src: MarketSourceEntry, fetcher: typeof fetch = fetch): Promise<MarketSkillItem[]> {
+  async fetchWellKnownIndex(
+    src: MarketSourceEntry,
+    fetcher: typeof fetch = fetch,
+    onError?: (msg: string) => void,
+  ): Promise<MarketSkillItem[]> {
     const base = src.location.replace(/\/+$/, "");
     const indexUrl = base.endsWith("index.json") ? base : `${base}/.well-known/agent-skills/index.json`;
     try {
       const res = await fetcher(indexUrl, { signal: AbortSignal.timeout(10_000) });
-      if (!res.ok) return [];
+      if (!res.ok) {
+        onError?.(`HTTP ${res.status}`);
+        return [];
+      }
       const data = (await res.json()) as {
         skills?: Array<{
           name?: string;
@@ -824,15 +878,23 @@ export class SkillMarketClient {
         });
       }
       return out;
-    } catch {
+    } catch (err) {
+      onError?.(err instanceof Error ? err.message : String(err));
       return [];
     }
   }
 
-  private async fetchGitHubRepoSkills(src: MarketSourceEntry, fetcher: typeof fetch): Promise<MarketSkillItem[]> {
+  private async fetchGitHubRepoSkills(
+    src: MarketSourceEntry,
+    fetcher: typeof fetch,
+    onError?: (msg: string) => void,
+  ): Promise<MarketSkillItem[]> {
     const clean = src.location.replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/\/+$/, "");
     const [owner, repo] = clean.split("/");
-    if (!owner || !repo) return [];
+    if (!owner || !repo) {
+      onError?.("Invalid GitHub repo");
+      return [];
+    }
 
     const headers: Record<string, string> = {
       Accept: "application/vnd.github+json",
@@ -852,7 +914,10 @@ export class SkillMarketClient {
             headers,
             signal: AbortSignal.timeout(10_000),
           }));
-      if (!res.ok) return [];
+      if (!res.ok) {
+        onError?.(`HTTP ${res.status}`);
+        return [];
+      }
       const data = (await res.json()) as { tree?: Array<{ path?: string; type?: string }> };
       if (!Array.isArray(data.tree)) return [];
 
@@ -876,17 +941,25 @@ export class SkillMarketClient {
         });
       }
       return out.slice(0, 100);
-    } catch {
+    } catch (err) {
+      onError?.(err instanceof Error ? err.message : String(err));
       return [];
     }
   }
 
-  private async searchSkillsSh(query: string, fetcher: typeof fetch): Promise<MarketSkillItem[]> {
+  private async searchSkillsSh(
+    query: string,
+    fetcher: typeof fetch,
+    onError?: (msg: string) => void,
+  ): Promise<MarketSkillItem[]> {
     try {
       const res = await fetcher(`https://skills.sh/api/search?q=${encodeURIComponent(query)}&limit=30`, {
         signal: AbortSignal.timeout(8_000),
       });
-      if (!res.ok) return [];
+      if (!res.ok) {
+        onError?.(`HTTP ${res.status}`);
+        return [];
+      }
       const data = (await res.json()) as {
         skills?: Array<{
           id?: string;
@@ -934,7 +1007,8 @@ export class SkillMarketClient {
         } satisfies MarketSkillItem;
       });
       return parsed.sort((a, b) => (b.installs ?? 0) - (a.installs ?? 0));
-    } catch {
+    } catch (err) {
+      onError?.(err instanceof Error ? err.message : String(err));
       return [];
     }
   }

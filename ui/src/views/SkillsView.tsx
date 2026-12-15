@@ -2,7 +2,9 @@ import { useMemo, useState } from "preact/hooks";
 import { callServer, loadSavedDeployTargets, saveDeployTargets, type TranslatorFn } from "../api/client.js";
 import { ConfirmButton } from "../components/ConfirmButton.js";
 import { Icon } from "../components/Icon.js";
+import { Modal } from "../components/Modal.js";
 import { Switch } from "../components/Switch.js";
+import { VirtualList } from "../components/VirtualList.js";
 import { fmtBytes, fmtDate, renderMarkdownSafe, type DashboardPayload, type SkillItem } from "../../ui-helpers.js";
 import { SkillEvalsTab } from "./SkillEvalsTab.js";
 import { SkillEvidenceTab } from "./SkillEvidenceTab.js";
@@ -29,6 +31,8 @@ export function SkillsView(props: {
   const [deployTargets, setDeployTargets] = useState<Record<string, boolean>>(() => loadSavedDeployTargets());
   const [evalSlug, setEvalSlug] = useState<string | undefined>(undefined);
   const [busyKey, setBusyKey] = useState("");
+  const [scrollToIdx, setScrollToIdx] = useState<number | undefined>(undefined);
+  const [narrowDetail, setNarrowDetail] = useState(false);
 
   // Skill editor modal state
   const [editorMode, setEditorMode] = useState<"new" | "edit" | "fork" | null>(null);
@@ -61,9 +65,11 @@ export function SkillsView(props: {
     setQuery("");
     setEcoFilter("all");
     setSubTab("lib");
-    const hit =
-      d.skills.find((s) => s.slug === slug && s.ecosystem === "memloom") ||
-      d.skills.find((s) => s.slug === slug);
+    const hitIdx = d.skills.findIndex((s) => s.slug === slug && s.ecosystem === "memloom");
+    const fallbackIdx = hitIdx >= 0 ? hitIdx : d.skills.findIndex((s) => s.slug === slug);
+    const hit = fallbackIdx >= 0 ? d.skills[fallbackIdx] : undefined;
+    if (fallbackIdx >= 0) setScrollToIdx(fallbackIdx);
+    setNarrowDetail(true);
     if (hit) {
       await props.onSelectSkill(hit.id);
     } else {
@@ -121,7 +127,7 @@ export function SkillsView(props: {
       {subTab === "lib" && (
         <div class="view-body-fixed">
           <div class="md-workspace">
-            <div class="kn-sidebar">
+            <div class={`kn-sidebar ${narrowDetail ? "narrow-hide" : ""}`}>
               <div class="kn-controls">
                 <div class="search-box">
                   <span class="search-box-ico"><Icon name="search" size={13} /></span>
@@ -150,53 +156,63 @@ export function SkillsView(props: {
                   ))}
                 </select>
               </div>
-              <div class="kn-list">
-                {filtered.length === 0 ? (
-                  <div class="empty-box" style={{ marginTop: "4px" }}>{t("noResults")}</div>
-                ) : (
-                  filtered.map((sk) => (
-                    <div
-                      key={sk.id}
-                      class={`kn-item ${cur?.id === sk.id ? "selected" : ""}`}
-                      onClick={() => void props.onSelectSkill(sk.id)}
-                    >
-                      <div class="row" style={{ justifyContent: "space-between", width: "100%" }}>
-                        <span class="kn-item-title">{sk.name}</span>
-                        <Switch
-                          checked={sk.enabled}
-                          onChange={async () => {
-                            const nextEnabled = !sk.enabled;
-                            props.onOptimisticPatch?.((prev) => ({
-                              ...prev,
-                              skills: prev.skills.map((item) => (item.id === sk.id ? { ...item, enabled: nextEnabled } : item)),
-                            }));
-                            try {
-                              await callServer("memloom_app_skill_action", { op: "toggle", id: sk.id, enabled: nextEnabled });
-                              await props.onRefresh();
-                            } catch (err) {
-                              props.onToast(String(err), true);
-                              await props.onRefresh();
-                            }
-                          }}
-                        />
-                      </div>
-                      <div class="row">
-                        <span class={`chip ${sk.ecosystem === "memloom" ? "chip-brand" : ""}`}>{sk.ecosystem}</span>
-                        <span class={`chip ${sk.isSymlink ? "chip-warn" : "chip-ok"}`}>{sk.isSymlink ? t("badgeSymlink") : t("badgeEditable")}</span>
-                        {sk.pendingSuggestions ? (
-                          <span class="chip chip-indigo">{t("badgePendingDrafts", { count: sk.pendingSuggestions })}</span>
-                        ) : null}
-                      </div>
-                      <div style={{ fontSize: "11.5px", color: "var(--ink-3)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
-                        {sk.description}
-                      </div>
+              <VirtualList
+                items={filtered}
+                itemHeight={90}
+                overscan={6}
+                scrollToIndex={scrollToIdx}
+                empty={<div class="empty-box" style={{ marginTop: "4px" }}>{t("noResults")}</div>}
+                renderItem={(sk) => (
+                  <div
+                    key={sk.id}
+                    class={`kn-item kn-item-fixed ${cur?.id === sk.id ? "selected" : ""}`}
+                    onClick={() => {
+                      setNarrowDetail(true);
+                      void props.onSelectSkill(sk.id);
+                    }}
+                  >
+                    <div class="row" style={{ justifyContent: "space-between", width: "100%" }}>
+                      <span class="kn-item-title" style={{ WebkitLineClamp: 1 }}>{sk.name}</span>
+                      <Switch
+                        checked={sk.enabled}
+                        onChange={async () => {
+                          const nextEnabled = !sk.enabled;
+                          props.onOptimisticPatch?.((prev) => ({
+                            ...prev,
+                            skills: prev.skills.map((item) => (item.id === sk.id ? { ...item, enabled: nextEnabled } : item)),
+                          }));
+                          try {
+                            await callServer("memloom_app_skill_action", { op: "toggle", id: sk.id, enabled: nextEnabled });
+                            await props.onRefresh();
+                          } catch (err) {
+                            props.onToast(String(err), true);
+                            await props.onRefresh();
+                          }
+                        }}
+                      />
                     </div>
-                  ))
+                    <div class="row">
+                      <span class={`chip ${sk.ecosystem === "memloom" ? "chip-brand" : ""}`}>{sk.ecosystem}</span>
+                      <span class={`chip ${sk.isSymlink ? "chip-warn" : "chip-ok"}`}>{sk.isSymlink ? t("badgeSymlink") : t("badgeEditable")}</span>
+                      {sk.pendingSuggestions ? (
+                        <span class="chip chip-indigo">{t("badgePendingDrafts", { count: sk.pendingSuggestions })}</span>
+                      ) : null}
+                    </div>
+                    <div style={{ fontSize: "11.5px", color: "var(--ink-3)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      {sk.description}
+                    </div>
+                  </div>
                 )}
-              </div>
+              />
             </div>
 
-            <div class="kn-detail">
+            <div class={`kn-detail ${!narrowDetail ? "narrow-hide" : ""}`}>
+              <div class="row narrow-only-btn" style={{ marginBottom: "10px" }}>
+                <button type="button" class="btn btn-sm" onClick={() => setNarrowDetail(false)}>
+                  <Icon name="chevronLeft" size={12} />
+                  <span>{t("btnBackToList")}</span>
+                </button>
+              </div>
               {!cur ? (
                 <div class="empty-box">{t("skillSelectEmpty")}</div>
               ) : (
@@ -583,50 +599,48 @@ export function SkillsView(props: {
         </div>
       )}
 
-      {editorMode && (
-        <div class="overlay" onClick={(e) => { if (e.target === e.currentTarget) setEditorMode(null); }}>
-          <div class="modal-card" role="dialog" aria-modal="true">
-            <div class="modal-head">
-              <h2>{editorMode === "new" ? t("btnNewSkill") : editorMode === "fork" ? t("btnForkSkill") : t("btnEdit")}</h2>
-              <button type="button" class="btn btn-sm" onClick={() => setEditorMode(null)}><Icon name="x" size={14} /></button>
-            </div>
-            <div class="field"><label>{t("lblSkillSlug")}</label><input class="input" value={skSlug} onInput={(e) => setSkSlug((e.currentTarget as HTMLInputElement).value)} /></div>
-            <div class="field"><label>{t("lblSkillDesc")}</label><input class="input" value={skDesc} onInput={(e) => setSkDesc((e.currentTarget as HTMLInputElement).value)} /></div>
-            <div class="field"><label>{t("lblSkillBody")}</label><textarea class="textarea" style={{ minHeight: "180px" }} value={skBody} onInput={(e) => setSkBody((e.currentTarget as HTMLTextAreaElement).value)} /></div>
-            <div class="modal-foot">
-              <button type="button" class="btn" onClick={() => setEditorMode(null)}>{t("btnCancel")}</button>
-              <button
-                type="button"
-                class={`btn btn-primary ${busyKey === "save-skill" ? "is-loading" : ""}`}
-                disabled={!skSlug.trim() || busyKey === "save-skill"}
-                onClick={async () => {
-                  setBusyKey("save-skill");
-                  try {
-                    const res = await callServer("memloom_app_skill_action", {
-                      op: "save",
-                      id: editorMode === "edit" && cur ? cur.id : undefined,
-                      slug: skSlug.trim(),
-                      name: skSlug.trim(),
-                      description: skDesc,
-                      body: skBody,
-                    });
-                    setEditorMode(null);
-                    await props.onRefresh();
-                    const savedSk = res.skill as SkillItem | undefined;
-                    if (savedSk?.id) await props.onSelectSkill(savedSk.id);
-                  } catch (err) {
-                    props.onToast(String(err), true);
-                  } finally {
-                    setBusyKey("");
-                  }
-                }}
-              >
-                {t("btnSave")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Modal
+        open={Boolean(editorMode)}
+        title={editorMode === "new" ? t("btnNewSkill") : editorMode === "fork" ? t("btnForkSkill") : t("btnEdit")}
+        onClose={() => setEditorMode(null)}
+        footer={
+          <>
+            <button type="button" class="btn" onClick={() => setEditorMode(null)}>{t("btnCancel")}</button>
+            <button
+              type="button"
+              class={`btn btn-primary ${busyKey === "save-skill" ? "is-loading" : ""}`}
+              disabled={!skSlug.trim() || busyKey === "save-skill"}
+              onClick={async () => {
+                setBusyKey("save-skill");
+                try {
+                  const res = await callServer("memloom_app_skill_action", {
+                    op: "save",
+                    id: editorMode === "edit" && cur ? cur.id : undefined,
+                    slug: skSlug.trim(),
+                    name: skSlug.trim(),
+                    description: skDesc,
+                    body: skBody,
+                  });
+                  setEditorMode(null);
+                  await props.onRefresh();
+                  const savedSk = res.skill as SkillItem | undefined;
+                  if (savedSk?.id) await props.onSelectSkill(savedSk.id);
+                } catch (err) {
+                  props.onToast(String(err), true);
+                } finally {
+                  setBusyKey("");
+                }
+              }}
+            >
+              {t("btnSave")}
+            </button>
+          </>
+        }
+      >
+        <div class="field"><label>{t("lblSkillSlug")}</label><input class="input" value={skSlug} onInput={(e) => setSkSlug((e.currentTarget as HTMLInputElement).value)} /></div>
+        <div class="field"><label>{t("lblSkillDesc")}</label><input class="input" value={skDesc} onInput={(e) => setSkDesc((e.currentTarget as HTMLInputElement).value)} /></div>
+        <div class="field"><label>{t("lblSkillBody")}</label><textarea class="textarea" style={{ minHeight: "200px" }} value={skBody} onInput={(e) => setSkBody((e.currentTarget as HTMLTextAreaElement).value)} /></div>
+      </Modal>
     </div>
   );
 }

@@ -158,6 +158,8 @@ export interface SearchHitItem {
 }
 
 export interface DashboardPayload {
+  dashboardVersion?: string;
+  unchanged?: boolean;
   status: Record<string, unknown>;
   settings: Record<string, unknown>;
   storageScope?: {

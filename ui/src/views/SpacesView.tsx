@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { StarGraphController, type StarNode } from "../../graph-canvas.js";
 import { callServer, discoverWorkspacePaths, tEnum, type TranslatorFn } from "../api/client.js";
+import { Modal } from "../components/Modal.js";
 import { Icon } from "../components/Icon.js";
 import { Switch } from "../components/Switch.js";
 import { fmtBytes, type DashboardPayload } from "../../ui-helpers.js";
@@ -289,44 +290,42 @@ export function SpacesView(props: {
         )}
       </div>
 
-      {newSpaceOpen && (
-        <div class="overlay" onClick={(e) => { if (e.target === e.currentTarget) setNewSpaceOpen(false); }}>
-          <div class="modal-card" role="dialog" aria-modal="true">
-            <div class="modal-head">
-              <h2>{t("modalNewSpaceTitle")}</h2>
-              <button type="button" class="btn btn-sm" onClick={() => setNewSpaceOpen(false)}><Icon name="x" size={14} /></button>
-            </div>
-            <div class="field"><label>{t("lblSpaceName")}</label><input class="input" value={spaceName} placeholder={t("phSpaceName")} onInput={(e) => setSpaceName((e.currentTarget as HTMLInputElement).value)} /></div>
-            <div class="field"><label>{t("lblSpaceDesc")}</label><input class="input" value={spaceDesc} onInput={(e) => setSpaceDesc((e.currentTarget as HTMLInputElement).value)} /></div>
-            <div class="modal-foot">
-              <button type="button" class="btn" onClick={() => setNewSpaceOpen(false)}>{t("btnCancel")}</button>
-              <button
-                type="button"
-                class="btn btn-primary"
-                disabled={!spaceName.trim()}
-                onClick={async () => {
-                  try {
-                    await callServer("memloom_app_space_action", {
-                      op: "upsert",
-                      name: spaceName.trim(),
-                      description: spaceDesc,
-                      recallEnabled: true,
-                    });
-                    setNewSpaceOpen(false);
-                    setSpaceName("");
-                    setSpaceDesc("");
-                    await props.onRefresh();
-                  } catch (err) {
-                    props.onToast(String(err), true);
-                  }
-                }}
-              >
-                {t("btnSave")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Modal
+        open={newSpaceOpen}
+        title={t("modalNewSpaceTitle")}
+        onClose={() => setNewSpaceOpen(false)}
+        footer={
+          <>
+            <button type="button" class="btn" onClick={() => setNewSpaceOpen(false)}>{t("btnCancel")}</button>
+            <button
+              type="button"
+              class="btn btn-primary"
+              disabled={!spaceName.trim()}
+              onClick={async () => {
+                try {
+                  await callServer("memloom_app_space_action", {
+                    op: "upsert",
+                    name: spaceName.trim(),
+                    description: spaceDesc,
+                    recallEnabled: true,
+                  });
+                  setNewSpaceOpen(false);
+                  setSpaceName("");
+                  setSpaceDesc("");
+                  await props.onRefresh();
+                } catch (err) {
+                  props.onToast(String(err), true);
+                }
+              }}
+            >
+              {t("btnSave")}
+            </button>
+          </>
+        }
+      >
+        <div class="field"><label>{t("lblSpaceName")}</label><input class="input" value={spaceName} placeholder={t("phSpaceName")} onInput={(e) => setSpaceName((e.currentTarget as HTMLInputElement).value)} /></div>
+        <div class="field"><label>{t("lblSpaceDesc")}</label><input class="input" value={spaceDesc} onInput={(e) => setSpaceDesc((e.currentTarget as HTMLInputElement).value)} /></div>
+      </Modal>
     </div>
   );
 }

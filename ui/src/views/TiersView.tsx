@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "preact/hooks";
 import { callServer, copyToClipboard, tEnum, type TranslatorFn } from "../api/client.js";
 import { ConfirmButton } from "../components/ConfirmButton.js";
 import { Icon } from "../components/Icon.js";
+import { Modal } from "../components/Modal.js";
 import {
   fmtBytes,
   fmtDate,
@@ -34,6 +35,9 @@ export function TiersView(props: {
   const p2 = pct(ts.l2UsedBytes, ts.l2BudgetBytes);
 
   const [query, setQuery] = useState("");
+  const [kindFilter, setKindFilter] = useState("all");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [batchBusy, setBatchBusy] = useState("");
   const [visibleCount, setVisibleCount] = useState(PAGE_CHUNK);
   const [showBackTop, setShowBackTop] = useState(false);
   const [lineageMap, setLineageMap] = useState<Record<string, LineageEntry[]>>({});
@@ -58,15 +62,43 @@ export function TiersView(props: {
       } else if (f.tier !== tierFilter) {
         return false;
       }
+      if (kindFilter !== "all" && f.kind !== kindFilter) {
+        return false;
+      }
       if (q) {
         const hay = `${f.content} ${f.kind} ${tEnum(t, "kind_", f.kind)} ${f.spaceId || f.domain} ${(f.tags || []).join(" ")} ${(f.anchors || []).join(" ")}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [d.facts, tierFilter, query, t]);
+  }, [d.facts, tierFilter, kindFilter, query, t]);
 
   const visibleFacts = useMemo(() => filteredFacts.slice(0, visibleCount), [filteredFacts, visibleCount]);
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const runBatchOp = async (op: "pin" | "unpin" | "tier" | "delete", tier?: MemoryTier) => {
+    const ids = Array.from(selectedIds);
+    if (!ids.length) return;
+    setBatchBusy(op);
+    try {
+      const res = await callServer("memloom_app_runtime_batch", { ids, op, ...(tier ? { tier } : {}) });
+      setSelectedIds(new Set());
+      props.onToast(t("toastBatchFactsDone", { count: String(res.processedCount ?? ids.length) }));
+      await props.onRefresh();
+    } catch (err) {
+      props.onToast(String(err), true);
+    } finally {
+      setBatchBusy("");
+    }
+  };
 
   const toggleLineage = async (id: string) => {
     if (lineageMap[id]) {
@@ -132,28 +164,45 @@ export function TiersView(props: {
               </button>
             ))}
           </div>
-          <div class="search-box" style={{ maxWidth: "320px" }}>
-            <span class="search-box-ico"><Icon name="search" size={13} /></span>
-            <input
-              class="kn-search"
-              data-view-search
-              value={query}
-              placeholder={t("searchMemPlaceholder")}
-              onInput={(e) => {
+          <div class="row" style={{ flexWrap: "wrap", gap: "8px" }}>
+            <select
+              class="rail-select compact"
+              style={{ width: "auto" }}
+              aria-label={t("lblKind")}
+              value={kindFilter}
+              onChange={(e) => {
                 setVisibleCount(PAGE_CHUNK);
-                setQuery((e.currentTarget as HTMLInputElement).value);
+                setKindFilter((e.currentTarget as HTMLSelectElement).value);
               }}
-            />
-            {query && (
-              <button
-                type="button"
-                class="search-box-clear"
-                title={t("btnClear")}
-                onClick={() => setQuery("")}
-              >
-                <Icon name="x" size={12} />
-              </button>
-            )}
+            >
+              <option value="all">{t("allKinds")}</option>
+              {["guardrail", "decision", "pitfall", "preference", "fact"].map((k) => (
+                <option key={k} value={k}>{tEnum(t, "kind_", k)}</option>
+              ))}
+            </select>
+            <div class="search-box" style={{ maxWidth: "300px" }}>
+              <span class="search-box-ico"><Icon name="search" size={13} /></span>
+              <input
+                class="kn-search"
+                data-view-search
+                value={query}
+                placeholder={t("searchMemPlaceholder")}
+                onInput={(e) => {
+                  setVisibleCount(PAGE_CHUNK);
+                  setQuery((e.currentTarget as HTMLInputElement).value);
+                }}
+              />
+              {query && (
+                <button
+                  type="button"
+                  class="search-box-clear"
+                  title={t("btnClear")}
+                  onClick={() => setQuery("")}
+                >
+                  <Icon name="x" size={12} />
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -196,6 +245,60 @@ export function TiersView(props: {
         </div>
 
         <div class="panel">
+          {selectedIds.size > 0 && (
+            <div class="batch-bar">
+              <div class="row">
+                <strong style={{ fontSize: "12.5px", color: "var(--brand)" }}>
+                  {t("batchSelectedCount", { count: selectedIds.size })}
+                </strong>
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  onClick={() => setSelectedIds(new Set(visibleFacts.map((x) => x.id)))}
+                >
+                  {t("btnSelectAll")}
+                </button>
+                <button type="button" class="btn btn-sm" onClick={() => setSelectedIds(new Set())}>
+                  {t("btnClearSelection")}
+                </button>
+              </div>
+              <div class="row" style={{ flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  class={`btn btn-sm ${batchBusy === "pin" ? "is-loading" : ""}`}
+                  disabled={Boolean(batchBusy)}
+                  onClick={() => void runBatchOp("pin")}
+                >
+                  <Icon name="pin" size={12} />
+                  <span>{t("btnBatchPin")}</span>
+                </button>
+                <button
+                  type="button"
+                  class={`btn btn-soft btn-sm ${batchBusy === "tier" ? "is-loading" : ""}`}
+                  disabled={Boolean(batchBusy)}
+                  onClick={() => void runBatchOp("tier", "L1")}
+                >
+                  <Icon name="arrowUp" size={12} />
+                  <span>{t("btnBatchPromote")}</span>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  disabled={Boolean(batchBusy)}
+                  onClick={() => void runBatchOp("tier", "L2")}
+                >
+                  <Icon name="arrowDown" size={12} />
+                  <span>{t("btnBatchDemote")}</span>
+                </button>
+                <ConfirmButton
+                  label={t("btnBatchDelete")}
+                  t={t}
+                  onConfirm={() => runBatchOp("delete")}
+                />
+              </div>
+            </div>
+          )}
+
           <div class="list-group">
             {filteredFacts.length === 0 ? (
               <div class="empty-box">{t("emptyTiers")}</div>
@@ -211,6 +314,13 @@ export function TiersView(props: {
                   <div key={f.id} class="list-row">
                     <div class="row" style={{ justifyContent: "space-between", marginBottom: "6px" }}>
                       <div class="row">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${f.id}`}
+                          checked={selectedIds.has(f.id)}
+                          onChange={() => toggleSelect(f.id)}
+                          style={{ cursor: "pointer" }}
+                        />
                         <span class={`tier-pill ${f.tier}`}>{f.tier}</span>
                         <span class={`chip ${f.kind === "guardrail" || f.kind === "pitfall" ? "chip-danger" : f.kind === "decision" ? "chip-indigo" : "chip-brand"}`}>
                           {tEnum(t, "kind_", f.kind)}
@@ -414,101 +524,98 @@ export function TiersView(props: {
         )}
       </div>
 
-      {props.newFactOpen && (
-        <div class="overlay" onClick={(e) => { if (e.target === e.currentTarget) props.onOpenNewFact(false); }}>
-          <div class="modal-card" role="dialog" aria-modal="true">
-            <div class="modal-head">
-              <h2>{t("modalNewFactTitle")}</h2>
-              <button type="button" class="btn btn-sm" onClick={() => props.onOpenNewFact(false)}><Icon name="x" size={14} /></button>
-            </div>
-            <div class="grid-2">
-              <div class="field">
-                <label>{t("lblTier")}</label>
-                <select class="select" value={newTier} onChange={(e) => setNewTier((e.currentTarget as HTMLSelectElement).value as "L0" | "L1" | "L2")}>
-                  <option value="L0">{t("optTierL0")}</option>
-                  <option value="L1">{t("optTierL1")}</option>
-                  <option value="L2">{t("optTierL2")}</option>
-                </select>
-              </div>
-              <div class="field">
-                <label>{t("lblKind")}</label>
-                <select class="select" value={newKind} onChange={(e) => setNewKind((e.currentTarget as HTMLSelectElement).value)}>
-                  {["decision", "guardrail", "pitfall", "preference", "fact"].map((k) => (
-                    <option key={k} value={k}>{tEnum(t, "kind_", k)}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <div class="field"><label>{t("lblSpace")}</label><input class="input" value={newSpace} onInput={(e) => setNewSpace((e.currentTarget as HTMLInputElement).value)} /></div>
-            <div class="field"><label>{t("lblContent")}</label><textarea class="textarea" value={newBody} onInput={(e) => setNewBody((e.currentTarget as HTMLTextAreaElement).value)} /></div>
-            <label class="check-row"><input type="checkbox" checked={newPin} onChange={(e) => setNewPin((e.currentTarget as HTMLInputElement).checked)} /> <span>{t("lblPinInTier")}</span></label>
-            <div class="modal-foot">
-              <button type="button" class="btn" onClick={() => props.onOpenNewFact(false)}>{t("btnCancel")}</button>
-              <button
-                type="button"
-                class={`btn btn-primary ${saving ? "is-loading" : ""}`}
-                disabled={!newBody.trim() || saving}
-                onClick={async () => {
-                  setSaving(true);
-                  try {
-                    const res = await callServer("memloom_remember", {
-                      content: newBody.trim(),
-                      tier: newTier,
-                      kind: newKind,
-                      spaceId: newSpace || "personal",
-                      project: newSpace || "personal",
-                      pinned: newPin,
-                    });
-                    props.onOpenNewFact(false);
-                    props.onToast(t("toastMemorySaved", { action: String(res.action || "saved") }));
-                    await props.onRefresh();
-                  } catch (err) {
-                    props.onToast(String(err), true);
-                  } finally {
-                    setSaving(false);
-                  }
-                }}
-              >
-                {t("btnSave")}
-              </button>
-            </div>
+      <Modal
+        open={props.newFactOpen}
+        title={t("modalNewFactTitle")}
+        onClose={() => props.onOpenNewFact(false)}
+        footer={
+          <>
+            <button type="button" class="btn" onClick={() => props.onOpenNewFact(false)}>{t("btnCancel")}</button>
+            <button
+              type="button"
+              class={`btn btn-primary ${saving ? "is-loading" : ""}`}
+              disabled={!newBody.trim() || saving}
+              onClick={async () => {
+                setSaving(true);
+                try {
+                  const res = await callServer("memloom_remember", {
+                    content: newBody.trim(),
+                    tier: newTier,
+                    kind: newKind,
+                    spaceId: newSpace || "personal",
+                    project: newSpace || "personal",
+                    pinned: newPin,
+                  });
+                  props.onOpenNewFact(false);
+                  props.onToast(t("toastMemorySaved", { action: String(res.action || "saved") }));
+                  await props.onRefresh();
+                } catch (err) {
+                  props.onToast(String(err), true);
+                } finally {
+                  setSaving(false);
+                }
+              }}
+            >
+              {t("btnSave")}
+            </button>
+          </>
+        }
+      >
+        <div class="grid-2">
+          <div class="field">
+            <label>{t("lblTier")}</label>
+            <select class="select" value={newTier} onChange={(e) => setNewTier((e.currentTarget as HTMLSelectElement).value as "L0" | "L1" | "L2")}>
+              <option value="L0">{t("optTierL0")}</option>
+              <option value="L1">{t("optTierL1")}</option>
+              <option value="L2">{t("optTierL2")}</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>{t("lblKind")}</label>
+            <select class="select" value={newKind} onChange={(e) => setNewKind((e.currentTarget as HTMLSelectElement).value)}>
+              {["decision", "guardrail", "pitfall", "preference", "fact"].map((k) => (
+                <option key={k} value={k}>{tEnum(t, "kind_", k)}</option>
+              ))}
+            </select>
           </div>
         </div>
-      )}
+        <div class="field"><label>{t("lblSpace")}</label><input class="input" value={newSpace} onInput={(e) => setNewSpace((e.currentTarget as HTMLInputElement).value)} /></div>
+        <div class="field"><label>{t("lblContent")}</label><textarea class="textarea" value={newBody} onInput={(e) => setNewBody((e.currentTarget as HTMLTextAreaElement).value)} /></div>
+        <label class="check-row"><input type="checkbox" checked={newPin} onChange={(e) => setNewPin((e.currentTarget as HTMLInputElement).checked)} /> <span>{t("lblPinInTier")}</span></label>
+      </Modal>
 
-      {supFact && (
-        <div class="overlay" onClick={(e) => { if (e.target === e.currentTarget) setSupFact(null); }}>
-          <div class="modal-card" role="dialog" aria-modal="true">
-            <div class="modal-head">
-              <h2>{t("modalSupersedeTitle")}</h2>
-              <button type="button" class="btn btn-sm" onClick={() => setSupFact(null)}><Icon name="x" size={14} /></button>
-            </div>
-            <div class="field"><label>{t("lblUpdatedContent")}</label><textarea class="textarea" value={supBody} onInput={(e) => setSupBody((e.currentTarget as HTMLTextAreaElement).value)} /></div>
-            <div class="modal-foot">
-              <button type="button" class="btn" onClick={() => setSupFact(null)}>{t("btnCancel")}</button>
-              <button
-                type="button"
-                class={`btn btn-primary ${saving ? "is-loading" : ""}`}
-                disabled={!supBody.trim() || saving}
-                onClick={async () => {
-                  setSaving(true);
-                  try {
-                    await callServer("memloom_app_fact_supersede", { oldId: supFact.id, newContent: supBody.trim() });
-                    setSupFact(null);
-                    await props.onRefresh();
-                  } catch (err) {
-                    props.onToast(String(err), true);
-                  } finally {
-                    setSaving(false);
-                  }
-                }}
-              >
-                {t("btnSave")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Modal
+        open={Boolean(supFact)}
+        title={t("modalSupersedeTitle")}
+        onClose={() => setSupFact(null)}
+        footer={
+          <>
+            <button type="button" class="btn" onClick={() => setSupFact(null)}>{t("btnCancel")}</button>
+            <button
+              type="button"
+              class={`btn btn-primary ${saving ? "is-loading" : ""}`}
+              disabled={!supBody.trim() || saving}
+              onClick={async () => {
+                if (!supFact) return;
+                setSaving(true);
+                try {
+                  await callServer("memloom_app_fact_supersede", { oldId: supFact.id, newContent: supBody.trim() });
+                  setSupFact(null);
+                  await props.onRefresh();
+                } catch (err) {
+                  props.onToast(String(err), true);
+                } finally {
+                  setSaving(false);
+                }
+              }}
+            >
+              {t("btnSave")}
+            </button>
+          </>
+        }
+      >
+        <div class="field"><label>{t("lblUpdatedContent")}</label><textarea class="textarea" value={supBody} onInput={(e) => setSupBody((e.currentTarget as HTMLTextAreaElement).value)} /></div>
+      </Modal>
     </div>
   );
 }

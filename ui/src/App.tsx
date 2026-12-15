@@ -103,6 +103,7 @@ export function App() {
 
   const spaceFilterRef = useRef(spaceFilter);
   spaceFilterRef.current = spaceFilter;
+  const dashboardVersionRef = useRef<string>(data?.dashboardVersion || "");
   const inFlightRefreshRef = useRef<Promise<void> | null>(null);
   const pendingRefreshRef = useRef<{ space?: string; forceFresh?: boolean } | null>(null);
   const reconnectTriggerRef = useRef<(() => void) | null>(null);
@@ -143,6 +144,9 @@ export function App() {
   }, [locale]);
 
   const applyDashboardPayload = useCallback((payload: DashboardPayload) => {
+    if (typeof payload.dashboardVersion === "string" && payload.dashboardVersion) {
+      dashboardVersionRef.current = payload.dashboardVersion;
+    }
     setData(payload);
     saveCachedDashboard(payload);
     const savedLoc = payload.settings?.locale;
@@ -172,6 +176,7 @@ export function App() {
 
       const run = (async () => {
         const targetSpace = explicitSpace !== undefined ? explicitSpace : spaceFilterRef.current;
+        const canConditional = !forceFresh && explicitSpace === undefined && Boolean(dashboardVersionRef.current);
         try {
           const payload = (await callServer("memloom_app_dashboard", {
             spaceId: targetSpace || undefined,
@@ -179,7 +184,17 @@ export function App() {
             includeArchivedDocs: true,
             includeSupersededFacts: true,
             ...(forceFresh ? { forceFresh: true } : {}),
+            ...(canConditional ? { ifNoneMatch: dashboardVersionRef.current } : {}),
           })) as unknown as DashboardPayload;
+          if (payload?.unchanged) {
+            if (typeof payload.dashboardVersion === "string" && payload.dashboardVersion) {
+              dashboardVersionRef.current = payload.dashboardVersion;
+            }
+            if (typeof navigator === "undefined" || navigator.onLine !== false) {
+              setConnState("live");
+            }
+            return;
+          }
           if (payload?.status) {
             applyDashboardPayload(payload);
             if (typeof navigator === "undefined" || navigator.onLine !== false) {

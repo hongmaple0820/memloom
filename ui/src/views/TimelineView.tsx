@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import { callServer, copyToClipboard, tEnum, type TranslatorFn } from "../api/client.js";
+import { Modal } from "../components/Modal.js";
 import { Icon } from "../components/Icon.js";
 import { fmtDate, type DashboardPayload } from "../../ui-helpers.js";
 
@@ -140,81 +141,75 @@ export function TimelineView(props: {
         </div>
       </div>
 
-      {newTaskOpen && (
-        <div class="overlay" onClick={(e) => { if (e.target === e.currentTarget) setNewTaskOpen(false); }}>
-          <div class="modal-card" role="dialog" aria-modal="true">
-            <div class="modal-head">
-              <h2>{t("btnNewTask")}</h2>
-              <button type="button" class="btn btn-sm" onClick={() => setNewTaskOpen(false)}><Icon name="x" size={14} /></button>
-            </div>
-            <div class="field"><label>{t("lblTitleTask")}</label><input class="input" value={tkTitle} onInput={(e) => setTkTitle((e.currentTarget as HTMLInputElement).value)} /></div>
-            <div class="grid-2">
-              <div class="field"><label>{t("lblSpaceProject")}</label><input class="input" value={tkProj} onInput={(e) => setTkProj((e.currentTarget as HTMLInputElement).value)} /></div>
-              <div class="field">
-                <label>{t("lblPriority")}</label>
-                <select class="select" value={tkPrio} onChange={(e) => setTkPrio((e.currentTarget as HTMLSelectElement).value)}>
-                  <option value="p1">P1</option>
-                  <option value="p0">P0</option>
-                  <option value="p2">P2</option>
-                </select>
-              </div>
-            </div>
-            <div class="field"><label>{t("lblNextStepField")}</label><input class="input" value={tkNext} onInput={(e) => setTkNext((e.currentTarget as HTMLInputElement).value)} /></div>
-            <div class="modal-foot">
-              <button type="button" class="btn" onClick={() => setNewTaskOpen(false)}>{t("btnCancel")}</button>
-              <button
-                type="button"
-                class="btn btn-primary"
-                disabled={!tkTitle.trim()}
-                onClick={async () => {
-                  try {
-                    await callServer("memloom_task_upsert", {
-                      title: tkTitle.trim(),
-                      project: tkProj || "personal",
-                      priority: tkPrio,
-                      status: "in_progress",
-                      nextStep: tkNext,
-                    });
-                    setNewTaskOpen(false);
-                    setTkTitle("");
-                    setTkNext("");
-                    await props.onRefresh();
-                  } catch (err) {
-                    props.onToast(String(err), true);
-                  }
-                }}
-              >
-                {t("btnSave")}
-              </button>
-            </div>
+      <Modal
+        open={newTaskOpen}
+        title={t("btnNewTask")}
+        onClose={() => setNewTaskOpen(false)}
+        footer={
+          <>
+            <button type="button" class="btn" onClick={() => setNewTaskOpen(false)}>{t("btnCancel")}</button>
+            <button
+              type="button"
+              class="btn btn-primary"
+              disabled={!tkTitle.trim()}
+              onClick={async () => {
+                try {
+                  await callServer("memloom_task_upsert", {
+                    title: tkTitle.trim(),
+                    project: tkProj || "personal",
+                    priority: tkPrio,
+                    status: "in_progress",
+                    nextStep: tkNext,
+                  });
+                  setNewTaskOpen(false);
+                  setTkTitle("");
+                  setTkNext("");
+                  await props.onRefresh();
+                } catch (err) {
+                  props.onToast(String(err), true);
+                }
+              }}
+            >
+              {t("btnSave")}
+            </button>
+          </>
+        }
+      >
+        <div class="field"><label>{t("lblTitleTask")}</label><input class="input" value={tkTitle} onInput={(e) => setTkTitle((e.currentTarget as HTMLInputElement).value)} /></div>
+        <div class="grid-2">
+          <div class="field"><label>{t("lblSpaceProject")}</label><input class="input" value={tkProj} onInput={(e) => setTkProj((e.currentTarget as HTMLInputElement).value)} /></div>
+          <div class="field">
+            <label>{t("lblPriority")}</label>
+            <select class="select" value={tkPrio} onChange={(e) => setTkPrio((e.currentTarget as HTMLSelectElement).value)}>
+              <option value="p1">P1</option>
+              <option value="p0">P0</option>
+              <option value="p2">P2</option>
+            </select>
           </div>
         </div>
-      )}
+        <div class="field"><label>{t("lblNextStepField")}</label><input class="input" value={tkNext} onInput={(e) => setTkNext((e.currentTarget as HTMLInputElement).value)} /></div>
+      </Modal>
 
-      {handoffText !== null && (
-        <div class="overlay" onClick={(e) => { if (e.target === e.currentTarget) setHandoffText(null); }}>
-          <div class="modal-card" role="dialog" aria-modal="true">
-            <div class="modal-head">
-              <h2>{t("modalHandoffTitle")}</h2>
-              <div class="row">
-                <button
-                  type="button"
-                  class="btn btn-sm"
-                  onClick={async () => {
-                    await copyToClipboard(handoffText);
-                    props.onToast(t("copied"));
-                  }}
-                >
-                  <Icon name="copy" size={12} />
-                  <span>{t("btnCopy")}</span>
-                </button>
-                <button type="button" class="btn btn-sm" onClick={() => setHandoffText(null)}><Icon name="x" size={14} /></button>
-              </div>
-            </div>
-            <pre class="prompt-box">{handoffText}</pre>
-          </div>
-        </div>
-      )}
+      <Modal
+        open={handoffText !== null}
+        title={t("modalHandoffTitle")}
+        onClose={() => setHandoffText(null)}
+        headerRight={
+          <button
+            type="button"
+            class="btn btn-sm"
+            onClick={async () => {
+              await copyToClipboard(handoffText || "");
+              props.onToast(t("copied"));
+            }}
+          >
+            <Icon name="copy" size={12} />
+            <span>{t("btnCopy")}</span>
+          </button>
+        }
+      >
+        <pre class="prompt-box">{handoffText || ""}</pre>
+      </Modal>
     </div>
   );
 }
