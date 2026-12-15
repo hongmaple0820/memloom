@@ -44,11 +44,13 @@
         <a href="#install" data-i18n="navInstall">Install</a>
         <a href="#agents" data-i18n="navAgents">Agents</a>
         <a href="#cli" data-i18n="navCli">CLI</a>
+        <a href="#learn" data-i18n="navLearn">Learn</a>
         <a href="#roadmap" data-i18n="navRoadmap">Roadmap</a>
         <a href="#changelog" data-i18n="navChangelog">Changelog</a>
         <a href="#license" data-i18n="navLicense">License</a>
         <a href="#support" data-i18n="navSupport">Support</a>
         <a href="#faq" data-i18n="navFaq">FAQ</a>
+        <a href="#guestbook" data-i18n="navGuestbook">Guestbook</a>
       </nav>
 
       <div class="controls">
@@ -578,12 +580,40 @@
       </div>
     </section>
 
-    <!-- 08 ROADMAP -->
-    <section class="sec" id="roadmap">
+    <!-- 08 LEARN -->
+    <section class="sec" id="learn">
       <div class="band">
         <div class="wrap">
           <div class="sec-head">
             <span class="sec-num mono">08</span>
+            <h2 class="sec-title" data-i18n="learnTitle">Tutorials</h2>
+            <p class="sec-note" data-i18n="learnSub">Three steps to the first recall, then five real scenarios with copyable commands.</p>
+          </div>
+        </div>
+      </div>
+      <div class="wrap sec-body">
+        <div class="layout">
+          <aside class="rail">
+            <p class="rail-k mono">SHEET 08</p>
+            <p class="rail-note" data-i18n="learnRail">Every scenario states prerequisites, commands, expected results and rollback.</p>
+          </aside>
+          <div class="body">
+            <ol class="learn-steps" id="learnSteps"></ol>
+            <div class="learn-grid" id="learnList"></div>
+            <p class="note mono">
+              <button class="link-btn" type="button" data-open-doc="tutorials" data-i18n="learnFull">Read full tutorials</button>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 09 ROADMAP -->
+    <section class="sec" id="roadmap">
+      <div class="band">
+        <div class="wrap">
+          <div class="sec-head">
+            <span class="sec-num mono">09</span>
             <h2 class="sec-title" data-i18n="roadmapTitle">Roadmap</h2>
             <p class="sec-note" data-i18n="roadmapSub">What is shipping now, what comes next, and what is on the horizon.</p>
           </div>
@@ -592,23 +622,27 @@
       <div class="wrap sec-body">
         <div class="layout">
           <aside class="rail">
-            <p class="rail-k mono">SHEET 08</p>
+            <p class="rail-k mono">SHEET 09</p>
             <p class="rail-note" data-i18n="roadmapRail">A direction, not a contract. Shipped work is recorded in the changelog.</p>
           </aside>
           <div class="body">
             <div class="roadmap" id="roadmapList"></div>
-            <p class="note mono" data-i18n="roadmapSource">Source of truth: ROADMAP.md in the repository.</p>
+            <p class="note mono">
+              <span data-i18n="roadmapSource">Source of truth: ROADMAP.md in the repository.</span>
+              <span aria-hidden="true"> · </span>
+              <button class="link-btn" type="button" data-open-doc="roadmap" data-i18n="docOpen">Open in reader</button>
+            </p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 09 CHANGELOG -->
+    <!-- 10 CHANGELOG -->
     <section class="sec" id="changelog">
       <div class="band">
         <div class="wrap">
           <div class="sec-head">
-            <span class="sec-num mono">09</span>
+            <span class="sec-num mono">10</span>
             <h2 class="sec-title" data-i18n="changelogTitle">Changelog</h2>
             <p class="sec-note" data-i18n="changelogSub">Every release, newest first. Full notes live in CHANGELOG.md.</p>
           </div>
@@ -617,13 +651,13 @@
       <div class="wrap sec-body">
         <div class="layout">
           <aside class="rail">
-            <p class="rail-k mono">SHEET 09</p>
+            <p class="rail-k mono">SHEET 10</p>
             <p class="rail-note" data-i18n="changelogRail">Semantic versions, dated entries, bilingual notes.</p>
           </aside>
           <div class="body">
             <div class="changelog" id="changelogList"></div>
             <p class="note mono">
-              <a href="https://github.com/hongmaple0820/memloom/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG.md</a>
+              <button class="link-btn" type="button" data-open-doc="changelog">CHANGELOG.md</button>
               <span aria-hidden="true"> · </span>
               <a href="https://github.com/hongmaple0820/memloom/releases" target="_blank" rel="noopener" data-i18n="changelogReleases">GitHub Releases</a>
             </p>
@@ -632,12 +666,12 @@
       </div>
     </section>
 
-    <!-- 10 LICENSE -->
+    <!-- 11 LICENSE -->
     <section class="sec" id="license">
       <div class="band">
         <div class="wrap">
           <div class="sec-head">
-            <span class="sec-num mono">10</span>
+            <span class="sec-num mono">11</span>
             <h2 class="sec-title" data-i18n="licenseTitle">Memloom Community License v2.0</h2>
             <p class="sec-note" data-i18n="licenseSub">Run the artifacts for anything, free. Pay only to use the source code commercially.</p>
           </div>
@@ -646,7 +680,7 @@
       <div class="wrap sec-body">
         <div class="layout">
           <aside class="rail">
-            <p class="rail-k mono">SHEET 10</p>
+            <p class="rail-k mono">SHEET 11</p>
             <p class="rail-note" data-i18n="licenseRail">Artifacts and source code are licensed separately. The split is the whole rule.</p>
           </aside>
           <div class="body">
@@ -672,7 +706,7 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
             </div>
 
             <div class="lic-actions">
-              <a class="btn" href="https://github.com/hongmaple0820/memloom/blob/main/LICENSE" target="_blank" rel="noopener" data-i18n="readLicense">Read the full license</a>
+              <button class="btn" type="button" data-open-doc="license" data-i18n="readLicense">Read the full license</button>
               <a class="btn btn-primary" href="mailto:2496155694@qq.com" data-i18n="requestLicense">Request a commercial license</a>
             </div>
           </div>
@@ -680,12 +714,12 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
       </div>
     </section>
 
-    <!-- 11 SUPPORT -->
+    <!-- 12 SUPPORT -->
     <section class="sec" id="support">
       <div class="band">
         <div class="wrap">
           <div class="sec-head">
-            <span class="sec-num mono">11</span>
+            <span class="sec-num mono">12</span>
             <h2 class="sec-title" data-i18n="sponsorTitle">Community &amp; sponsorship</h2>
             <p class="sec-note" data-i18n="sponsorSub">Voluntary sponsorship, the Knowledge Planet deep-dive community, and direct author contacts.</p>
           </div>
@@ -784,44 +818,72 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
       </div>
     </section>
 
-    <!-- 12 FAQ -->
+    <!-- 13 FAQ -->
     <section class="sec" id="faq">
       <div class="band">
         <div class="wrap">
           <div class="sec-head">
-            <span class="sec-num mono">12</span>
+            <span class="sec-num mono">13</span>
             <h2 class="sec-title" data-i18n="faqTitle">FAQ</h2>
-            <p class="sec-note" data-i18n="faqSub">Five questions that come up before installing.</p>
+            <p class="sec-note" data-i18n="faqSub">Questions that come up before and after installing.</p>
           </div>
         </div>
       </div>
       <div class="wrap sec-body">
         <div class="layout">
           <aside class="rail">
-            <p class="rail-k mono">SHEET 12</p>
-            <p class="rail-note" data-i18n="faqRail">Still open? The issue tracker answers faster than email.</p>
+            <p class="rail-k mono">SHEET 13</p>
+            <p class="rail-note" data-i18n="faqRail">Answers come from docs/guides.js; full answers open in the reader.</p>
           </aside>
-          <div class="body faq">
-            <details>
-              <summary data-i18n="faq1Q">Does Memloom really avoid SQLite?</summary>
-              <p data-i18n="faq1A">Yes. Everything lives in plain files: JSON indexes, Markdown notes with YAML frontmatter, and state folders. You can read, diff, back up and version the whole vault with ordinary tools.</p>
-            </details>
-            <details>
-              <summary data-i18n="faq2Q">Can it coexist with dsh-mnemon?</summary>
-              <p data-i18n="faq2A">It is designed for 100% compatibility. Memloom auto-mounts <code>~/.mnemon</code> when present and reads and writes the strict v1 runtime, documents and body formats while keeping its own state under <code>state/memloom/</code>.</p>
-            </details>
-            <details>
-              <summary data-i18n="faq3Q">Do I need an API key?</summary>
-              <p data-i18n="faq3A">No. Level-1 recall is fully local and key-free. Dense vectors and the background LLM worker are optional and work with a local Ollama instance or any OpenAI-compatible endpoint.</p>
-            </details>
-            <details>
-              <summary data-i18n="faq4Q">How do I install it in an air-gapped environment?</summary>
-              <p data-i18n="faq4A">Download the platform ZIP bundle and <code>SHA256SUMS.txt</code> from GitHub Releases (or build them via <code>npm run package:release</code>), then run <code>install.ps1 -Platform &lt;host&gt; -ZipPath .\memloom-&lt;host&gt;-<span data-version>v5.0.12</span>.zip</code>, <code>install.sh &lt;host&gt; --zip ...</code>, or <code>memloom install-plugin &lt;host&gt; --from-zip ...</code>.</p>
-            </details>
-            <details>
-              <summary data-i18n="faq5Q">Can I use Memloom at work?</summary>
-              <p data-i18n="faq5A">Yes, and for free. The npm package, GitHub Release bundles and plugin bundles may be run for any purpose: internal systems, production deployment, client delivery and commercial products built on top. A paid commercial license is needed only when you fork or modify the source for commercial use, redistribute a modified source, ship a closed-source fork as your own product, or offer a paid hosted or packaged service built on the source. That case goes to 2496155694@qq.com.</p>
-            </details>
+          <div class="body faq" id="faqList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 14 GUESTBOOK -->
+    <section class="sec" id="guestbook">
+      <div class="band">
+        <div class="wrap">
+          <div class="sec-head">
+            <span class="sec-num mono">14</span>
+            <h2 class="sec-title" data-i18n="guestbookTitle">Guestbook</h2>
+            <p class="sec-note" data-i18n="guestbookSub">Real messages from public GitHub Issues — read here, publish there.</p>
+          </div>
+        </div>
+      </div>
+      <div class="wrap sec-body">
+        <div class="layout">
+          <aside class="rail">
+            <p class="rail-k mono">SHEET 14</p>
+            <p class="rail-note" data-i18n="guestbookRail">No fake seed data: nothing appears until it is submitted on GitHub.</p>
+          </aside>
+          <div class="body">
+            <form class="guest-form" id="guestbookForm">
+              <label class="guest-field">
+                <span data-i18n="guestNick">Nickname (optional)</span>
+                <input id="guestbookNick" name="nick" type="text" maxlength="60" autocomplete="nickname"
+                  data-i18n-placeholder="guestNickPlaceholder" placeholder="Anonymous"
+                  data-i18n-aria-label="guestNickAria" aria-label="Nickname, optional" />
+              </label>
+              <label class="guest-field">
+                <span data-i18n="guestMessage">Message</span>
+                <textarea id="guestbookText" name="message" rows="4" maxlength="1200" required
+                  data-i18n-placeholder="guestMessagePlaceholder" placeholder="What would you like to say?"
+                  data-i18n-aria-label="guestMessageAria" aria-label="Guestbook message"></textarea>
+              </label>
+              <p class="hint" id="guestbookError" role="alert" aria-live="polite"></p>
+              <div class="guest-actions">
+                <button class="btn btn-primary" id="guestbookSubmit" type="submit" data-i18n="guestSubmit">Open prefilled GitHub Issue</button>
+                <button class="btn" id="guestbookRefresh" type="button" data-i18n="guestRefresh">Refresh messages</button>
+              </div>
+              <p class="hint hint-dim" data-i18n="guestDisclosure">Submitting opens GitHub in a prefilled page. The message becomes public only after you submit it there. Come back and refresh to see it.</p>
+            </form>
+            <div class="guest-list" id="guestbookList" aria-live="polite">
+              <p class="note mono" data-i18n="guestLoading">Loading messages from GitHub Issues…</p>
+            </div>
+            <p class="note mono">
+              <a id="guestbookGithub" href="https://github.com/hongmaple0820/memloom/issues/new?labels=guestbook&title=%5BGuestbook%5D%20" target="_blank" rel="noopener" data-i18n="guestGithub">Open GitHub Issues</a>
+            </p>
           </div>
         </div>
       </div>
@@ -838,9 +900,12 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
       <div class="footer-links mono">
         <a href="https://github.com/hongmaple0820/memloom" target="_blank" rel="noopener">GitHub</a>
         <a href="https://github.com/hongmaple0820/memloom/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="#learn" data-i18n="navLearn">Learn</a>
         <a href="#roadmap" data-i18n="navRoadmap">Roadmap</a>
         <a href="#changelog" data-i18n="navChangelog">Changelog</a>
-        <a href="https://github.com/hongmaple0820/memloom/blob/main/LICENSE" target="_blank" rel="noopener" data-i18n="navLicense">License</a>
+        <button class="link-btn" type="button" data-open-doc="license" data-i18n="navLicense">License</button>
+        <a href="#faq" data-i18n="navFaq">FAQ</a>
+        <a href="#guestbook" data-i18n="navGuestbook">Guestbook</a>
         <a href="https://scale-os.hongmaple.top/" target="_blank" rel="noopener" data-i18n="heroSiteFooter">Author website</a>
         <a href="https://t.zsxq.com/6T5Eq" target="_blank" rel="noopener" data-i18n="footerPlanet">Knowledge Planet</a>
         <a href="https://x.com/hongmaple0820" target="_blank" rel="noopener">X</a>
@@ -848,8 +913,39 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
         <a href="mailto:2496155694@qq.com" data-i18n="contactEmail">Email (Commercial)</a>
       </div>
     </div>
+    <div class="site-pulse mono" id="sitePulse" data-count-state="pending">
+      <span data-i18n="pulsePagePv">Page views</span>: <span id="vercount_value_page_pv">—</span>
+      <span aria-hidden="true"> · </span>
+      <span data-i18n="pulseSitePv">Site views</span>: <span id="vercount_value_site_pv">—</span>
+      <span aria-hidden="true"> · </span>
+      <span data-i18n="pulseSiteUv">Visitors</span>: <span id="vercount_value_site_uv">—</span>
+      <span class="pulse-note" id="pulseNote" data-i18n="pulseNote">Counts by Vercount · aggregate only, no form content collected</span>
+    </div>
     <p class="copyright mono">© 2026 鸿枫 (hongmaple) · Memloom Community License v2.0</p>
   </footer>
+
+  <div class="doc-reader" id="docReader" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="docReaderTitle">
+    <div class="doc-backdrop" id="docReaderBackdrop"></div>
+    <div class="doc-dialog">
+      <aside class="doc-sidebar">
+        <p class="mono doc-side-k" data-i18n="docIndex">DOCUMENT INDEX</p>
+        <nav id="docNav" aria-label="Document index"></nav>
+      </aside>
+      <div class="doc-main">
+        <div class="doc-bar">
+          <div class="doc-meta">
+            <span id="docReaderTitle" class="doc-title mono">README.md</span>
+            <span id="docReaderSource" class="doc-source mono"></span>
+          </div>
+          <div class="doc-controls">
+            <a id="docReaderGithub" class="ctl" href="https://github.com/hongmaple0820/memloom" target="_blank" rel="noopener" data-i18n="docGithub">GitHub original</a>
+            <button class="ctl" id="docReaderClose" type="button" data-i18n-aria-label="docCloseAria" aria-label="Close reader">&#215;</button>
+          </div>
+        </div>
+        <article class="doc-body" id="docReaderBody"></article>
+      </div>
+    </div>
+  </div>
 
   <div class="lightbox" id="lightbox" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="lightboxCaption">
     <div class="lightbox-backdrop" id="lightboxBackdrop"></div>
@@ -869,6 +965,16 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
   </div>
 
   <script src="./releases.js"></script>
+  <script src="./guides.js"></script>
+  <script src="./docs-reader.js"></script>
+  <script src="./docs-manifest.js"></script>
+  <script src="./pages/tutorials.js"></script>
+  <script src="./pages/faq.js"></script>
+  <script src="./pages/readme.js"></script>
+  <script src="./pages/roadmap.js"></script>
+  <script src="./pages/changelog.js"></script>
+  <script src="./pages/license.js"></script>
+  <script src="./pages/release.js"></script>
   <script src="./site.js"></script>
 </body>
 </html>

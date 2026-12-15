@@ -80,8 +80,8 @@
     en: {
       skipLink: "Skip to content",
       navArch: "Memory", navStudio: "Studio", navFeatures: "Features", navInstall: "Install",
-      navAgents: "Agents", navCli: "CLI", navRoadmap: "Roadmap", navChangelog: "Changelog",
-      navLicense: "License", navSupport: "Support", navFaq: "FAQ",
+      navAgents: "Agents", navCli: "CLI", navLearn: "Learn", navRoadmap: "Roadmap", navChangelog: "Changelog",
+      navLicense: "License", navSupport: "Support", navFaq: "FAQ", navGuestbook: "Guestbook",
       themeLight: "Light", themeDark: "Dark", menu: "Menu",
 
       heroRail: "Overview",
@@ -260,19 +260,34 @@
       contactX: "X (Twitter)", contactBilibili: "Bilibili",
       qqNote: "The QQ group is for technical discussion only. Commercial licensing and support go through email, the website, or the author on WeChat (mapleCx330) / QQ (2496155694).",
 
+      learnTitle: "Tutorials",
+      learnSub: "Three steps to the first recall, then five real scenarios with copyable commands.",
+      learnRail: "Every scenario states prerequisites, commands, expected results and rollback.",
+      learnFull: "Read full tutorials",
+      learnStep: "STEP", learnOpen: "Open in reader",
+      docOpen: "Open in reader", docIndex: "DOCUMENT INDEX", docGithub: "GitHub original",
+      docCloseAria: "Close reader", docEmpty: "This document is not in the local manifest.",
+
       faqTitle: "FAQ",
-      faqSub: "Five questions that come up before installing.",
-      faqRail: "Still open? The issue tracker answers faster than email.",
-      faq1Q: "Does Memloom really avoid SQLite?",
-      faq1A: "Yes. Everything lives in plain files: JSON indexes, Markdown notes with YAML frontmatter, and state folders. You can read, diff, back up and version the whole vault with ordinary tools.",
-      faq2Q: "Can it coexist with dsh-mnemon?",
-      faq2A: "It is designed for 100% compatibility. Memloom auto-mounts <code>~/.mnemon</code> when present and reads and writes the strict v1 runtime, documents and body formats while keeping its own state under <code>state/memloom/</code>.",
-      faq3Q: "Do I need an API key?",
-      faq3A: "No. Level-1 recall is fully local and key-free. Dense vectors and the background LLM worker are optional and work with a local Ollama instance or any OpenAI-compatible endpoint.",
-      faq4Q: "How do I install it in an air-gapped environment?",
-      faq4A: 'Download the platform ZIP bundle and <code>SHA256SUMS.txt</code> from GitHub Releases (or build them via <code>npm run package:release</code>), then run <code>install.ps1 -Platform &lt;host&gt; -ZipPath .\\memloom-&lt;host&gt;-<span data-version>' + VERSION_TAG + '</span>.zip</code>, <code>install.sh &lt;host&gt; --zip ...</code>, or <code>memloom install-plugin &lt;host&gt; --from-zip ...</code>.',
-      faq5Q: "Can I use Memloom at work?",
-      faq5A: "Yes, and for free. The npm package, GitHub Release bundles and plugin bundles may be run for any purpose: internal systems, production deployment, client delivery and commercial products built on top. A paid commercial license is needed only when you fork or modify the source for commercial use, redistribute a modified source, ship a closed-source fork as your own product, or offer a paid hosted or packaged service built on the source. That case goes to 2496155694@qq.com.",
+      faqSub: "Questions that come up before and after installing.",
+      faqRail: "Answers come from docs/guides.js; full answers open in the reader.",
+      faqFull: "Read full FAQ",
+
+      guestbookTitle: "Guestbook",
+      guestbookSub: "Real messages from public GitHub Issues — read here, publish there.",
+      guestbookRail: "No fake seed data: nothing appears until it is submitted on GitHub.",
+      guestNick: "Nickname (optional)", guestNickPlaceholder: "Anonymous", guestNickAria: "Nickname, optional",
+      guestMessage: "Message", guestMessagePlaceholder: "What would you like to say?", guestMessageAria: "Guestbook message",
+      guestSubmit: "Open prefilled GitHub Issue", guestRefresh: "Refresh messages",
+      guestDisclosure: "Submitting opens GitHub in a prefilled page. The message becomes public only after you submit it there. Come back and refresh to see it.",
+      guestGithub: "Open GitHub Issues", guestLoading: "Loading messages from GitHub Issues…",
+      guestEmpty: "No messages yet. Be the first to leave one on GitHub.",
+      guestError: "GitHub Issues could not be loaded (offline, rate-limited or blocked). Open GitHub directly to read and write messages.",
+      guestRetry: "Retry", guestCount: "messages", guestErrorEmpty: "Please write a message before submitting.",
+
+      pulsePagePv: "Page views", pulseSitePv: "Site views", pulseSiteUv: "Visitors",
+      pulseNote: "Counts by Vercount · aggregate only, no form content collected",
+      pulseUnavailable: "Statistics unavailable",
 
       footerNote: "Local-first tiered cognitive &amp; procedural memory OS. Built by 鸿枫 (hongmaple).",
       footerLicense: "Memloom Community License v2.0",
@@ -301,8 +316,8 @@
     zh: {
       skipLink: "跳到正文",
       navArch: "记忆模型", navStudio: "界面", navFeatures: "特性", navInstall: "安装",
-      navAgents: "Agent 支持", navCli: "命令行", navRoadmap: "路线图", navChangelog: "更新日志",
-      navLicense: "许可", navSupport: "支持", navFaq: "常见问题",
+      navAgents: "Agent 支持", navCli: "命令行", navLearn: "教程", navRoadmap: "路线图", navChangelog: "更新日志",
+      navLicense: "许可", navSupport: "支持", navFaq: "常见问题", navGuestbook: "留言板",
       themeLight: "浅色", themeDark: "深色", menu: "目录",
 
       heroRail: "概览",
@@ -481,19 +496,34 @@
       contactX: "X (Twitter)", contactBilibili: "哔哩哔哩",
       qqNote: "QQ 群仅限技术交流。商业授权与支持请走邮箱、官网，或直接联系作者微信（mapleCx330）/ QQ（2496155694）。",
 
+      learnTitle: "教程",
+      learnSub: "三步跑通第一次召回，再用五个真实场景按需取用可复制命令。",
+      learnRail: "每节都有前置条件、命令、预期结果与回滚方式。",
+      learnFull: "阅读完整教程",
+      learnStep: "步骤", learnOpen: "在站内打开",
+      docOpen: "在站内阅读", docIndex: "文档目录", docGithub: "查看 GitHub 原文",
+      docCloseAria: "关闭阅读器", docEmpty: "本地清单中没有这篇文档。",
+
       faqTitle: "常见问题",
-      faqSub: "安装之前最常被问到的五个问题。",
-      faqRail: "还有疑问？在 issue 里提问通常比邮件更快。",
-      faq1Q: "Memloom 真的不用 SQLite 吗？",
-      faq1A: "是的。一切都以纯文件保存：JSON 索引、带 YAML frontmatter 的 Markdown 笔记与状态目录。你可以用普通工具读取、对比、备份和版本化整个保险库。",
-      faq2Q: "能与 dsh-mnemon 共存吗？",
-      faq2A: "它专为 100% 兼容而设计。存在 <code>~/.mnemon</code> 时自动挂载，并读写严格的 v1 运行时、文档与正文格式，同时把自己的状态保存在 <code>state/memloom/</code> 下。",
-      faq3Q: "需要 API Key 吗？",
-      faq3A: "不需要。第一层召回完全本地且零密钥。稠密向量与后台 LLM Worker 是可选项，可使用本地 Ollama 或任意 OpenAI 兼容端点。",
-      faq4Q: "如何在断网或内网环境下安装？",
-      faq4A: '从 GitHub Releases 下载对应平台的 ZIP 包与 <code>SHA256SUMS.txt</code>（或本地通过 <code>npm run package:release</code> 生成），然后运行 <code>install.ps1 -Platform &lt;host&gt; -ZipPath .\\memloom-&lt;host&gt;-<span data-version>' + VERSION_TAG + '</span>.zip</code>、<code>install.sh &lt;host&gt; --zip ...</code> 或 <code>memloom install-plugin &lt;host&gt; --from-zip ...</code>。',
-      faq5Q: "可以在公司里使用吗？",
-      faq5A: "可以，而且免费。npm 包、GitHub Release 离线包与插件包可用于任何目的：公司内部系统、生产环境部署、交付客户项目，以及在其之上构建的商业产品。只有当你为商业目的 fork 或改造源码、再分发改造后的源码、把闭源改造版当作自有产品发布，或基于源码提供收费托管与打包服务时，才需要付费商业授权。这类情况请发邮件至 2496155694@qq.com。",
+      faqSub: "安装前后最常被问到的问题。",
+      faqRail: "答案来自 docs/guides.js，完整版可在阅读器中查看。",
+      faqFull: "阅读完整 FAQ",
+
+      guestbookTitle: "留言板",
+      guestbookSub: "留言来自公开的 GitHub Issues —— 在这里读，在那里发。",
+      guestbookRail: "没有伪造的种子留言：在 GitHub 提交之前，页面不会显示任何内容。",
+      guestNick: "昵称（可留空）", guestNickPlaceholder: "匿名", guestNickAria: "昵称，可留空",
+      guestMessage: "留言内容", guestMessagePlaceholder: "想说点什么？", guestMessageAria: "留言内容",
+      guestSubmit: "打开 GitHub 预填页面", guestRefresh: "刷新留言",
+      guestDisclosure: "提交后会打开 GitHub 预填页面。只有在 GitHub 上提交后留言才会公开；回来点刷新即可看到。",
+      guestGithub: "打开 GitHub Issues", guestLoading: "正在从 GitHub Issues 加载留言…",
+      guestEmpty: "还没有留言，欢迎去 GitHub 留下第一条。",
+      guestError: "无法加载 GitHub Issues（离线、限流或被拦截）。请直接打开 GitHub 阅读与留言。",
+      guestRetry: "重试", guestCount: "条留言", guestErrorEmpty: "请先写下留言内容。",
+
+      pulsePagePv: "本页浏览", pulseSitePv: "全站访问", pulseSiteUv: "访客数",
+      pulseNote: "由 Vercount 提供 · 仅聚合计数，不采集表单内容",
+      pulseUnavailable: "统计暂不可用",
 
       footerNote: "本地优先的分层认知与程序性记忆 OS。由 鸿枫 (hongmaple) 构建。",
       footerLicense: "Memloom 社区许可协议 v2.0",
@@ -528,6 +558,9 @@
     delivery: "offline",
     shotIdx: 0,
     lbMode: "gallery",
+    docSlug: "",
+    docReturnHash: "",
+    docReturnY: 0,
     opts: {
       npxWizard: true,
       npxGithub: false,
@@ -696,7 +729,11 @@
     document.addEventListener("keydown", function (e) {
       var lb = document.getElementById("lightbox");
       if (!lb || !lb.classList.contains("open")) return;
-      if (e.key === "Escape") closeLightbox();
+      if (e.key === "Escape") {
+        // 灯箱是更上层的模态：吞掉这次 Esc，避免连带关闭下层的文档阅读器。
+        e.stopImmediatePropagation();
+        closeLightbox();
+      }
       else if (e.key === "ArrowLeft" && state.lbMode === "gallery") { renderShot(state.shotIdx - 1); openLightbox("gallery"); }
       else if (e.key === "ArrowRight" && state.lbMode === "gallery") { renderShot(state.shotIdx + 1); openLightbox("gallery"); }
     });
@@ -828,6 +865,406 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* Tutorials & FAQ (data: docs/guides.js)                             */
+  /* ------------------------------------------------------------------ */
+  function guideData() {
+    return (typeof window !== "undefined" && window.MEMLOOM_GUIDES) || { learn: [], faq: [] };
+  }
+
+  function renderLearn() {
+    var root = document.getElementById("learnList");
+    var stepsRoot = document.getElementById("learnSteps");
+    var data = guideData();
+    var isZh = state.lang === "zh";
+    if (stepsRoot) {
+      stepsRoot.textContent = "";
+      var quick = (data.learn && data.learn[0] && data.learn[0].steps) || [];
+      for (var q = 0; q < Math.min(3, quick.length); q++) {
+        var step = quick[q];
+        var li = el("li", "learn-step");
+        li.appendChild(el("span", "mono learn-step-n", dictValue("learnStep") + " " + (q + 1)));
+        var box = el("div", "learn-step-body");
+        box.appendChild(el("strong", "", isZh ? step.labelZh : step.labelEn));
+        var cmd = el("code", "", step.command);
+        var pre = el("pre", "code");
+        pre.appendChild(cmd);
+        box.appendChild(pre);
+        var copy = el("button", "btn-copy", dictValue("copy"));
+        copy.type = "button";
+        copy.setAttribute("data-copy", step.command);
+        copy.addEventListener("click", function (e) {
+          copyText(e.currentTarget.getAttribute("data-copy") || "", e.currentTarget);
+        });
+        box.appendChild(copy);
+        li.appendChild(box);
+        stepsRoot.appendChild(li);
+      }
+    }
+    if (!root) return;
+    root.textContent = "";
+    var cards = data.learn || [];
+    for (var i = 0; i < cards.length; i++) {
+      var cardData = cards[i];
+      var card = el("article", "learn-card");
+      card.appendChild(el("span", "mono learn-n", String(i + 1).padStart(2, "0")));
+      card.appendChild(el("h3", "learn-title", isZh ? cardData.titleZh : cardData.titleEn));
+      card.appendChild(el("p", "learn-summary", isZh ? cardData.summaryZh : cardData.summaryEn));
+      var list = el("ol", "learn-card-steps");
+      var steps = cardData.steps || [];
+      for (var s = 0; s < steps.length; s++) {
+        var item = steps[s];
+        var row = el("li");
+        row.appendChild(el("span", "mono", isZh ? item.labelZh : item.labelEn));
+        var cmdEl = el("code", "", item.command);
+        var preEl = el("pre", "code");
+        preEl.appendChild(cmdEl);
+        row.appendChild(preEl);
+        var btn = el("button", "btn-copy", dictValue("copy"));
+        btn.type = "button";
+        btn.setAttribute("data-copy", item.command);
+        btn.addEventListener("click", function (e) {
+          copyText(e.currentTarget.getAttribute("data-copy") || "", e.currentTarget);
+        });
+        row.appendChild(btn);
+        var note = el("p", "hint hint-dim", isZh ? item.noteZh : item.noteEn);
+        row.appendChild(note);
+        list.appendChild(row);
+      }
+      card.appendChild(list);
+      var open = el("button", "btn btn-plain", dictValue("learnOpen"));
+      open.type = "button";
+      open.setAttribute("data-open-doc", cardData.docSlug || "tutorials");
+      card.appendChild(open);
+      root.appendChild(card);
+    }
+  }
+
+  function renderFaq() {
+    var root = document.getElementById("faqList");
+    if (!root) return;
+    root.textContent = "";
+    var data = guideData();
+    var isZh = state.lang === "zh";
+    var renderer = window.MEMLOOM_DOC_RENDERER;
+    var items = data.faq || [];
+    for (var i = 0; i < items.length; i++) {
+      var details = document.createElement("details");
+      var summary = el("summary", "", isZh ? items[i].qZh : items[i].qEn);
+      details.appendChild(summary);
+      var answer = document.createElement("div");
+      answer.className = "faq-answer";
+      answer.innerHTML = renderer ? renderer.inline(isZh ? items[i].aZh : items[i].aEn, { slugForPath: slugForPath }) : (isZh ? items[i].aZh : items[i].aEn);
+      details.appendChild(answer);
+      root.appendChild(details);
+    }
+    var more = el("p", "note mono");
+    var btn = el("button", "link-btn", dictValue("faqFull"));
+    btn.type = "button";
+    btn.setAttribute("data-open-doc", "faq");
+    more.appendChild(btn);
+    root.appendChild(more);
+  }
+
+  function dictValue(key) {
+    var dict = I18N[state.lang] || I18N.en;
+    return Object.prototype.hasOwnProperty.call(dict, key) ? dict[key] : key;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* In-site document reader (#doc/<slug>)                              */
+  /* ------------------------------------------------------------------ */
+  function manifest() {
+    return (typeof window !== "undefined" && window.MEMLOOM_DOCS) || { docs: [] };
+  }
+
+  function slugForPath(path) {
+    var clean = String(path || "").replace(/^\.\.?\//, "").split("#")[0].replace(/\.md$/i, "");
+    var docs = manifest().docs || [];
+    for (var i = 0; i < docs.length; i++) {
+      var base = docs[i].path.replace(/\.md$/i, "").toLowerCase();
+      if (base === clean.toLowerCase()) return docs[i].slug;
+    }
+    return "";
+  }
+
+  function renderDocNav() {
+    var nav = document.getElementById("docNav");
+    if (!nav) return;
+    nav.textContent = "";
+    var docs = manifest().docs || [];
+    var isZh = state.lang === "zh";
+    for (var i = 0; i < docs.length; i++) {
+      var link = el("button", "doc-nav-item", isZh ? docs[i].titleZh : docs[i].titleEn);
+      link.type = "button";
+      link.setAttribute("data-doc-slug", docs[i].slug);
+      if (docs[i].slug === state.docSlug) link.classList.add("active");
+      link.addEventListener("click", function () {
+        openDoc(this.getAttribute("data-doc-slug"), true);
+      });
+      nav.appendChild(link);
+    }
+  }
+
+  function openDoc(slug, updateHash) {
+    var reader = document.getElementById("docReader");
+    var body = document.getElementById("docReaderBody");
+    if (!reader || !body) return;
+    var docs = manifest().docs || [];
+    var doc = null;
+    for (var i = 0; i < docs.length; i++) if (docs[i].slug === slug) doc = docs[i];
+    if (!doc) {
+      body.textContent = dictValue("docEmpty");
+      return;
+    }
+    if (!reader.classList.contains("open")) {
+      // 深链直接进入阅读器时没有"上一页 hash"可恢复，关闭时应清掉 #doc/<slug>。
+      var currentHash = window.location.hash || "";
+      state.docReturnHash = currentHash.indexOf("#doc/") === 0 ? "" : currentHash;
+      state.docReturnY = window.scrollY || 0;
+    }
+    state.docSlug = slug;
+    reader.classList.add("open");
+    reader.setAttribute("aria-hidden", "false");
+    document.body.classList.add("doc-open");
+    renderDocNav();
+
+    var title = document.getElementById("docReaderTitle");
+    var source = document.getElementById("docReaderSource");
+    var github = document.getElementById("docReaderGithub");
+    if (title) title.textContent = state.lang === "zh" ? doc.titleZh : doc.titleEn;
+    if (source) source.textContent = doc.path;
+    if (github) github.href = REPO + "/blob/main/" + doc.path;
+
+    var pages = (typeof window !== "undefined" && window.MEMLOOM_DOC_PAGES) || {};
+    var content = pages[slug] || dictValue("docEmpty");
+    var result = window.MEMLOOM_DOC_RENDERER
+      ? window.MEMLOOM_DOC_RENDERER.renderMarkdown(content, { slugForPath: slugForPath })
+      : { html: "" };
+    body.innerHTML = result.html;
+    body.scrollTop = 0;
+
+    var copies = body.querySelectorAll(".doc-code .btn-copy");
+    for (var c = 0; c < copies.length; c++) {
+      copies[c].addEventListener("click", function (e) {
+        copyText(e.currentTarget.getAttribute("data-copy") || "", e.currentTarget);
+      });
+    }
+    var images = body.querySelectorAll("img");
+    for (var m = 0; m < images.length; m++) {
+      images[m].style.cursor = "zoom-in";
+      images[m].addEventListener("click", function (e) {
+        var img = e.currentTarget;
+        openLightbox("image", img.currentSrc || img.src, img.alt, (img.getAttribute("src") || "").replace(/^\.\//, ""));
+      });
+    }
+    if (updateHash && window.location.hash !== "#doc/" + slug) {
+      window.location.hash = "#doc/" + slug;
+    }
+    var close = document.getElementById("docReaderClose");
+    if (close) close.focus();
+  }
+
+  function closeDoc(updateHash) {
+    var reader = document.getElementById("docReader");
+    if (!reader || !reader.classList.contains("open")) return;
+    reader.classList.remove("open");
+    reader.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("doc-open");
+    if (updateHash) {
+      if (state.docReturnHash && state.docReturnHash !== window.location.hash) {
+        window.location.hash = state.docReturnHash;
+      } else if (!state.docReturnHash) {
+        try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) { /* file:// */ }
+      }
+    }
+    try { window.scrollTo(0, state.docReturnY); } catch (e) { /* noop */ }
+    state.docSlug = "";
+  }
+
+  function syncDocHash() {
+    var hash = window.location.hash || "";
+    if (hash.indexOf("#doc/") === 0) {
+      openDoc(decodeURIComponent(hash.slice(5)), false);
+    } else {
+      closeDoc(false);
+    }
+  }
+
+  function bindReader() {
+    var backdrop = document.getElementById("docReaderBackdrop");
+    var close = document.getElementById("docReaderClose");
+    if (backdrop) backdrop.addEventListener("click", function () { closeDoc(true); });
+    if (close) close.addEventListener("click", function () { closeDoc(true); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      // 图片放大层叠在阅读器之上时，第一次 Esc 只关图片，阅读器保持打开。
+      var lightbox = document.getElementById("lightbox");
+      if (lightbox && lightbox.classList.contains("open")) return;
+      closeDoc(true);
+    });
+    window.addEventListener("hashchange", syncDocHash);
+    document.addEventListener("click", function (e) {
+      var trigger = e.target && e.target.closest ? e.target.closest("[data-open-doc]") : null;
+      if (trigger) {
+        e.preventDefault();
+        openDoc(trigger.getAttribute("data-open-doc"), true);
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Guestbook (real GitHub Issues, three explicit states)              */
+  /* ------------------------------------------------------------------ */
+  var GUESTBOOK_API = "https://api.github.com/repos/hongmaple0820/memloom/issues?state=all&per_page=100&labels=guestbook";
+  var GUESTBOOK_NEW = "https://github.com/hongmaple0820/memloom/issues/new?labels=guestbook&title=%5BGuestbook%5D%20";
+
+  function guestState(kind, text, linkLabel, linkHref) {
+    var root = document.getElementById("guestbookList");
+    if (!root) return;
+    root.textContent = "";
+    root.setAttribute("data-state", kind);
+    root.appendChild(el("p", "note mono", text));
+    if (linkHref) {
+      var link = el("a", "mono", linkLabel || dictValue("guestGithub"));
+      link.href = linkHref;
+      link.target = "_blank";
+      link.rel = "noopener";
+      root.appendChild(link);
+    }
+    if (kind === "error") {
+      var retry = el("button", "btn btn-plain", dictValue("guestRetry"));
+      retry.type = "button";
+      retry.addEventListener("click", loadGuestbook);
+      root.appendChild(retry);
+    }
+  }
+
+  function loadGuestbook() {
+    guestState("loading", dictValue("guestLoading"), dictValue("guestGithub"), GUESTBOOK_NEW);
+    if (typeof fetch !== "function") {
+      guestState("error", dictValue("guestError"), dictValue("guestGithub"), GUESTBOOK_NEW);
+      return;
+    }
+    fetch(GUESTBOOK_API, { headers: { Accept: "application/vnd.github+json" } })
+      .then(function (res) {
+        if (!res.ok) throw new Error("GitHub API " + res.status);
+        return res.json();
+      })
+      .then(function (issues) {
+        var isZh = state.lang === "zh";
+        var items = (Array.isArray(issues) ? issues : []).filter(function (issue) {
+          return !issue.pull_request && String(issue.title || "").indexOf("[Guestbook]") === 0;
+        }).slice(0, 12);
+        var root = document.getElementById("guestbookList");
+        if (!root) return;
+        root.textContent = "";
+        root.setAttribute("data-state", items.length ? "ready" : "empty");
+        if (items.length === 0) {
+          guestState("empty", dictValue("guestEmpty"), dictValue("guestGithub"), GUESTBOOK_NEW);
+          return;
+        }
+        for (var i = 0; i < items.length; i++) {
+          var issue = items[i];
+          var card = el("article", "guest-item");
+          var head = el("div", "guest-head mono");
+          var user = el("a", "", (issue.user && issue.user.login) || "anonymous");
+          user.href = (issue.user && issue.user.html_url) || REPO;
+          user.target = "_blank";
+          user.rel = "noopener";
+          head.appendChild(user);
+          head.appendChild(el("span", "", String(issue.created_at || "").slice(0, 10)));
+          card.appendChild(head);
+          card.appendChild(el("h3", "", String(issue.title || "").replace(/^\[Guestbook\]\s*/i, "")));
+          card.appendChild(el("p", "guest-body", String(issue.body || "").slice(0, 600)));
+          var link = el("a", "mono", (isZh ? "查看 Issue" : "View issue") + " \u2192");
+          link.href = issue.html_url || REPO + "/issues";
+          link.target = "_blank";
+          link.rel = "noopener";
+          card.appendChild(link);
+          root.appendChild(card);
+        }
+      })
+      .catch(function () {
+        guestState("error", dictValue("guestError"), dictValue("guestGithub"), GUESTBOOK_NEW);
+      });
+  }
+
+  function bindGuestbook() {
+    var form = document.getElementById("guestbookForm");
+    var refresh = document.getElementById("guestbookRefresh");
+    if (refresh) refresh.addEventListener("click", loadGuestbook);
+    if (!form) return;
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var textEl = document.getElementById("guestbookText");
+      var nickEl = document.getElementById("guestbookNick");
+      var error = document.getElementById("guestbookError");
+      var message = (textEl && textEl.value || "").trim();
+      if (!message) {
+        if (error) error.textContent = dictValue("guestErrorEmpty");
+        if (textEl) textEl.focus();
+        return;
+      }
+      if (error) error.textContent = "";
+      var nick = (nickEl && nickEl.value || "").trim() || "Anonymous";
+      var title = "[Guestbook] " + message.slice(0, 48).replace(/\s+/g, " ");
+      var body = "Nickname: " + nick + "\n\n" + message;
+      var url = GUESTBOOK_NEW + encodeURIComponent(title.replace(/^\[Guestbook\]\s*/, "")) + "&body=" + encodeURIComponent(body);
+      window.open(url, "_blank", "noopener");
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Aggregate visit counters (Vercount, primary + CN fallback)          */
+  /* ------------------------------------------------------------------ */
+  var PULSE_ENDPOINTS = ["https://events.vercount.one/js", "https://cn.vercount.one/js"];
+
+  function pulseFilled() {
+    var ids = ["vercount_value_page_pv", "vercount_value_site_pv", "vercount_value_site_uv"];
+    for (var i = 0; i < ids.length; i++) {
+      var node = document.getElementById(ids[i]);
+      if (!node || !node.textContent.trim() || node.textContent.trim() === "\u2014") return false;
+    }
+    return true;
+  }
+
+  function initPulse() {
+    var pulse = document.getElementById("sitePulse");
+    var note = document.getElementById("pulseNote");
+    if (!pulse) return;
+    function attempt(index) {
+      if (index >= PULSE_ENDPOINTS.length) {
+        pulse.setAttribute("data-count-state", "unavailable");
+        var ids = ["vercount_value_page_pv", "vercount_value_site_pv", "vercount_value_site_uv"];
+        for (var k = 0; k < ids.length; k++) {
+          var node = document.getElementById(ids[k]);
+          if (node) node.textContent = "\u2014";
+        }
+        if (note) note.textContent = dictValue("pulseUnavailable") + " · Vercount";
+        return;
+      }
+      var script = document.createElement("script");
+      script.src = PULSE_ENDPOINTS[index];
+      script.async = true;
+      script.onload = function () {
+        setTimeout(function () {
+          if (pulseFilled()) pulse.setAttribute("data-count-state", "ok");
+          else attempt(index + 1);
+        }, 1200);
+      };
+      script.onerror = function () { attempt(index + 1); };
+      document.head.appendChild(script);
+      setTimeout(function () {
+        if (!pulseFilled() && pulse.getAttribute("data-count-state") === "pending" && script.parentNode) {
+          try { script.remove(); } catch (e) { /* noop */ }
+          attempt(index + 1);
+        }
+      }, 6000);
+    }
+    setTimeout(function () { attempt(0); }, 0);
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Apply language                                                     */
   /* ------------------------------------------------------------------ */
   function applyLang(lang) {
@@ -842,6 +1279,15 @@
         nodes[i].innerHTML = dict[key];
       }
     }
+    // 属性文案也走同一本词典，门禁会检查所有 data-i18n* 引用。
+    var attrNodes = document.querySelectorAll("[data-i18n-placeholder], [data-i18n-aria-label]");
+    for (var a = 0; a < attrNodes.length; a++) {
+      var node = attrNodes[a];
+      var pk = node.getAttribute("data-i18n-placeholder");
+      var ak = node.getAttribute("data-i18n-aria-label");
+      if (pk && Object.prototype.hasOwnProperty.call(dict, pk)) node.setAttribute("placeholder", dict[pk]);
+      if (ak && Object.prototype.hasOwnProperty.call(dict, ak)) node.setAttribute("aria-label", dict[ak]);
+    }
 
     var langBtn = document.getElementById("langToggle");
     if (langBtn) langBtn.textContent = state.lang === "zh" ? "EN" : "中文";
@@ -851,6 +1297,9 @@
     renderShot(state.shotIdx);
     renderInstall();
     renderReleases();
+    renderLearn();
+    renderFaq();
+    loadGuestbook();
   }
 
   /* ------------------------------------------------------------------ */
@@ -1188,6 +1637,9 @@
     bindShowcase();
     bindInstaller();
     bindCopy();
+    bindReader();
+    bindGuestbook();
+    initPulse();
 
     var langBtn = document.getElementById("langToggle");
     if (langBtn) {
@@ -1199,6 +1651,7 @@
     var savedLang = load("memloom.lang");
     applyLang(savedLang === "zh" ? "zh" : "en");
     applyVersionPlaceholders();
+    syncDocHash();
   }
 
   if (document.readyState === "loading") {
