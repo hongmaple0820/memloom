@@ -59,6 +59,9 @@ export interface DshToolsService {
 export interface DshHostContext {
   connection?: HostConnectionHandle;
   tools?: DshToolsService;
+  webServer?: unknown;
+  get?(name: string): unknown;
+  extend?(props: Record<string, unknown>): DshHostContext;
   inject?(deps: string[], callback: (ctx: DshHostContext) => unknown): unknown;
   effect?(callback: () => unknown, label?: string): unknown;
   on?(event: "dispose", listener: () => void): unknown;

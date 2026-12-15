@@ -75,8 +75,8 @@
     "page": {
       "title": "Memloom Studio",
       "titles": {
-        "zh": "Memloom ???",
-        "zh-TW": "Memloom ???"
+        "zh": "Memloom 记忆工作台",
+        "zh-TW": "Memloom 記憶工作台"
       },
       "file": "dist/magpie-plugin/page/index.html",
       "icon": "dist/magpie-plugin/page/icon.svg",

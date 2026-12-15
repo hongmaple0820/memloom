@@ -188,7 +188,7 @@ export function clearStudioSession(vaultHome: string, expectedPid?: number): voi
 /**
  * 探测已记录的本地 Studio 实例是否仍在响应且归属同一个 `vaultHome`。
  */
-export async function probeStudioSession(session: StudioSessionRecord, timeoutMs = 1200): Promise<boolean> {
+export async function probeStudioSession(session: StudioSessionRecord, timeoutMs = 2500): Promise<boolean> {
   if (!session.port || !session.token) return false;
   try {
     const res = await fetch(`http://127.0.0.1:${session.port}/api/health`, {

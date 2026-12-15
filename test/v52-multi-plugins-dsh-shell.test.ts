@@ -17,9 +17,11 @@ import {
   registerDshMemloomTools,
   type DshClientConnectionHandle,
   type DshHostConnectionHandle,
+  type DshHostContext,
   type DshHostRpcHandler,
   type DshToolDefinition,
 } from "../src/index.js";
+import { apply as applyDshMemloomHost, inject as dshHostInject } from "../src/dsh-bridge/host.js";
 
 describe("Memloom v5.2: 6-Platform Plugin Bundles, WorkBuddy/CodeBuddy Hooks & DSH Cordis Shell", () => {
   it("builds all 6 self-contained plugin bundles including DSH Cordis bridge", () => {
@@ -313,6 +315,116 @@ describe("Memloom v5.2: 6-Platform Plugin Bundles, WorkBuddy/CodeBuddy Hooks & D
         reg.dispose();
       }
       assert.equal(toolsMap.size, 0);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("injects [connection, webServer] with extend() and returns DSH-compliant error.details on RPC errors", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "memloom-v52-dsh-webserver-"));
+    try {
+      const vault = path.join(tmp, "vault");
+      assert.deepEqual(dshHostInject, []);
+
+      const injectedDeps: string[][] = [];
+      const registeredRoutes = new Map<string, DshHostRpcHandler>();
+      const registeredTools = new Map<string, DshToolDefinition>();
+      const disposers: Array<() => void> = [];
+      const mockWebServer = { register: () => () => {} };
+      let extendedWithWebServer = false;
+
+      const makeConnectionFor = (hasWebServer: boolean): DshHostConnectionHandle => ({
+        rpc: {
+          handle(channel, handler) {
+            if (!hasWebServer) {
+              throw new Error("connection: RPC channels require a WebServer");
+            }
+            registeredRoutes.set(channel, handler);
+            return () => registeredRoutes.delete(channel);
+          },
+        },
+      });
+
+      const rootCtx: DshHostContext = {
+        // Simulate Cordis where ctx.connection may already be readable before webServer is ready
+        connection: makeConnectionFor(false),
+        tools: {
+          register(tool) {
+            registeredTools.set(tool.name, tool);
+            return () => registeredTools.delete(tool.name);
+          },
+        },
+        inject(deps, cb) {
+          injectedDeps.push(deps);
+          if (deps.includes("connection") && deps.includes("webServer")) {
+            const webCtx: DshHostContext = {
+              connection: makeConnectionFor(false),
+              webServer: mockWebServer,
+              get(key) {
+                return key === "webServer" ? mockWebServer : undefined;
+              },
+              extend(props) {
+                if (props.webServer === mockWebServer) {
+                  extendedWithWebServer = true;
+                }
+                return {
+                  ...webCtx,
+                  connection: makeConnectionFor(props.webServer === mockWebServer),
+                };
+              },
+              on(ev, fn) {
+                if (ev === "dispose") disposers.push(fn);
+              },
+            };
+            cb(webCtx);
+          } else if (deps.includes("tools")) {
+            cb({
+              tools: rootCtx.tools,
+              on(ev, fn) {
+                if (ev === "dispose") disposers.push(fn);
+              },
+            });
+          }
+        },
+        on(ev, fn) {
+          if (ev === "dispose") disposers.push(fn);
+        },
+      };
+
+      applyDshMemloomHost(rootCtx, { vaultHome: vault });
+
+      assert.ok(
+        injectedDeps.some((d) => d.includes("connection") && d.includes("webServer")),
+        `Expected ctx.inject(['connection', 'webServer']), got: ${JSON.stringify(injectedDeps)}`,
+      );
+      assert.equal(extendedWithWebServer, true);
+      assert.ok(registeredRoutes.has(DSH_MEMLOOM_CHANNEL));
+      assert.ok(registeredTools.has("memloom_status"));
+
+      const handler = registeredRoutes.get(DSH_MEMLOOM_CHANNEL)!;
+      const htmlRes = await handler("html", {});
+      assert.equal(htmlRes.ok, true);
+
+      // Verify DSH parseConnectionResponse contract: error.details MUST be a plain object
+      const badReq = await handler("tool", {});
+      assert.equal(badReq.ok, false);
+      if (!badReq.ok) {
+        assert.equal(badReq.error.code, "bad-request");
+        assert.equal(typeof badReq.error.details, "object");
+        assert.ok(badReq.error.details !== null && !Array.isArray(badReq.error.details));
+      }
+
+      const notFound = await handler("unknown-endpoint", {});
+      assert.equal(notFound.ok, false);
+      if (!notFound.ok) {
+        assert.equal(notFound.error.code, "not-found");
+        assert.equal(typeof notFound.error.details, "object");
+        assert.ok(notFound.error.details !== null && !Array.isArray(notFound.error.details));
+      }
+
+      for (const stop of disposers) stop();
+      assert.equal(registeredRoutes.size, 0);
+      assert.equal(registeredTools.size, 0);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

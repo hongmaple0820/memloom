@@ -11,7 +11,7 @@ import {
 } from "./dsh-types.js";
 
 export const name = "dsh-memloom";
-export const inject = { optional: ["connection", "tools"] };
+export const inject: string[] = [];
 
 const DSH_NATIVE_TOOL_NAMES = new Set([
   "memloom_status",
@@ -85,7 +85,7 @@ export function registerDshMemloomRpc(
           if (!toolName) {
             return {
               ok: false,
-              error: { code: "bad-request", message: "Missing Memloom tool name" },
+              error: { code: "bad-request", message: "Missing Memloom tool name", details: {} },
             };
           }
           const toolArgs =
@@ -126,13 +126,13 @@ export function registerDshMemloomRpc(
         default:
           return {
             ok: false,
-            error: { code: "not-found", message: `Unknown Memloom DSH RPC endpoint: ${endpoint}` },
+            error: { code: "not-found", message: `Unknown Memloom DSH RPC endpoint: ${endpoint}`, details: {} },
           };
       }
     } catch (err) {
       return {
         ok: false,
-        error: { code: "internal-error", message: String(err) },
+        error: { code: "internal-error", message: String(err), details: {} },
       };
     }
   });
@@ -254,12 +254,17 @@ export function apply(ctx: DshHostContext, config?: DshBridgeConfig): void {
     targetCtx.on?.("dispose", () => reg.dispose());
   };
 
-  if (ctx.connection) {
-    attachConnection(ctx.connection, ctx);
-  } else {
-    ctx.inject?.(["connection"], (injectedCtx) => {
-      attachConnection(injectedCtx.connection, injectedCtx);
+  if (typeof ctx.inject === "function") {
+    ctx.inject(["connection", "webServer"], (webCtx) => {
+      const webServer = webCtx.get?.("webServer") ?? webCtx.webServer;
+      const scopedCtx =
+        webServer !== undefined && typeof webCtx.extend === "function"
+          ? webCtx.extend({ webServer })
+          : webCtx;
+      attachConnection(scopedCtx.connection ?? webCtx.connection, webCtx);
     });
+  } else if (ctx.connection) {
+    attachConnection(ctx.connection, ctx);
   }
 
   if (config?.registerTools !== false) {
@@ -273,12 +278,12 @@ export function apply(ctx: DshHostContext, config?: DshBridgeConfig): void {
       targetCtx.on?.("dispose", () => reg.dispose());
     };
 
-    if (ctx.tools) {
-      attachTools(ctx.tools, ctx);
-    } else {
-      ctx.inject?.(["tools"], (injectedCtx) => {
-        attachTools(injectedCtx.tools, injectedCtx);
+    if (typeof ctx.inject === "function") {
+      ctx.inject(["tools"], (toolsCtx) => {
+        attachTools(toolsCtx.tools, toolsCtx);
       });
+    } else if (ctx.tools) {
+      attachTools(ctx.tools, ctx);
     }
   }
 }
