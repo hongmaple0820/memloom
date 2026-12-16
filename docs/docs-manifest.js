@@ -27,7 +27,7 @@ window.MEMLOOM_DOCS = {
       "path": "ROADMAP.md",
       "titleZh": "更新路线图",
       "titleEn": "Roadmap",
-      "hash": "8117d65f4ca973f26b3c26aa7a5355714be03a4cc884d3ddef9408234f065596"
+      "hash": "70ff1e48eb6d0e30c2467e2e49dc843ba9770fffc9ad071a8bb4dd83fb5f4d39"
     },
     {
       "slug": "changelog",

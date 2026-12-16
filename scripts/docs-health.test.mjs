@@ -5,12 +5,14 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import {
   checkCliCommands,
+  checkDom,
   checkGuestbookAndStats,
   checkManifestSync,
   checkReleaseSync,
+  checkSearchIndex,
   runDocsHealth,
 } from "./docs-health.mjs";
-import { DOC_SOURCES, sha256 } from "./docs-pages.mjs";
+import { DOC_SOURCES, indexMarkdown, sha256 } from "./docs-pages.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const read = (rel) => readFileSync(join(ROOT, rel), "utf8");
@@ -111,4 +113,62 @@ test("guestbook / Vercount contracts stay real and reject a missing fallback end
   assert.ok(html.includes('id="guestbookList"'));
   assert.ok(html.includes('id="vercount_value_site_uv"'));
   assert.equal(new Set(DOC_SOURCES.map((d) => d.slug)).size, DOC_SOURCES.length);
+});
+
+test("search indexer ignores code-fence hashes and keeps heading ordinals aligned with the reader", () => {
+  const markdown = "# Title\n\nIntro.\n\n```bash\n# not a heading\nmemloom setup\n```\n\n## Install\n\nRun it.\n";
+  const sections = indexMarkdown(markdown);
+  assert.equal(sections.length, 2);
+  assert.equal(sections[0].heading, "Title");
+  assert.equal(sections[0].headingIndex, 0);
+  assert.ok(sections[0].text.includes("memloom setup"), "code body stays searchable");
+  assert.equal(sections[1].heading, "Install");
+  assert.equal(sections[1].headingIndex, 1);
+
+  const renderer = evalWindow(read("docs/docs-reader.js")).MEMLOOM_DOC_RENDERER;
+  for (const doc of DOC_SOURCES.filter((d) => d.path.endsWith(".md"))) {
+    const content = read(doc.path);
+    const rendered = renderer.renderMarkdown(content, {});
+    assert.ok(rendered.html.includes('data-heading-index="0"'), `${doc.slug} headings carry data-heading-index`);
+    for (const section of indexMarkdown(content)) {
+      const heading = rendered.headings.find((h) => h.index === section.headingIndex);
+      assert.ok(heading, `${doc.slug}: headingIndex ${section.headingIndex} (${section.heading}) resolves in the reader`);
+    }
+  }
+});
+
+test("search index contract fails on stale sections, hash drift and platform drift", () => {
+  const html = read("docs/index.html");
+  const siteJs = read("docs/site.js");
+  const manifest = evalWindow(read("docs/docs-manifest.js")).MEMLOOM_DOCS;
+  const searchIndex = evalWindow(read("docs/docs-search-index.js")).MEMLOOM_DOC_SEARCH;
+
+  assert.deepEqual(checkSearchIndex(ROOT, manifest, searchIndex, html, siteJs), []);
+
+  const stale = {
+    ...searchIndex,
+    docs: searchIndex.docs.map((doc, i) =>
+      i === 0
+        ? { ...doc, sections: doc.sections.map((s, j) => (j === 0 ? { ...s, text: "tampered" } : s)) }
+        : doc),
+  };
+  assert.ok(checkSearchIndex(ROOT, manifest, stale, html, siteJs).some((issue) => issue.includes("sections stale")));
+
+  const drifted = {
+    ...searchIndex,
+    docs: searchIndex.docs.map((doc, i) => (i === 0 ? { ...doc, hash: sha256("drifted") } : doc)),
+  };
+  assert.ok(checkSearchIndex(ROOT, manifest, drifted, html, siteJs).some((issue) => issue.includes("hash out of sync")));
+
+  assert.ok(checkSearchIndex(ROOT, manifest, { ...searchIndex, version: "0.0.0" }, html, siteJs)
+    .some((issue) => issue.includes("search index version")));
+  assert.ok(checkSearchIndex(ROOT, manifest, { ...searchIndex, platforms: searchIndex.platforms.slice(1) }, html, siteJs)
+    .some((issue) => issue.includes("platforms drifted")));
+
+  const lateHtml = html
+    .replace(/^\s*<script src="\.\/docs-search-index\.js"><\/script>\r?\n/m, "")
+    .replace('<script src="./site.js"></script>', '<script src="./site.js"></script>\n  <script src="./docs-search-index.js"></script>');
+  assert.ok(checkDom(lateHtml).some((issue) => issue.includes("must load before site.js")));
+  assert.ok(checkDom(html.replace(/id="docSearchInput"/, 'id="docSearchInputBroken"'))
+    .some((issue) => issue.includes("missing id:docSearchInput")));
 });

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { DOC_SOURCES, REPO_ROOT, sha256 } from "./docs-pages.mjs";
+import { DOC_SOURCES, REPO_ROOT, SEARCH_EXCLUDED_SLUGS, SEARCH_PLATFORMS, indexMarkdown, sha256 } from "./docs-pages.mjs";
 
 const read = (root, rel) => readFileSync(join(root, rel), "utf8");
 const exists = (root, rel) => existsSync(join(root, rel));
@@ -40,6 +40,8 @@ export function checkDom(html) {
     "vercount_value_page_pv", "vercount_value_site_pv", "vercount_value_site_uv",
     "docReader", "docReaderBackdrop", "docReaderTitle", "docReaderSource",
     "docReaderGithub", "docReaderClose", "docReaderBody", "docNav",
+    "docSearch", "docSearchInput", "docSearchClear", "docSearchReset",
+    "docSearchPlatforms", "docSearchVersions", "docSearchStatus", "docSearchResults",
     "roadmapList", "changelogList", "lightbox",
   ];
   for (const id of required) if (!ids.includes(id)) issues.push(`missing id:${id}`);
@@ -47,11 +49,16 @@ export function checkDom(html) {
     if (!html.includes(`href="${anchor}"`)) issues.push(`missing nav/footer anchor:${anchor}`);
   }
   for (const script of [
-    "./releases.js", "./guides.js", "./docs-reader.js", "./docs-manifest.js",
+    "./releases.js", "./guides.js", "./docs-reader.js", "./docs-manifest.js", "./docs-search-index.js",
     "./pages/tutorials.js", "./pages/faq.js", "./pages/readme.js", "./pages/roadmap.js",
     "./pages/changelog.js", "./pages/license.js", "./pages/release.js",
   ]) {
     if (!html.includes(`src="${script}"`)) issues.push(`missing script:${script}`);
+  }
+  const searchScriptAt = html.indexOf('src="./docs-search-index.js"');
+  const siteScriptAt = html.indexOf('src="./site.js"');
+  if (searchScriptAt >= 0 && siteScriptAt >= 0 && searchScriptAt > siteScriptAt) {
+    issues.push("docs-search-index.js must load before site.js");
   }
   if (!html.includes("data-open-doc=\"license\"")) issues.push("license button must open the in-site reader");
   return issues;
@@ -182,6 +189,72 @@ export function checkManifestSync(root, manifest) {
   return issues;
 }
 
+/** 检索索引：必须与清单版本 / 哈希 / 源文档实时重算结果完全一致，过期就失败。 */
+export function checkSearchIndex(root, manifest, searchIndex, html, siteJs) {
+  const issues = [];
+  if (!searchIndex || typeof searchIndex !== "object") return ["search index missing or unreadable"];
+  if (searchIndex.version !== manifest.version) issues.push(`search index version ${searchIndex.version} != ${manifest.version}`);
+
+  const platforms = Array.isArray(searchIndex.platforms) ? searchIndex.platforms : [];
+  const expectedPlatforms = SEARCH_PLATFORMS.map(({ id, label }) => ({ id, label }));
+  if (JSON.stringify(platforms) !== JSON.stringify(expectedPlatforms)) {
+    issues.push("search index platforms drifted from SEARCH_PLATFORMS");
+  }
+
+  const docs = Array.isArray(searchIndex.docs) ? searchIndex.docs : [];
+  const expectedSlugs = (manifest.docs || []).map((d) => d.slug).filter((slug) => !SEARCH_EXCLUDED_SLUGS.has(slug));
+  const actualSlugs = docs.map((d) => d.slug);
+  if (JSON.stringify(actualSlugs) !== JSON.stringify(expectedSlugs)) {
+    issues.push(`search index docs [${actualSlugs.join(",")}] != expected [${expectedSlugs.join(",")}]`);
+  }
+  for (const doc of docs) {
+    if (SEARCH_EXCLUDED_SLUGS.has(doc.slug)) issues.push(`search index must exclude ${doc.slug}`);
+    const manifestDoc = (manifest.docs || []).find((d) => d.slug === doc.slug);
+    if (!manifestDoc) {
+      issues.push(`search index unknown doc:${doc.slug}`);
+      continue;
+    }
+    if (doc.hash !== manifestDoc.hash) issues.push(`search index ${doc.slug}: hash out of sync with manifest`);
+    if (doc.titleZh !== manifestDoc.titleZh || doc.titleEn !== manifestDoc.titleEn) {
+      issues.push(`search index ${doc.slug}: title out of sync with manifest`);
+    }
+    const source = DOC_SOURCES.find((d) => d.slug === doc.slug);
+    if (!source || !exists(root, source.path)) {
+      issues.push(`search index ${doc.slug}: source missing`);
+      continue;
+    }
+    const sections = Array.isArray(doc.sections) ? doc.sections : [];
+    if (sections.length === 0) issues.push(`search index ${doc.slug}: no sections`);
+    const seen = new Set();
+    for (const section of sections) {
+      if (!section || typeof section.text !== "string" || !section.text.trim()) {
+        issues.push(`search index ${doc.slug}: empty section text`);
+        break;
+      }
+      if (!Number.isInteger(section.headingIndex) || section.headingIndex < 0) {
+        issues.push(`search index ${doc.slug}: invalid headingIndex for "${section.heading}"`);
+        break;
+      }
+      if (seen.has(section.headingIndex)) {
+        issues.push(`search index ${doc.slug}: duplicate headingIndex ${section.headingIndex}`);
+        break;
+      }
+      seen.add(section.headingIndex);
+      if (!Array.isArray(section.platforms) || !Array.isArray(section.versions)) {
+        issues.push(`search index ${doc.slug}: tags must be arrays`);
+        break;
+      }
+    }
+    const recomputed = indexMarkdown(read(root, source.path));
+    if (JSON.stringify(recomputed) !== JSON.stringify(sections)) {
+      issues.push(`search index ${doc.slug}: sections stale (run npm run docs:pages)`);
+    }
+  }
+  if (!html.includes('src="./docs-search-index.js"')) issues.push("html missing docs-search-index.js script");
+  if (!String(siteJs || "").includes("MEMLOOM_DOC_SEARCH")) issues.push("site.js does not read MEMLOOM_DOC_SEARCH");
+  return issues;
+}
+
 /** 留言与统计的静态契约；真实数据由浏览器端 GitHub API / Vercount 提供。 */
 export function checkGuestbookAndStats(html, siteJs, guides) {
   const issues = [];
@@ -205,9 +278,11 @@ export function runDocsHealth(root = REPO_ROOT) {
   const releasesJs = read(root, "docs/releases.js");
   const guidesJs = read(root, "docs/guides.js");
   const manifestJs = read(root, "docs/docs-manifest.js");
+  const searchIndexJs = read(root, "docs/docs-search-index.js");
   const releases = evaluateGlobal(releasesJs, "MEMLOOM_RELEASES");
   const guides = evaluateGlobal(guidesJs, "MEMLOOM_GUIDES");
   const manifest = evaluateGlobal(manifestJs, "MEMLOOM_DOCS");
+  const searchIndex = evaluateGlobal(searchIndexJs, "MEMLOOM_DOC_SEARCH");
   const docsTexts = Object.fromEntries(DOC_SOURCES.filter((d) => d.path.endsWith(".md")).map((d) => [d.path, read(root, d.path)]));
   docsTexts["docs/guides.js"] = guidesJs;
 
@@ -223,6 +298,7 @@ export function runDocsHealth(root = REPO_ROOT) {
       readmeZh: read(root, "README.md"), readmeEn: read(root, ".github/README.md"),
     })],
     ["docs-manifest-sync", checkManifestSync(root, manifest)],
+    ["docs-search-index", checkSearchIndex(root, manifest, searchIndex, html, siteJs)],
     ["guestbook-stats-contract", checkGuestbookAndStats(html, siteJs, guides)],
   ];
   const checks = groups.map(([name, issues]) => ({ name, ok: issues.length === 0, issues }));

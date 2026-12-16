@@ -268,6 +268,20 @@
       learnRail: "Every scenario states prerequisites, commands, expected results and rollback.",
       learnFull: "Read full tutorials",
       learnStep: "STEP", learnOpen: "Open in reader",
+
+      searchKicker: "Search the docs",
+      searchAria: "Search the in-site documents",
+      searchPlaceholder: "Search tutorials, FAQ, roadmap, changelog…",
+      searchClear: "Clear search",
+      searchPlatform: "Platform",
+      searchVersion: "Version",
+      searchAll: "All",
+      searchReset: "Reset filters",
+      searchIdle: "Type a keyword, or pick a platform / version to search {sections} sections across {docs} documents.",
+      searchStatus: "{count} matches in {docs} documents",
+      searchMore: "Showing the top {shown} of {total} — add a keyword to narrow it down.",
+      searchEmpty: "No matches for “{query}”. Try a shorter keyword, or reset the filters.",
+      searchEmptyFilter: "No matches under the current filters.",
       docOpen: "Open in reader", docIndex: "DOCUMENT INDEX", docGithub: "GitHub original",
       docCloseAria: "Close reader", docEmpty: "This document is not in the local manifest.",
 
@@ -507,6 +521,20 @@
       learnRail: "每节都有前置条件、命令、预期结果与回滚方式。",
       learnFull: "阅读完整教程",
       learnStep: "步骤", learnOpen: "在站内打开",
+
+      searchKicker: "检索站内文档",
+      searchAria: "检索站内文档",
+      searchPlaceholder: "搜索教程、FAQ、路线图、更新日志…",
+      searchClear: "清空搜索",
+      searchPlatform: "平台",
+      searchVersion: "版本",
+      searchAll: "全部",
+      searchReset: "重置筛选",
+      searchIdle: "输入关键词，或选择平台 / 版本，在 {docs} 篇文档的 {sections} 个段落中检索。",
+      searchStatus: "找到 {count} 条匹配，来自 {docs} 篇文档",
+      searchMore: "仅显示前 {shown} 条，共 {total} 条 —— 补充关键词可缩小范围。",
+      searchEmpty: "没有找到与“{query}”匹配的内容。可换一个更短的关键词，或重置筛选。",
+      searchEmptyFilter: "当前筛选条件下没有匹配内容。",
       docOpen: "在站内阅读", docIndex: "文档目录", docGithub: "查看 GitHub 原文",
       docCloseAria: "关闭阅读器", docEmpty: "本地清单中没有这篇文档。",
 
@@ -567,6 +595,9 @@
     docSlug: "",
     docReturnHash: "",
     docReturnY: 0,
+    searchQuery: "",
+    searchPlatform: "all",
+    searchVersion: "all",
     opts: {
       npxWizard: true,
       npxGithub: false,
@@ -1000,6 +1031,406 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* Docs search (static index: docs/docs-search-index.js)              */
+  /* ------------------------------------------------------------------ */
+  var SEARCH_RESULT_LIMIT = 24;
+
+  function searchData() {
+    return (typeof window !== "undefined" && window.MEMLOOM_DOC_SEARCH) || { version: "", platforms: [], docs: [] };
+  }
+
+  function fmtDict(key, vars) {
+    var text = dictValue(key);
+    for (var name in vars) {
+      if (Object.prototype.hasOwnProperty.call(vars, name)) {
+        text = text.split("{" + name + "}").join(String(vars[name]));
+      }
+    }
+    return text;
+  }
+
+  function searchTokens() {
+    var raw = String(state.searchQuery || "").toLowerCase();
+    return raw.split(/\s+/).filter(function (token) { return token.length > 0; });
+  }
+
+  function compareVersionsDesc(a, b) {
+    var pa = String(a).split(".").map(Number);
+    var pb = String(b).split(".").map(Number);
+    var len = Math.max(pa.length, pb.length);
+    for (var i = 0; i < len; i++) {
+      var diff = (pb[i] || 0) - (pa[i] || 0);
+      if (diff) return diff;
+    }
+    return 0;
+  }
+
+  function searchHighlight(text, tokens) {
+    var raw = String(text || "");
+    var escape = window.MEMLOOM_DOC_RENDERER ? window.MEMLOOM_DOC_RENDERER.escapeHtml : function (value) {
+      return String(value == null ? "" : value)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    };
+    if (!tokens.length) return escape(raw);
+    var lower = raw.toLowerCase();
+    var ranges = [];
+    for (var t = 0; t < tokens.length; t++) {
+      var token = tokens[t];
+      var from = 0;
+      while (token && from <= lower.length) {
+        var at = lower.indexOf(token, from);
+        if (at < 0) break;
+        ranges.push([at, at + token.length]);
+        from = at + token.length;
+      }
+    }
+    if (!ranges.length) return escape(raw);
+    ranges.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    var merged = [ranges[0]];
+    for (var r = 1; r < ranges.length; r++) {
+      var last = merged[merged.length - 1];
+      if (ranges[r][0] <= last[1]) last[1] = Math.max(last[1], ranges[r][1]);
+      else merged.push(ranges[r]);
+    }
+    var out = "";
+    var cursor = 0;
+    for (var m = 0; m < merged.length; m++) {
+      out += escape(raw.slice(cursor, merged[m][0]));
+      out += "<mark>" + escape(raw.slice(merged[m][0], merged[m][1])) + "</mark>";
+      cursor = merged[m][1];
+    }
+    out += escape(raw.slice(cursor));
+    return out;
+  }
+
+  function searchSnippet(text, tokens) {
+    var raw = String(text || "");
+    var max = 190;
+    if (raw.length <= max) return raw;
+    var lower = raw.toLowerCase();
+    var at = -1;
+    for (var t = 0; t < tokens.length; t++) {
+      var index = lower.indexOf(tokens[t]);
+      if (index >= 0 && (at < 0 || index < at)) at = index;
+    }
+    var start = at > 70 ? at - 70 : 0;
+    var end = Math.min(raw.length, start + max);
+    if (end === raw.length) start = Math.max(0, raw.length - max);
+    return (start > 0 ? "\u2026" : "") + raw.slice(start, end) + (end < raw.length ? "\u2026" : "");
+  }
+
+  function collectSearchHits() {
+    var data = searchData();
+    var tokens = searchTokens();
+    var isZh = state.lang === "zh";
+    var hits = [];
+    var docs = data.docs || [];
+    for (var d = 0; d < docs.length; d++) {
+      var doc = docs[d];
+      var title = isZh ? doc.titleZh : doc.titleEn;
+      var otherTitle = isZh ? doc.titleEn : doc.titleZh;
+      var titleHit = tokens.length > 0 && tokens.every(function (token) {
+        return (title + " " + otherTitle + " " + doc.slug).toLowerCase().indexOf(token) >= 0;
+      });
+      var sections = doc.sections || [];
+      for (var s = 0; s < sections.length; s++) {
+        var sec = sections[s];
+        if (state.searchPlatform !== "all" && (sec.platforms || []).indexOf(state.searchPlatform) < 0) continue;
+        if (state.searchVersion !== "all" && (sec.versions || []).indexOf(state.searchVersion) < 0) continue;
+        var headingLower = String(sec.heading || "").toLowerCase();
+        var textLower = String(sec.text || "").toLowerCase();
+        var score = 0;
+        var matched = true;
+        for (var t = 0; t < tokens.length; t++) {
+          var token = tokens[t];
+          var inHeading = headingLower.indexOf(token) >= 0;
+          var inText = textLower.indexOf(token) >= 0;
+          if (!inHeading && !inText) { matched = false; break; }
+          if (inHeading) score += 6;
+          if (inText) score += 1;
+        }
+        if (tokens.length && !matched) continue;
+        if (tokens.length) {
+          if (titleHit) score += 3;
+          var from = 0;
+          for (var n = 0; n < 3; n++) {
+            var pos = textLower.indexOf(tokens[0], from);
+            if (pos < 0) break;
+            score += 1;
+            from = pos + tokens[0].length;
+          }
+        }
+        hits.push({ doc: doc, sec: sec, score: score });
+      }
+    }
+    if (tokens.length) {
+      hits.sort(function (a, b) {
+        return b.score - a.score ||
+          a.doc.slug.localeCompare(b.doc.slug) ||
+          (a.sec.headingIndex || 0) - (b.sec.headingIndex || 0);
+      });
+    }
+    return hits;
+  }
+
+  function searchChip(label, attr, value, active) {
+    var chip = el("button", "chip", label);
+    chip.type = "button";
+    chip.setAttribute(attr, value);
+    chip.setAttribute("aria-pressed", active ? "true" : "false");
+    if (active) chip.classList.add("active");
+    return chip;
+  }
+
+  function syncSearchChips() {
+    var root = document.getElementById("docSearch");
+    if (!root) return;
+    var platformChips = root.querySelectorAll("#docSearchPlatforms [data-search-platform]");
+    for (var i = 0; i < platformChips.length; i++) {
+      var pActive = platformChips[i].getAttribute("data-search-platform") === state.searchPlatform;
+      platformChips[i].classList.toggle("active", pActive);
+      platformChips[i].setAttribute("aria-pressed", pActive ? "true" : "false");
+    }
+    var versionChips = root.querySelectorAll("#docSearchVersions [data-search-version]");
+    for (var j = 0; j < versionChips.length; j++) {
+      var vActive = versionChips[j].getAttribute("data-search-version") === state.searchVersion;
+      versionChips[j].classList.toggle("active", vActive);
+      versionChips[j].setAttribute("aria-pressed", vActive ? "true" : "false");
+    }
+  }
+
+  function renderDocSearch() {
+    var root = document.getElementById("docSearch");
+    if (!root) return;
+    var data = searchData();
+    var platforms = data.platforms || [];
+    var platformIds = platforms.map(function (platform) { return platform.id; });
+    if (state.searchPlatform !== "all" && platformIds.indexOf(state.searchPlatform) < 0) state.searchPlatform = "all";
+
+    var versionCounts = {};
+    var docs = data.docs || [];
+    for (var d = 0; d < docs.length; d++) {
+      var sections = docs[d].sections || [];
+      for (var s = 0; s < sections.length; s++) {
+        var versions = sections[s].versions || [];
+        for (var v = 0; v < versions.length; v++) {
+          versionCounts[versions[v]] = (versionCounts[versions[v]] || 0) + 1;
+        }
+      }
+    }
+    var versionList = Object.keys(versionCounts).sort(compareVersionsDesc);
+
+    var platformsRoot = document.getElementById("docSearchPlatforms");
+    if (platformsRoot) {
+      platformsRoot.textContent = "";
+      platformsRoot.appendChild(searchChip(dictValue("searchAll"), "data-search-platform", "all", state.searchPlatform === "all"));
+      for (var p = 0; p < platforms.length; p++) {
+        platformsRoot.appendChild(
+          searchChip(platforms[p].label, "data-search-platform", platforms[p].id, state.searchPlatform === platforms[p].id)
+        );
+      }
+    }
+    var versionsRoot = document.getElementById("docSearchVersions");
+    var versionGroup = document.getElementById("docSearchVersionGroup");
+    if (versionsRoot) {
+      versionsRoot.textContent = "";
+      if (versionGroup) versionGroup.hidden = versionList.length === 0;
+      if (versionList.length) {
+        versionsRoot.appendChild(searchChip(dictValue("searchAll"), "data-search-version", "all", state.searchVersion === "all"));
+        for (var k = 0; k < versionList.length; k++) {
+          versionsRoot.appendChild(
+            searchChip(versionList[k], "data-search-version", versionList[k], state.searchVersion === versionList[k])
+          );
+        }
+      }
+    }
+    if (!versionCounts[state.searchVersion]) state.searchVersion = "all";
+    var input = document.getElementById("docSearchInput");
+    if (input && input.value !== state.searchQuery) input.value = state.searchQuery;
+    var clear = document.getElementById("docSearchClear");
+    if (clear) clear.hidden = !state.searchQuery;
+    updateDocSearch();
+  }
+
+  function updateDocSearch() {
+    var root = document.getElementById("docSearch");
+    var results = document.getElementById("docSearchResults");
+    var status = document.getElementById("docSearchStatus");
+    var reset = document.getElementById("docSearchReset");
+    if (!root || !results) return;
+    var data = searchData();
+    var tokens = searchTokens();
+    var isZh = state.lang === "zh";
+    var filtering = state.searchPlatform !== "all" || state.searchVersion !== "all";
+    var active = tokens.length > 0 || filtering;
+
+    if (reset) reset.hidden = !active;
+    results.textContent = "";
+
+    if (!active) {
+      root.setAttribute("data-state", "idle");
+      results.setAttribute("data-state", "idle");
+      var totalSections = 0;
+      var docs = data.docs || [];
+      for (var d = 0; d < docs.length; d++) totalSections += (docs[d].sections || []).length;
+      if (status) {
+        status.hidden = false;
+        status.textContent = fmtDict("searchIdle", { sections: totalSections, docs: docs.length });
+      }
+      return;
+    }
+
+    var hits = collectSearchHits();
+    if (!hits.length) {
+      root.setAttribute("data-state", "empty");
+      results.setAttribute("data-state", "empty");
+      if (status) {
+        status.hidden = false;
+        status.textContent = tokens.length
+          ? fmtDict("searchEmpty", { query: String(state.searchQuery || "").trim() })
+          : dictValue("searchEmptyFilter");
+      }
+      return;
+    }
+
+    root.setAttribute("data-state", "ready");
+    results.setAttribute("data-state", "ready");
+    var shown = hits.slice(0, SEARCH_RESULT_LIMIT);
+    var hitDocs = {};
+    for (var h = 0; h < hits.length; h++) hitDocs[hits[h].doc.slug] = true;
+    var docCount = Object.keys(hitDocs).length;
+    var statusText = fmtDict("searchStatus", { count: hits.length, docs: docCount });
+    if (hits.length > shown.length) statusText += " " + fmtDict("searchMore", { shown: shown.length, total: hits.length });
+    if (status) {
+      status.hidden = false;
+      status.textContent = statusText;
+    }
+
+    var labelById = {};
+    var platforms = data.platforms || [];
+    for (var pl = 0; pl < platforms.length; pl++) labelById[platforms[pl].id] = platforms[pl].label;
+
+    for (var i = 0; i < shown.length; i++) {
+      var hit = shown[i];
+      var doc = hit.doc;
+      var sec = hit.sec;
+      var link = el("a", "doc-hit");
+      link.href = "#doc/" + doc.slug + "~" + sec.headingIndex;
+      link.setAttribute("data-hit-slug", doc.slug);
+      link.setAttribute("data-hit-index", String(sec.headingIndex));
+      link.setAttribute("data-hit-platforms", (sec.platforms || []).join(","));
+      link.setAttribute("data-hit-versions", (sec.versions || []).join(","));
+      link.appendChild(el("span", "mono doc-hit-doc", isZh ? doc.titleZh : doc.titleEn));
+      var title = el("strong", "doc-hit-title");
+      title.innerHTML = searchHighlight(sec.heading || (isZh ? doc.titleZh : doc.titleEn), tokens);
+      link.appendChild(title);
+      var snippet = el("span", "doc-hit-snippet");
+      snippet.innerHTML = searchHighlight(searchSnippet(sec.text, tokens), tokens);
+      link.appendChild(snippet);
+      var meta = [];
+      var secPlatforms = sec.platforms || [];
+      for (var sp = 0; sp < Math.min(3, secPlatforms.length); sp++) {
+        if (labelById[secPlatforms[sp]]) meta.push(labelById[secPlatforms[sp]]);
+      }
+      if (secPlatforms.length > 3) meta.push("+" + (secPlatforms.length - 3));
+      if (state.searchVersion !== "all") meta.push("v" + state.searchVersion);
+      var secVersions = sec.versions || [];
+      if (meta.length === 0 && secVersions.length) meta.push("v" + secVersions[0]);
+      if (meta.length) link.appendChild(el("span", "mono doc-hit-meta", meta.join(" \u00b7 ")));
+      results.appendChild(link);
+    }
+  }
+
+  function bindDocSearch() {
+    var input = document.getElementById("docSearchInput");
+    var clear = document.getElementById("docSearchClear");
+    var reset = document.getElementById("docSearchReset");
+    var results = document.getElementById("docSearchResults");
+    var platformsRoot = document.getElementById("docSearchPlatforms");
+    var versionsRoot = document.getElementById("docSearchVersions");
+    var timer = null;
+
+    function scheduleUpdate() {
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(function () {
+        timer = null;
+        updateDocSearch();
+      }, 110);
+    }
+
+    if (input) {
+      input.value = state.searchQuery;
+      input.addEventListener("input", function () {
+        state.searchQuery = input.value || "";
+        if (clear) clear.hidden = !state.searchQuery;
+        scheduleUpdate();
+      });
+      input.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && input.value) {
+          e.stopPropagation();
+          input.value = "";
+          state.searchQuery = "";
+          if (clear) clear.hidden = true;
+          updateDocSearch();
+          return;
+        }
+        if (e.key === "Enter") {
+          var first = results ? results.querySelector("[data-hit-slug]") : null;
+          if (first) {
+            e.preventDefault();
+            openDoc(first.getAttribute("data-hit-slug"), true, parseInt(first.getAttribute("data-hit-index"), 10));
+          }
+        }
+      });
+    }
+    if (clear) {
+      clear.addEventListener("click", function () {
+        state.searchQuery = "";
+        if (input) { input.value = ""; input.focus(); }
+        clear.hidden = true;
+        updateDocSearch();
+      });
+    }
+    if (reset) {
+      reset.addEventListener("click", function () {
+        state.searchQuery = "";
+        state.searchPlatform = "all";
+        state.searchVersion = "all";
+        if (input) input.value = "";
+        if (clear) clear.hidden = true;
+        renderDocSearch();
+      });
+    }
+    if (platformsRoot) {
+      platformsRoot.addEventListener("click", function (e) {
+        var chip = e.target && e.target.closest ? e.target.closest("[data-search-platform]") : null;
+        if (!chip) return;
+        state.searchPlatform = chip.getAttribute("data-search-platform");
+        syncSearchChips();
+        updateDocSearch();
+      });
+    }
+    if (versionsRoot) {
+      versionsRoot.addEventListener("click", function (e) {
+        var chip = e.target && e.target.closest ? e.target.closest("[data-search-version]") : null;
+        if (!chip) return;
+        state.searchVersion = chip.getAttribute("data-search-version");
+        syncSearchChips();
+        updateDocSearch();
+      });
+    }
+    if (results) {
+      results.addEventListener("click", function (e) {
+        var link = e.target && e.target.closest ? e.target.closest("a[data-hit-slug]") : null;
+        if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        openDoc(link.getAttribute("data-hit-slug"), true, parseInt(link.getAttribute("data-hit-index"), 10));
+      });
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
   /* In-site document reader (#doc/<slug>)                              */
   /* ------------------------------------------------------------------ */
   function manifest() {
@@ -1034,7 +1465,18 @@
     }
   }
 
-  function openDoc(slug, updateHash) {
+  function parseDocHash(hash) {
+    var raw = String(hash || "");
+    if (raw.indexOf("#doc/") !== 0) return null;
+    var rest = raw.slice(5);
+    try { rest = decodeURIComponent(rest); } catch (e) { /* keep raw */ }
+    var parts = rest.split("~");
+    var slug = parts[0];
+    var parsedIndex = parts.length > 1 && /^\d+$/.test(parts[1]) ? parseInt(parts[1], 10) : null;
+    return { slug: slug, headingIndex: parsedIndex };
+  }
+
+  function openDoc(slug, updateHash, headingIndex) {
     var reader = document.getElementById("docReader");
     var body = document.getElementById("docReaderBody");
     if (!reader || !body) return;
@@ -1045,6 +1487,7 @@
       body.textContent = dictValue("docEmpty");
       return;
     }
+    var targetIndex = typeof headingIndex === "number" && headingIndex >= 0 ? headingIndex : null;
     if (!reader.classList.contains("open")) {
       // 深链直接进入阅读器时没有"上一页 hash"可恢复，关闭时应清掉 #doc/<slug>。
       var currentHash = window.location.hash || "";
@@ -1072,6 +1515,16 @@
     body.innerHTML = result.html;
     body.scrollTop = 0;
 
+    var target = targetIndex === null ? null : body.querySelector('[data-heading-index="' + targetIndex + '"]');
+    if (target) {
+      var offset = target.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 16;
+      body.scrollTop = Math.max(0, offset);
+      target.classList.add("doc-target");
+      window.setTimeout(function () {
+        if (target) target.classList.remove("doc-target");
+      }, 1800);
+    }
+
     var copies = body.querySelectorAll(".doc-code .btn-copy");
     for (var c = 0; c < copies.length; c++) {
       copies[c].addEventListener("click", function (e) {
@@ -1086,8 +1539,9 @@
         openLightbox("image", img.currentSrc || img.src, img.alt, (img.getAttribute("src") || "").replace(/^\.\//, ""));
       });
     }
-    if (updateHash && window.location.hash !== "#doc/" + slug) {
-      window.location.hash = "#doc/" + slug;
+    if (updateHash) {
+      var nextHash = "#doc/" + slug + (target ? "~" + targetIndex : "");
+      if (window.location.hash !== nextHash) window.location.hash = nextHash;
     }
     var close = document.getElementById("docReaderClose");
     if (close) close.focus();
@@ -1111,9 +1565,9 @@
   }
 
   function syncDocHash() {
-    var hash = window.location.hash || "";
-    if (hash.indexOf("#doc/") === 0) {
-      openDoc(decodeURIComponent(hash.slice(5)), false);
+    var parsed = parseDocHash(window.location.hash || "");
+    if (parsed) {
+      openDoc(parsed.slug, false, parsed.headingIndex);
     } else {
       closeDoc(false);
     }
@@ -1327,6 +1781,7 @@
     renderInstall();
     renderReleases();
     renderLearn();
+    renderDocSearch();
     renderFaq();
     loadGuestbook();
   }
@@ -1667,6 +2122,7 @@
     bindInstaller();
     bindCopy();
     bindReader();
+    bindDocSearch();
     bindGuestbook();
     initPulse();
 

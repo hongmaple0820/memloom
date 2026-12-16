@@ -105,8 +105,10 @@ window.MEMLOOM_DOC_RENDERER = (function () {
 
     function addHeading(level, text) {
       var id = slugify(text);
-      headings.push({ level: level, text: text, id: id });
-      return '<h' + level + ' id="' + escapeHtml(id) + '">' + inline(text, opts) + "</h" + level + ">";
+      var index = headings.length;
+      headings.push({ level: level, text: text, id: id, index: index });
+      // data-heading-index 与检索索引的 headingIndex 对齐，搜索结果据此精确定位标题（标题 slug 可能重复）。
+      return '<h' + level + ' id="' + escapeHtml(id) + '" data-heading-index="' + index + '">' + inline(text, opts) + "</h" + level + ">";
     }
 
     while (i < lines.length) {

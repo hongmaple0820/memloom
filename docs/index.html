@@ -598,6 +598,31 @@
             <p class="rail-note" data-i18n="learnRail">Every scenario states prerequisites, commands, expected results and rollback.</p>
           </aside>
           <div class="body">
+            <div class="doc-search" id="docSearch" role="search" aria-labelledby="docSearchLabel" data-state="idle">
+              <div class="doc-search-head">
+                <label class="mono doc-search-kicker" id="docSearchLabel" for="docSearchInput" data-i18n="searchKicker">SEARCH THE DOCS</label>
+                <button class="link-btn doc-search-reset" id="docSearchReset" type="button" data-i18n="searchReset" hidden>Reset filters</button>
+              </div>
+              <div class="doc-search-bar">
+                <input class="doc-search-input" id="docSearchInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+                  data-i18n-placeholder="searchPlaceholder" data-i18n-aria-label="searchAria"
+                  placeholder="Search tutorials, FAQ, roadmap, changelog…" aria-label="Search the in-site documents"
+                  aria-controls="docSearchResults" />
+                <button class="ctl doc-search-clear" id="docSearchClear" type="button" data-i18n-aria-label="searchClear" aria-label="Clear search" hidden>&#215;</button>
+              </div>
+              <div class="doc-search-filters">
+                <div class="doc-search-group">
+                  <span class="mono doc-search-group-label" data-i18n="searchPlatform">Platform</span>
+                  <div class="chips" id="docSearchPlatforms" role="group" data-i18n-aria-label="searchPlatform" aria-label="Platform"></div>
+                </div>
+                <div class="doc-search-group" id="docSearchVersionGroup">
+                  <span class="mono doc-search-group-label" data-i18n="searchVersion">Version</span>
+                  <div class="chips" id="docSearchVersions" role="group" data-i18n-aria-label="searchVersion" aria-label="Version"></div>
+                </div>
+              </div>
+              <p class="hint hint-dim doc-search-status" id="docSearchStatus" role="status" aria-live="polite"></p>
+              <div class="doc-search-results" id="docSearchResults" data-state="idle"></div>
+            </div>
             <ol class="learn-steps" id="learnSteps"></ol>
             <div class="learn-grid" id="learnList"></div>
             <p class="note mono">
@@ -968,6 +993,7 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
   <script src="./guides.js"></script>
   <script src="./docs-reader.js"></script>
   <script src="./docs-manifest.js"></script>
+  <script src="./docs-search-index.js"></script>
   <script src="./pages/tutorials.js"></script>
   <script src="./pages/faq.js"></script>
   <script src="./pages/readme.js"></script>
