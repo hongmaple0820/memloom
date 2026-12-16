@@ -57,7 +57,7 @@ window.MEMLOOM_DOC_SEARCH = {
   "docs": [
     {
       "slug": "tutorials",
-      "hash": "c3f6fcd258e73c8d850be063189f4073b175bfa1b92993b0ede78c4c22cfe953",
+      "hash": "cf9c32df1967defa1d69e27a4079271ccc1647928a1513c6bbb8d9fc5fd51704",
       "titleZh": "教程",
       "titleEn": "Tutorials",
       "sections": [
@@ -165,14 +165,14 @@ window.MEMLOOM_DOC_SEARCH = {
         {
           "heading": "前置条件 / Prerequisites",
           "headingIndex": 18,
-          "text": "断网安装需要提前从 GitHub Releases 取得平台 ZIP 与 SHA256SUMS.txt；本地打包用 npm run package:release。",
+          "text": "断网安装需要提前从 GitHub Releases 取得平台 ZIP、SHA256SUMS.txt 与 manifest.json（或本地运行 npm run package:release 生成）；manifest.json 记录每个 ZIP 的文件名、字节大小与 SHA-256，安装脚本会在解压前自动校验。",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "命令 / Commands",
           "headingIndex": 19,
-          "text": "体检与版本诊断 npx -y @hongmaple0820/memloom doctor npx -y @hongmaple0820/memloom version --remote --json 离线安装（Windows PowerShell） install.ps1 -Platform antigravity -ZipPath .\\memloom-antigravity-v5.0.12.zip 离线安装（macOS / Linux） ./install.sh antigravity --zip ./memloom-antigravity-v5.0.12.zip 离线分发打包与一致性校验 npm run package:release sha256sum -c SHA256SUMS.txt 本地文档健康门禁（发版前必跑） npm run docs:health",
+          "text": "体检与版本诊断 npx -y @hongmaple0820/memloom doctor npx -y @hongmaple0820/memloom version --remote --json 离线安装（Windows PowerShell） install.ps1 -Platform antigravity -ZipPath .\\memloom-antigravity-v5.0.12.zip 离线安装（macOS / Linux） ./install.sh antigravity --zip ./memloom-antigravity-v5.0.12.zip 离线分发打包与一致性校验 npm run package:release cd dist/release cat manifest.json # 结构化产物清单：文件名、字节大小、SHA-256 sha256sum -c SHA256SUMS.txt Get-FileHash -Algorithm SHA256 .\\memloom-antigravity-v5.0.12.zip # Windows PowerShell 本地文档健康门禁（发版前必跑） npm run docs:health",
           "platforms": [
             "antigravity"
           ],
@@ -181,14 +181,14 @@ window.MEMLOOM_DOC_SEARCH = {
         {
           "heading": "预期结果 / Expected result",
           "headingIndex": 20,
-          "text": "doctor 给出每个宿主的连通性；离线安装不访问网络即可完成插件落地；sha256sum -c 全部 OK；docs:health 输出每一组检查通过。",
+          "text": "doctor 给出每个宿主的连通性；离线安装不访问网络即可完成插件落地；安装脚本按 manifest.json 校验 ZIP 的大小与 SHA-256，并在安装摘要中输出 Integrity : manifest.json size+SHA-256 xN；sha256sum -c 全部 OK；docs:health 输出每一组检查通过。",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "注意事项 / Notes & rollback",
           "headingIndex": 21,
-          "text": "ZIP 名中的版本由 package.json 决定；版本号以站点 [data-version] 占位符自动绑定为准。 install.ps1 -ZipPath 与 -Platform 多平台列表不能混用，多平台请用 -OfflineDir。 文档健康门禁失败时先看输出里的检查名：cli-command-contract 表示教程写了未注册命令，site-release-sync 表示官网数据版本与 package.json 漂移。 --- 更多问题见 FAQ.md，路线图见 ROADMAP.md，版本记录见 CHANGELOG.md。",
+          "text": "ZIP 名中的版本由 package.json 决定；版本号以站点 [data-version] 占位符自动绑定为准。 install.ps1 -ZipPath 与 -Platform 多平台列表不能混用，多平台请用 -OfflineDir。 当某个 ZIP 大小或 SHA-256 与 manifest.json 不符、或不在清单中时，安装会立即中止并打印各平台校验命令（sha256sum -c、Get-FileHash、certutil -hashfile）与重新下载地址。 旧版离线包没有 manifest.json 时会回退到 SHA256SUMS.txt 校验；两者都缺失会给出警告并跳过校验。GPG / minisign 签名校验在路线图 Next 中，尚未发布。 文档健康门禁失败时先看输出里的检查名：cli-command-contract 表示教程写了未注册命令，site-release-sync 表示官网数据版本与 package.json 漂移。 --- 更多问题见 FAQ.md，路线图见 ROADMAP.md，版本记录见 CHANGELOG.md。",
           "platforms": [],
           "versions": []
         }
@@ -306,7 +306,7 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "readme",
-      "hash": "5f82a2d896811de8266e12ced9f35419d5e7a8bcccf94770f281ca33b5840a20",
+      "hash": "2cd30cf73bf8b8dc5cfdfbd4c194ce203580a29b31c1c668fd310e0b54535f4c",
       "titleZh": "项目说明",
       "titleEn": "README",
       "sections": [
@@ -442,7 +442,7 @@ window.MEMLOOM_DOC_SEARCH = {
         {
           "heading": "方式三：GitHub Releases 交互式脚本 & 离线 ZIP 包安装（支持断网环境）",
           "headingIndex": 13,
-          "text": "预构建自包含插件包与 SHA256SUMS.txt 可通过 GitHub Releases 在线拉取，也可下载后在完全断网的内网机器上离线安装。无参数在交互终端运行 install.ps1 / install.sh 会自动扫描本机已装 Agent 并提供编号多选菜单；加 -Yes / --yes 可静默安装： 离线 ZIP 包安装（零网络依赖）： Windows (PowerShell) —— 交互选择菜单 / 静默模式 / 指定单个 ZIP： .\\scripts\\install.ps1 -OfflineDir .\\release .\\scripts\\install.ps1 -OfflineDir .\\release -Yes .\\scripts\\install.ps1 -Platform antigravity -ZipPath .\\memloom-antigravity-v5.0.12.zip macOS / Linux (Bash) —— 交互选择菜单 / 静默模式 / 指定单个 ZIP： bash ./scripts/install.sh --offline-dir ./release bash ./scripts/install.sh --offline-dir ./release --yes bash ./scripts/install.sh antigravity --zip ./memloom-antigravity-v5.0.12.zip 或直接使用 Memloom CLI 离线安装： memloom install-plugin antigravity --from-zip ./memloom-antigravity-v5.0.12.zip memloom install-plugin all --offline-dir ./release 在线一键安装 & Claude Code 市场源： Windows (PowerShell) —— 交互式编号菜单（加 -Yes 静默自动检测，或指定 -Platform <host>）： & ([scriptblock]::Create((irm https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.ps1))) & ([scriptblock]::Create((irm https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.ps1))) -Yes macOS / Linux (Bash) —— 交互菜单或管道静默模式： curl -fsSL https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.sh -o install-memloom.sh && bash install-memloom.sh curl -fsSL https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.sh bash -s -- --yes Claude Code —— 直接添加 GitHub 仓库为原生插件市场源： /plugin marketplace add hongmaple0820/memloom",
+          "text": "预构建自包含插件包、SHA256SUMS.txt 与结构化产物清单 manifest.json（记录每个 ZIP 的文件名、字节大小与 SHA-256）可通过 GitHub Releases 在线拉取，也可下载后在完全断网的内网机器上离线安装。安装脚本会在解压前按清单校验每个 ZIP 的大小与哈希，发现被篡改或不完整的包会直接中止并给出各平台校验命令；无参数在交互终端运行 install.ps1 / install.sh 会自动扫描本机已装 Agent 并提供编号多选菜单；加 -Yes / --yes 可静默安装： 离线 ZIP 包安装（零网络依赖）： Windows (PowerShell) —— 交互选择菜单 / 静默模式 / 指定单个 ZIP： .\\scripts\\install.ps1 -OfflineDir .\\release .\\scripts\\install.ps1 -OfflineDir .\\release -Yes .\\scripts\\install.ps1 -Platform antigravity -ZipPath .\\memloom-antigravity-v5.0.12.zip macOS / Linux (Bash) —— 交互选择菜单 / 静默模式 / 指定单个 ZIP： bash ./scripts/install.sh --offline-dir ./release bash ./scripts/install.sh --offline-dir ./release --yes bash ./scripts/install.sh antigravity --zip ./memloom-antigravity-v5.0.12.zip 或直接使用 Memloom CLI 离线安装： memloom install-plugin antigravity --from-zip ./memloom-antigravity-v5.0.12.zip memloom install-plugin all --offline-dir ./release 在线一键安装 & Claude Code 市场源： Windows (PowerShell) —— 交互式编号菜单（加 -Yes 静默自动检测，或指定 -Platform <host>）： & ([scriptblock]::Create((irm https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.ps1))) & ([scriptblock]::Create((irm https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.ps1))) -Yes macOS / Linux (Bash) —— 交互菜单或管道静默模式： curl -fsSL https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.sh -o install-memloom.sh && bash install-memloom.sh curl -fsSL https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.sh bash -s -- --yes Claude Code —— 直接添加 GitHub 仓库为原生插件市场源： /plugin marketplace add hongmaple0820/memloom",
           "platforms": [
             "antigravity",
             "claude"
@@ -452,7 +452,7 @@ window.MEMLOOM_DOC_SEARCH = {
         {
           "heading": "方式四：从源码构建与常用 CLI 命令",
           "headingIndex": 14,
-          "text": "克隆仓库、安装依赖、构建（核心引擎 + Preact Studio + 9 平台插件包）并运行测试 git clone https://github.com/hongmaple0820/memloom.git cd memloom npm install npm run build npm test npm run package:release # 可选：在 dist/release/ 生成 9 个平台离线 ZIP + SHA256SUMS.txt 一键初始化与自动连接已检测到的本机 Agent node dist/cli.js setup 安装 / 升级 / 卸载指定平台插件 node dist/cli.js install-plugin <antigravity zcode claude-code codex codebuddy workbuddy dsh opencode magpie orca all> node dist/cli.js uninstall-plugin <platform> 版本诊断、共享运行时同步与自动更新周期 node dist/cli.js version --remote node dist/cli.js update node dist/cli.js update --auto 安全全量卸载（建议先 --dry-run 预览；默认保留全部个人记忆数据） node dist/cli.js uninstall --dry-run node dist/cli.js uninstall 启动独立 Web Studio（含实时 SSE 回合流） node dist/cli.js studio --no-open 存储作用域、Mnemon Pack (.zip)、防腐蚀扫描、团队包与召回基准测试 node dist/cli.js scope node dist/cli.js scope global-mnemon node dist/cli.js pack-export --out ./my-vault.zip --scope full node dist/cli.js pack-import ./my-vault.zip node dist/cli.js anti-rot . node dist/cli.js team-init . node dist/cli.js bench ---",
+          "text": "克隆仓库、安装依赖、构建（核心引擎 + Preact Studio + 9 平台插件包）并运行测试 git clone https://github.com/hongmaple0820/memloom.git cd memloom npm install npm run build npm test npm run package:release # 可选：在 dist/release/ 生成 9 个平台离线 ZIP + SHA256SUMS.txt + manifest.json 一键初始化与自动连接已检测到的本机 Agent node dist/cli.js setup 安装 / 升级 / 卸载指定平台插件 node dist/cli.js install-plugin <antigravity zcode claude-code codex codebuddy workbuddy dsh opencode magpie orca all> node dist/cli.js uninstall-plugin <platform> 版本诊断、共享运行时同步与自动更新周期 node dist/cli.js version --remote node dist/cli.js update node dist/cli.js update --auto 安全全量卸载（建议先 --dry-run 预览；默认保留全部个人记忆数据） node dist/cli.js uninstall --dry-run node dist/cli.js uninstall 启动独立 Web Studio（含实时 SSE 回合流） node dist/cli.js studio --no-open 存储作用域、Mnemon Pack (.zip)、防腐蚀扫描、团队包与召回基准测试 node dist/cli.js scope node dist/cli.js scope global-mnemon node dist/cli.js pack-export --out ./my-vault.zip --scope full node dist/cli.js pack-import ./my-vault.zip node dist/cli.js anti-rot . node dist/cli.js team-init . node dist/cli.js bench ---",
           "platforms": [
             "antigravity",
             "zcode",
@@ -563,7 +563,7 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "roadmap",
-      "hash": "70ff1e48eb6d0e30c2467e2e49dc843ba9770fffc9ad071a8bb4dd83fb5f4d39",
+      "hash": "5ae3e7c5e32bd79ce0add950aac6e9a6dbffa04e59c24e18d305f0e3966aee39",
       "titleZh": "更新路线图",
       "titleEn": "Roadmap",
       "sections": [
@@ -579,29 +579,24 @@ window.MEMLOOM_DOC_SEARCH = {
         {
           "heading": "已交付 / Delivered（v5.1 主线，待发版）",
           "headingIndex": 1,
-          "text": "交互式 CLI 2.0 ：npx 与全局命令统一为品牌化体验——横幅（版本、作者、官网、协议）、步骤进度、确认摘要与结果总结；非 TTY 保持纯 JSON。 官网路线图与更新日志 ：中英双语、深浅主题一致，数据与仓库 ROADMAP.md / CHANGELOG.md 同步。",
+          "text": "交互式 CLI 2.0 ：npx 与全局命令统一为品牌化体验——横幅（版本、作者、官网、协议）、步骤进度、确认摘要与结果总结；非 TTY 保持纯 JSON。 官网路线图与更新日志 ：中英双语、深浅主题一致，数据与仓库 ROADMAP.md / CHANGELOG.md 同步。 文档站检索 ：官网内置纯前端检索，按关键词、平台与版本定位教程、FAQ、README、路线图、更新日志与发版指南中的 90 个段落；结果经 #doc/<slug> <索引> 深链直达阅读器对应标题。 离线包清单与校验提示 ：在 SHA256SUMS.txt 之外输出结构化产物清单 manifest.json（文件名、大小、SHA-256）；install.sh / install.ps1 解压前校验大小与哈希，失败时中止并给出各平台校验命令，旧离线包自动回退到 SHA256SUMS.txt。",
           "platforms": [],
           "versions": [
             "5.1"
           ]
         },
         {
-          "heading": "文档站检索 / Docs search",
-          "headingIndex": 3,
-          "text": "在官网提供纯前端检索，按关键词、平台与版本定位安装命令、教程与 FAQ，无需后端与第三方服务。",
+          "heading": "正在进行 / Now（v5.1 主线）",
+          "headingIndex": 2,
+          "text": "当前批次（文档站检索、离线包清单与校验提示）已全部交付，等待随 v5.1 发版；下一批从「下一步」中排期，优先考虑离线包签名校验。",
           "platforms": [],
-          "versions": []
-        },
-        {
-          "heading": "离线包清单与校验提示 / Offline bundle manifest & verification hints",
-          "headingIndex": 4,
-          "text": "在 SHA256SUMS.txt 之外输出结构化产物清单（文件名、大小、SHA-256），离线安装前即可发现被篡改或不完整的 ZIP，并给出各平台校验命令。",
-          "platforms": [],
-          "versions": []
+          "versions": [
+            "5.1"
+          ]
         },
         {
           "heading": "下一步 / Next（v5.1）",
-          "headingIndex": 5,
+          "headingIndex": 3,
           "text": "离线包签名校验 ：在产物清单与 SHA-256 基础上补充发布签名（GPG / minisign）与信任链提示。 Studio 大库性能 ：继续优化十万级记忆条目下的首屏、搜索与星图渲染，保持零 SQLite 的纯文件约束。 导入器扩展 ：增强 Claude / Codex / DSH 会话导入的增量识别与去重策略，降低首次迁移成本。",
           "platforms": [
             "dsh",
@@ -614,7 +609,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "之后 / Later（v5.2+）",
-          "headingIndex": 6,
+          "headingIndex": 4,
           "text": "团队包治理 ：.mnemon/team/ 只读团队包的版本对比、审批流与冲突提示。 记忆质量评估面板 ：把召回基准、Anti-Rot 2.0 与技能评测结果可视化到 Studio 仪表盘。 更多宿主适配 ：跟随主流 AI 编程宿主的新扩展协议，持续补齐一键接入与原生面板。 插件市场生态 ：开放第三方技能包发布规范与校验流程。 ---",
           "platforms": [],
           "versions": [
@@ -623,30 +618,25 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "Delivered (v5.1 mainline, unreleased)",
-          "headingIndex": 8,
-          "text": "Interactive CLI 2.0 : one branded experience for npx and global commands — banner (version, author, website, license), step progress, confirmation summaries and result recaps; pure JSON stays for non-TTY runs. Roadmap & Changelog on the site : bilingual, theme-aware, synced with ROADMAP.md and CHANGELOG.md.",
+          "headingIndex": 6,
+          "text": "Interactive CLI 2.0 : one branded experience for npx and global commands — banner (version, author, website, license), step progress, confirmation summaries and result recaps; pure JSON stays for non-TTY runs. Roadmap & Changelog on the site : bilingual, theme-aware, synced with ROADMAP.md and CHANGELOG.md. Docs search : pure-front-end full-text search across 90 sections of the tutorials, FAQ, README, roadmap, changelog and release guide, filtered by keyword, platform and version, with #doc/<slug> <index> deep links into the reader. Offline bundle manifest & verification hints : a structured manifest.json (file name, byte size, SHA-256) next to SHA256SUMS.txt; install.sh / install.ps1 verify every archive before install, abort with per-platform verification commands and fall back to SHA256SUMS.txt for older bundles.",
           "platforms": [],
           "versions": [
             "5.1"
           ]
         },
         {
-          "heading": "Docs search",
-          "headingIndex": 10,
-          "text": "Pure-front-end search on the site that locates install commands, tutorials and FAQ by keyword, platform and version, with no backend or third-party service.",
+          "heading": "Now (v5.1 mainline)",
+          "headingIndex": 7,
+          "text": "The current batch (docs search and offline bundle manifest) is fully delivered and queued for the v5.1 release; the next batch will be picked from Next, starting with offline bundle signature verification.",
           "platforms": [],
-          "versions": []
-        },
-        {
-          "heading": "Offline bundle manifest & verification hints",
-          "headingIndex": 11,
-          "text": "Emit a structured artifact manifest (file name, size, SHA-256) next to SHA256SUMS.txt so tampered or incomplete ZIPs fail before install, plus copy-paste verification commands per platform.",
-          "platforms": [],
-          "versions": []
+          "versions": [
+            "5.1"
+          ]
         },
         {
           "heading": "Next (v5.1)",
-          "headingIndex": 12,
+          "headingIndex": 8,
           "text": "Offline bundle signature verification (GPG / minisign) with trust-chain hints on top of the manifest and SHA-256. Studio performance at hundreds of thousands of memory entries under the zero-SQLite constraint. Smarter incremental importers for Claude / Codex / DSH sessions.",
           "platforms": [
             "dsh",
@@ -659,7 +649,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "Later (v5.2+)",
-          "headingIndex": 13,
+          "headingIndex": 9,
           "text": "Team-pack governance (diff, approval, conflict hints) for .mnemon/team/. Memory quality dashboard in Studio (recall benchmark, Anti-Rot 2.0, skill evals). Continued native integrations for new AI coding hosts. Open publishing and verification spec for third-party skill packs.",
           "platforms": [],
           "versions": [
@@ -670,7 +660,7 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "changelog",
-      "hash": "e68b90efe4fc7a6ff2ebff3fa12fda2b2b55182fc74f42bfe62a324558984049",
+      "hash": "963923d31f94231d56b7caf0e4f12fc49f088fcd61e6dd935145a444155c66e5",
       "titleZh": "版本更新说明",
       "titleEn": "Changelog",
       "sections": [
@@ -684,14 +674,14 @@ window.MEMLOOM_DOC_SEARCH = {
         {
           "heading": "中文",
           "headingIndex": 2,
-          "text": "官网 ：新增「更新路线图 / Roadmap」与「版本更新说明 / Changelog」板块，导航直达，中英双语，数据由 docs/releases.js 单一维护。 交互式 CLI 2.0 ：memloom 无参数进入品牌化交互中心；setup 向导增加品牌横幅（版本、作者、官网、协议）、步骤进度与结果摘要；update / uninstall 在 TTY 下改为「预览 → 确认 → 执行 → 总结」流程，非 TTY 保持纯 JSON 输出。 开源规范 ：补充官网路线图/更新日志与交互式安装/更新/卸载体验的规范条款。 站内文档中心 ：新增双语教程（TUTORIALS.md）、FAQ（FAQ.md）与零依赖 Markdown 阅读器（#doc/<slug> 深链、目录、代码复制、图片放大），README / LICENSE / ROADMAP / CHANGELOG / 发版指南均可站内阅读。 在线留言与访问统计 ：留言板读取真实 GitHub Issues（guestbook 标签），发布走预填 Issue；页脚接入 Vercount 主备端点的聚合访问计数，两端不可用时明确降级为 —。 文档质量门禁 ：新增 docs:health（i18n 对齐、DOM 契约、CLI 命令契约、教程四要素、发版同步、清单哈希），build 自动预渲染文档，release:check 与发版流程强制校验。",
+          "text": "官网 ：新增「更新路线图 / Roadmap」与「版本更新说明 / Changelog」板块，导航直达，中英双语，数据由 docs/releases.js 单一维护。 路线图状态同步 ：路线图新增「已交付 / Delivered」区块，官网与 ROADMAP.md 的 Now 阶段同步为当前主线批次（文档站检索、离线包清单与校验提示）。 文档站检索 ：官网新增纯前端全文检索，覆盖教程、FAQ、README、路线图、更新日志与发版指南 6 篇文档的 90 个段落；支持多关键词 AND 与高亮、13 平台筛选、版本筛选、空态/就绪态提示，结果经 #doc/<slug> <索引> 深链直达阅读器对应标题并高亮定位。 离线包清单与校验提示 ：npm run package:release 在 SHA256SUMS.txt 之外输出确定性的 manifest.json（版本、tag 与每个 ZIP 的平台、文件名、字节大小、SHA-256）；install.sh / install.ps1 在 --zip、--offline-dir 与在线三种模式下解压前校验大小与哈希，发现被篡改、不完整或不在清单中的 ZIP 立即中止并打印 sha256sum -c / Get-FileHash / certutil -hashfile 校验命令与重新下载地址；旧包无清单时回退到 SHA256SUMS.txt。发版脚本、GitHub Actions 与官网/教程/发版文档同步更新。 交互式 CLI 2.0 ：memloom 无参数进入品牌化交互中心；setup 向导增加品牌横幅（版本、作者、官网、协议）、步骤进度与结果摘要；update / uninstall 在 TTY 下改为「预览 → 确认 → 执行 → 总结」流程，非 TTY 保持纯 JSON 输出。 开源规范 ：补充官网路线图/更新日志与交互式安装/更新/卸载体验的规范条款。 站内文档中心 ：新增双语教程（TUTORIALS.md）、FAQ（FAQ.md）与零依赖 Markdown 阅读器（#doc/<slug> 深链、目录、代码复制、图片放大），README / LICENSE / ROADMAP / CHANGELOG / 发版指南均可站内阅读。 在线留言与访问统计 ：留言板读取真实 GitHub Issues（guestbook 标签），发布走预填 Issue；页脚接入 Vercount 主备端点的聚合访问计数，两端不可用时明确降级为 —。 文档质量门禁 ：新增 docs:health（i18n 对齐、DOM 契约、CLI 命令契约、教程四要素、发版同步、清单哈希），build 自动预渲染文档，release:check 与发版流程强制校验。",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "English",
           "headingIndex": 3,
-          "text": "Website : added Roadmap and Changelog sections with bilingual content driven by a single docs/releases.js data file. Interactive CLI 2.0 : running memloom with no arguments opens a branded interactive hub; setup gains a branded banner (version, author, website, license), step progress and a result summary; update / uninstall now follow a preview → confirm → execute → summary flow in a TTY while keeping pure JSON output for non-TTY automation. Open-source spec : documented roadmap/changelog and interactive install/update/uninstall UX requirements. In-site docs center : added bilingual tutorials (TUTORIALS.md), FAQ (FAQ.md) and a zero-dependency Markdown reader (#doc/<slug> deep links, TOC, copy buttons, image zoom); README / LICENSE / ROADMAP / CHANGELOG / release guide are readable on the site. Guestbook and visit counters : the guestbook reads real GitHub Issues (guestbook label) and publishes through a prefilled issue; the footer shows aggregate Vercount counters with a primary + CN fallback and an explicit — degraded state. Docs quality gate : added docs:health (i18n parity, DOM contract, CLI command contract, tutorial four elements, release sync, manifest hashes); build prerenders the docs and release:check plus the release flow enforce the gate.",
+          "text": "Website : added Roadmap and Changelog sections with bilingual content driven by a single docs/releases.js data file. Roadmap sync : the roadmap now renders a Delivered block and both the site and ROADMAP.md mark the current mainline batch (docs search, offline bundle manifest) as shipped. Docs search : pure-front-end full-text search across 90 sections of six documents (tutorials, FAQ, README, roadmap, changelog, release guide), with AND keywords + highlighting, 13-platform and version filters, idle/empty states, and #doc/<slug> <index> deep links that scroll the reader to the matching heading. Offline bundle manifest & verification hints : npm run package:release emits a deterministic manifest.json next to SHA256SUMS.txt (version, tag, and per-ZIP platform, file name, byte size and SHA-256); install.sh / install.ps1 verify size and hash before extracting in --zip, --offline-dir and online modes, aborting on tampered, incomplete or unlisted archives with sha256sum -c / Get-FileHash / certutil -hashfile hints and a re-download URL, while falling back to SHA256SUMS.txt for older bundles. Release scripts, GitHub Actions, the website, tutorials and release docs are updated accordingly. Interactive CLI 2.0 : running memloom with no arguments opens a branded interactive hub; setup gains a branded banner (version, author, website, license), step progress and a result summary; update / uninstall now follow a preview → confirm → execute → summary flow in a TTY while keeping pure JSON output for non-TTY automation. Open-source spec : documented roadmap/changelog and interactive insta",
           "platforms": [],
           "versions": []
         },
@@ -823,35 +813,42 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "release",
-      "hash": "4c3221cf6ca91b56f101aeefa912dd1947dac37b8df079cc349b57ef02a85dd4",
+      "hash": "e293afd4d70f3e2f8ff033bd02d5cb9415dc079a6615710125f1964a8714ab03",
       "titleZh": "发版指南",
       "titleEn": "Release guide",
       "sections": [
         {
           "heading": "Memloom 双轨自动化发版与离线分发指南",
           "headingIndex": 0,
-          "text": "适用仓库：hongmaple0820/memloom（@hongmaple0820/memloom） 核心目标： 一条命令完成构建校验、npm 浏览器一键授权发布、全仓版本号同步（含官网数据、CHANGELOG、ROADMAP 与三份 README）、8 平台离线 ZIP 与 .tgz 打包，以及 GitHub Releases 分发。 发版前门禁：npm run docs:health 校验 i18n / DOM 契约 / CLI 命令契约 / 发布面版本同步 / docs/pages 清单哈希；npm run build 会自动重新生成文档清单。 ---",
+          "text": "适用仓库：hongmaple0820/memloom（@hongmaple0820/memloom） 核心目标： 一条命令完成构建校验、npm 浏览器一键授权发布、全仓版本号同步（含官网数据、CHANGELOG、ROADMAP 与三份 README）、9 平台离线 ZIP、manifest.json 与 .tgz 打包，以及 GitHub Releases 分发。 发版前门禁：npm run docs:health 校验 i18n / DOM 契约 / CLI 命令契约 / 发布面版本同步 / docs/pages 清单哈希；npm run build 会自动重新生成文档清单。 ---",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "双轨发版架构",
           "headingIndex": 1,
-          "text": "┌──────────────────────────────────────────────────────────────────┐ │ 任意目录运行 E:\\project\\maple\\memloom\\release.ps1 (或双击 .cmd) │ └───────────────┬──────────────────────────────────┬───────────────┘ │ │ 轨道 A：npm 直发轨 │ │ 轨道 B：GitHub Releases 离线轨 (-Mode split / npm-only) (-Mode split / github) ▼ ▼ ┌────────────────────────────────┐ ┌──────────────────────────────────────┐ │ 1. typecheck + build + 核心测试 │ │ 1. 校验 8 处版本号 & tag 防覆盖门禁 │ │ 2. npm pack + 14 项入口合约校验 │ │ 2. push main & v<ver> 标签 │ │ 3. 绕开只读镜像，跳转浏览器授权 │ │ 3. GitHub Actions 或 --direct-gh 上传 │ │ 4. 发布至 registry.npmjs.org │ │ 8 平台离线 ZIP + .tgz + SHA256SUMS│ └────────────────────────────────┘ └──────────────────────────────────────┘ ---",
+          "text": "┌──────────────────────────────────────────────────────────────────┐ │ 任意目录运行 E:\\project\\maple\\memloom\\release.ps1 (或双击 .cmd) │ └───────────────┬──────────────────────────────────┬───────────────┘ │ │ 轨道 A：npm 直发轨 │ │ 轨道 B：GitHub Releases 离线轨 (-Mode split / npm-only) (-Mode split / github) ▼ ▼ ┌────────────────────────────────┐ ┌──────────────────────────────────────┐ │ 1. typecheck + build + 核心测试 │ │ 1. 校验 8 处版本号 & tag 防覆盖门禁 │ │ 2. npm pack + 14 项入口合约校验 │ │ 2. push main & v<ver> 标签 │ │ 3. 绕开只读镜像，跳转浏览器授权 │ │ 3. GitHub Actions 或 --direct-gh 上传 │ │ 4. 发布至 registry.npmjs.org │ │ 9 平台 ZIP + SHA256SUMS + manifest│ └────────────────────────────────┘ └──────────────────────────────────────┘",
+          "platforms": [],
+          "versions": []
+        },
+        {
+          "heading": "离线产物清单（dist/release/）",
+          "headingIndex": 2,
+          "text": "9 个平台 ZIP ：memloom-<platform>-v<version>.zip（自包含插件包）。 SHA256SUMS.txt ：9 行标准校验和，可直接 sha256sum -c SHA256SUMS.txt。 manifest.json ：结构化产物清单，含 schemaVersion、version、tag 与 artifacts[]（每个 ZIP 的 platform、fileName、字节 size、sha256）；无时间戳、输出确定，便于离线核对。 发版脚本与 .github/workflows/release.yml 会把三类产物一起上传到 GitHub Release。scripts/install.sh 与 scripts/install.ps1 在解压前按 manifest.json 校验每个 ZIP 的大小与 SHA-256：文件不在清单、大小不符或哈希不符都会立即中止，并打印各平台校验命令（sha256sum -c、Get-FileHash、certutil -hashfile）与重新下载地址；旧版离线包没有 manifest.json 时回退到 SHA256SUMS.txt 校验并给出提示。GPG / minisign 签名校验在路线图 Next 中。 ---",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "5 种运行模式（支持绝对路径从任意目录启动）",
-          "headingIndex": 2,
-          "text": "模式 Windows PowerShell 示例 说明 split（默认） E:\\project\\maple\\memloom\\release.ps1 构建校验 + 浏览器授权发 npm + 推标签触发 GitHub Release github E:\\project\\maple\\memloom\\release.ps1 -Mode github 不发 npm ：仅推标签由 GitHub 产出 8 平台离线 ZIP + .tgz npm-only E:\\project\\maple\\memloom\\release.ps1 -Mode npm-only 不推 Git / 不打标签 ：仅本地打包并浏览器授权发布 npm pack E:\\project\\maple\\memloom\\release.ps1 -Mode pack 仅本地检验并输出 dist/release/ .zip 与 dist/release-npm/ .tgz check E:\\project\\maple\\memloom\\release.ps1 -Mode check 只读体检 ：检查 8 处版本一致性、Git 状态、tag 对齐、npm/gh 登录态 等价跨平台命令： Windows 双击：release.cmd macOS / Linux / Git Bash：/path/to/memloom/release.sh --mode split npm 脚本：npm run release / npm run release:check / npm run release:pack / npm run release:dry ---",
+          "headingIndex": 3,
+          "text": "模式 Windows PowerShell 示例 说明 split（默认） E:\\project\\maple\\memloom\\release.ps1 构建校验 + 浏览器授权发 npm + 推标签触发 GitHub Release github E:\\project\\maple\\memloom\\release.ps1 -Mode github 不发 npm ：仅推标签由 GitHub 产出 9 平台离线 ZIP + manifest.json + .tgz npm-only E:\\project\\maple\\memloom\\release.ps1 -Mode npm-only 不推 Git / 不打标签 ：仅本地打包并浏览器授权发布 npm pack E:\\project\\maple\\memloom\\release.ps1 -Mode pack 仅本地检验并输出 dist/release/ .zip 与 dist/release-npm/ .tgz check E:\\project\\maple\\memloom\\release.ps1 -Mode check 只读体检 ：检查 8 处版本一致性、Git 状态、tag 对齐、npm/gh 登录态 等价跨平台命令： Windows 双击：release.cmd macOS / Linux / Git Bash：/path/to/memloom/release.sh --mode split npm 脚本：npm run release / npm run release:check / npm run release:pack / npm run release:dry ---",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "首次发版建议（重要）",
-          "headingIndex": 3,
-          "text": "仓库历史中 v5.0.0 标签目前指向较早提交 7932b02，而最新功能（官网、知识星球、离线 ZIP 安装器、双语 README 等）都在其后的 main 上。发版脚本内置了 标签防呆门禁 ：若检测到 v<ver> 指向旧提交会主动拦截，避免静默漏发代码。 你有两种选择（ 任选其一 ）： 方案 A（推荐）：自动递增修订号为 5.0.1，全仓 8 处版本号自动对齐提交，发 npm + 建 GitHub Release E:\\project\\maple\\memloom\\release.ps1 -Version patch -DirectGh 方案 B：保持 5.0.0，显式将 v5.0.0 标签移动到当前最新 HEAD 并上传离线包 E:\\project\\maple\\memloom\\release.ps1 -Retag -DirectGh 说明： 加上 -DirectGh 会在本地直接通过 gh release 创建 Release 并秒传 8 平台离线包 + .tgz + SHA256SUMS.txt；不加则推送 tag 交给 .github/workflows/release.yml 云端编发。 运行时若本机未登录 npm，脚本会自动执行 npm login --auth-type=web --registry=https://registry.npmjs.org/，你在浏览器点一下确认即可完成授权并继续发布。 ---",
+          "headingIndex": 4,
+          "text": "仓库历史中 v5.0.0 标签目前指向较早提交 7932b02，而最新功能（官网、知识星球、离线 ZIP 安装器、双语 README 等）都在其后的 main 上。发版脚本内置了 标签防呆门禁 ：若检测到 v<ver> 指向旧提交会主动拦截，避免静默漏发代码。 你有两种选择（ 任选其一 ）： 方案 A（推荐）：自动递增修订号为 5.0.1，全仓 8 处版本号自动对齐提交，发 npm + 建 GitHub Release E:\\project\\maple\\memloom\\release.ps1 -Version patch -DirectGh 方案 B：保持 5.0.0，显式将 v5.0.0 标签移动到当前最新 HEAD 并上传离线包 E:\\project\\maple\\memloom\\release.ps1 -Retag -DirectGh 说明： 加上 -DirectGh 会在本地直接通过 gh release 创建 Release 并秒传 9 平台离线包 + .tgz + SHA256SUMS.txt + manifest.json；不加则推送 tag 交给 .github/workflows/release.yml 云端编发。 运行时若本机未登录 npm，脚本会自动执行 npm login --auth-type=web --registry=https://registry.npmjs.org/，你在浏览器点一下确认即可完成授权并继续发布。 ---",
           "platforms": [],
           "versions": [
             "5.0.0",
@@ -860,7 +857,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "全仓版本号同步范围（共 8 处）",
-          "headingIndex": 4,
+          "headingIndex": 5,
           "text": "传入 -Version <x.y.z patch minor major> 时，脚本会自动同步并提交以下全部位置及 package-lock.json： package.json plugin/plugin.json .claude-plugin/plugin.json .claude-plugin/marketplace.json .zcode-plugin/plugin.json .codex-plugin/plugin.json .codebuddy-plugin/plugin.json docs/site.js（VERSION TAG） ---",
           "platforms": [
             "zcode",
@@ -872,7 +869,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "常用排错",
-          "headingIndex": 5,
+          "headingIndex": 6,
           "text": "现象 原因与处理 本机配了 npmmirror 镜像导致 whoami / publish 报 403/401 脚本已强制传入 --registry=https://registry.npmjs.org/，无需手动切回全局源 报错「工作区有未提交改动」 脚本会列出前 12 个脏文件；确认后提交或清理即可，临时演练可加 -AllowDirty 报错「标签已存在且指向旧提交」 按提示加 -Version patch 递增版本，或加 -Retag 显式移动 tag 非交互终端无法弹出浏览器 2FA 在本机 PowerShell 运行 release.ps1 / 双击 release.cmd，或传入 -Otp 123456",
           "platforms": [],
           "versions": []

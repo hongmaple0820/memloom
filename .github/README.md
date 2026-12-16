@@ -136,7 +136,7 @@ memloom version --remote
 ```
 
 ### 3. GitHub Releases Interactive Scripts & Offline ZIP Packages (Air-Gapped Friendly)
-Prebuilt self-contained plugin ZIPs + `SHA256SUMS.txt` can be installed online from [GitHub Releases](https://github.com/hongmaple0820/memloom/releases) or completely offline on an air-gapped machine. Running `install.ps1` or `install.sh` with no arguments in an interactive terminal scans installed local agents and presents a numbered selection menu; pass `-Yes` / `--yes` for silent auto-detection:
+Prebuilt self-contained plugin ZIPs, `SHA256SUMS.txt` and a structured artifact manifest `manifest.json` (file name, byte size and SHA-256 per ZIP) can be installed online from [GitHub Releases](https://github.com/hongmaple0820/memloom/releases) or completely offline on an air-gapped machine. The installers verify every archive against the manifest before extracting and abort with copy-paste verification commands when a ZIP is tampered, incomplete or unlisted; running `install.ps1` or `install.sh` with no arguments in an interactive terminal scans installed local agents and presents a numbered selection menu, and `-Yes` / `--yes` enables silent auto-detection:
 
 **Offline ZIP installation (zero internet required):**
 ```powershell
@@ -180,7 +180,7 @@ cd memloom
 npm install
 npm run build
 npm test
-npm run package:release   # Optional: emit 9 offline ZIPs + SHA256SUMS.txt into dist/release/
+npm run package:release   # Optional: emit 9 offline ZIPs + SHA256SUMS.txt + manifest.json into dist/release/
 
 # 2. One-click onboarding & agent connection
 node dist/cli.js setup

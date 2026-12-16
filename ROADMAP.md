@@ -7,14 +7,12 @@
 
 - **交互式 CLI 2.0**：`npx` 与全局命令统一为品牌化体验——横幅（版本、作者、官网、协议）、步骤进度、确认摘要与结果总结；非 TTY 保持纯 JSON。
 - **官网路线图与更新日志**：中英双语、深浅主题一致，数据与仓库 `ROADMAP.md` / `CHANGELOG.md` 同步。
+- **文档站检索**：官网内置纯前端检索，按关键词、平台与版本定位教程、FAQ、README、路线图、更新日志与发版指南中的 90 个段落；结果经 `#doc/<slug>~<索引>` 深链直达阅读器对应标题。
+- **离线包清单与校验提示**：在 `SHA256SUMS.txt` 之外输出结构化产物清单 `manifest.json`（文件名、大小、SHA-256）；`install.sh` / `install.ps1` 解压前校验大小与哈希，失败时中止并给出各平台校验命令，旧离线包自动回退到 `SHA256SUMS.txt`。
 
 ## 正在进行 / Now（v5.1 主线）
 
-### 文档站检索 / Docs search
-在官网提供纯前端检索，按关键词、平台与版本定位安装命令、教程与 FAQ，无需后端与第三方服务。
-
-### 离线包清单与校验提示 / Offline bundle manifest & verification hints
-在 `SHA256SUMS.txt` 之外输出结构化产物清单（文件名、大小、SHA-256），离线安装前即可发现被篡改或不完整的 ZIP，并给出各平台校验命令。
+当前批次（文档站检索、离线包清单与校验提示）已全部交付，等待随 v5.1 发版；下一批从「下一步」中排期，优先考虑离线包签名校验。
 
 ## 下一步 / Next（v5.1）
 
@@ -36,13 +34,11 @@
 ### Delivered (v5.1 mainline, unreleased)
 - **Interactive CLI 2.0**: one branded experience for npx and global commands — banner (version, author, website, license), step progress, confirmation summaries and result recaps; pure JSON stays for non-TTY runs.
 - **Roadmap & Changelog on the site**: bilingual, theme-aware, synced with `ROADMAP.md` and `CHANGELOG.md`.
+- **Docs search**: pure-front-end full-text search across 90 sections of the tutorials, FAQ, README, roadmap, changelog and release guide, filtered by keyword, platform and version, with `#doc/<slug>~<index>` deep links into the reader.
+- **Offline bundle manifest & verification hints**: a structured `manifest.json` (file name, byte size, SHA-256) next to `SHA256SUMS.txt`; `install.sh` / `install.ps1` verify every archive before install, abort with per-platform verification commands and fall back to `SHA256SUMS.txt` for older bundles.
 
 ### Now (v5.1 mainline)
-#### Docs search
-Pure-front-end search on the site that locates install commands, tutorials and FAQ by keyword, platform and version, with no backend or third-party service.
-
-#### Offline bundle manifest & verification hints
-Emit a structured artifact manifest (file name, size, SHA-256) next to `SHA256SUMS.txt` so tampered or incomplete ZIPs fail before install, plus copy-paste verification commands per platform.
+The current batch (docs search and offline bundle manifest) is fully delivered and queued for the v5.1 release; the next batch will be picked from Next, starting with offline bundle signature verification.
 
 ### Next (v5.1)
 - Offline bundle signature verification (GPG / minisign) with trust-chain hints on top of the manifest and SHA-256.

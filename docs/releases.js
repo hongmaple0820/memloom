@@ -15,6 +15,18 @@ window.MEMLOOM_RELEASES = {
       titleEn: "Roadmap & Changelog on the site",
       noteZh: "中英双语、深浅主题一致，数据与 ROADMAP.md / CHANGELOG.md 同步。",
       noteEn: "Bilingual and theme-aware, kept in sync with ROADMAP.md and CHANGELOG.md."
+    },
+    {
+      titleZh: "文档站检索",
+      titleEn: "Docs search",
+      noteZh: "纯前端全文检索 6 篇文档的 90 个段落，支持多关键词高亮、13 平台与版本筛选，结果深链直达阅读器标题。",
+      noteEn: "Pure-front-end search across 90 sections of six documents with keyword highlighting, 13-platform and version filters, and deep links into reader headings."
+    },
+    {
+      titleZh: "离线包清单与校验提示",
+      titleEn: "Offline bundle manifest & verification hints",
+      noteZh: "在 SHA256SUMS.txt 之外输出 manifest.json（文件名、大小、SHA-256）；安装脚本解压前校验并在失败时给出各平台校验命令。",
+      noteEn: "A structured manifest.json (file name, size, SHA-256) next to SHA256SUMS.txt; installers verify before extracting and print per-platform verification commands on failure."
     }
   ],
   roadmap: [
@@ -27,12 +39,8 @@ window.MEMLOOM_RELEASES = {
       scopeEn: "v5.1 · mainline",
       items: [
         {
-          zh: "文档站检索：官网内置纯前端检索，按关键词、平台与版本定位安装命令、教程与 FAQ。",
-          en: "Docs search: pure-front-end search on the site for install commands, tutorials and FAQ by keyword, platform and version."
-        },
-        {
-          zh: "离线包清单与校验提示：在 SHA256SUMS.txt 之外输出结构化产物清单（文件名、大小、SHA-256），离线安装前发现被篡改或不完整的 ZIP。",
-          en: "Offline bundle manifest & verification hints: emit a structured artifact manifest (name, size, SHA-256) next to SHA256SUMS.txt so tampered or incomplete ZIPs fail before install."
+          zh: "当前批次（文档站检索、离线包清单与校验提示）已全部交付，等待随 v5.1 发版；下一批从「下一步」中排期，优先考虑离线包签名校验。",
+          en: "The current batch (docs search and offline bundle manifest) is delivered and queued for the v5.1 release; the next batch comes from Next, starting with signature verification."
         }
       ]
     },

@@ -136,7 +136,7 @@ npx -y @hongmaple0820/memloom uninstall --purge-data --yes
 
 ### 前置条件 / Prerequisites
 
-- 断网安装需要提前从 GitHub Releases 取得平台 ZIP 与 `SHA256SUMS.txt`；本地打包用 `npm run package:release`。
+- 断网安装需要提前从 GitHub Releases 取得平台 ZIP、`SHA256SUMS.txt` 与 `manifest.json`（或本地运行 `npm run package:release` 生成）；`manifest.json` 记录每个 ZIP 的文件名、字节大小与 SHA-256，安装脚本会在解压前自动校验。
 
 ### 命令 / Commands
 
@@ -152,7 +152,10 @@ npx -y @hongmaple0820/memloom version --remote --json
 
 # 离线分发打包与一致性校验
 npm run package:release
+cd dist/release
+cat manifest.json          # 结构化产物清单：文件名、字节大小、SHA-256
 sha256sum -c SHA256SUMS.txt
+Get-FileHash -Algorithm SHA256 .\memloom-antigravity-v5.0.12.zip   # Windows PowerShell
 
 # 本地文档健康门禁（发版前必跑）
 npm run docs:health
@@ -160,12 +163,14 @@ npm run docs:health
 
 ### 预期结果 / Expected result
 
-`doctor` 给出每个宿主的连通性；离线安装不访问网络即可完成插件落地；`sha256sum -c` 全部 OK；`docs:health` 输出每一组检查通过。
+`doctor` 给出每个宿主的连通性；离线安装不访问网络即可完成插件落地；安装脚本按 `manifest.json` 校验 ZIP 的大小与 SHA-256，并在安装摘要中输出 `Integrity : manifest.json size+SHA-256 xN`；`sha256sum -c` 全部 OK；`docs:health` 输出每一组检查通过。
 
 ### 注意事项 / Notes & rollback
 
 - ZIP 名中的版本由 `package.json` 决定；版本号以站点 `[data-version]` 占位符自动绑定为准。
 - `install.ps1 -ZipPath` 与 `-Platform` 多平台列表不能混用，多平台请用 `-OfflineDir`。
+- 当某个 ZIP 大小或 SHA-256 与 `manifest.json` 不符、或不在清单中时，安装会立即中止并打印各平台校验命令（`sha256sum -c`、`Get-FileHash`、`certutil -hashfile`）与重新下载地址。
+- 旧版离线包没有 `manifest.json` 时会回退到 `SHA256SUMS.txt` 校验；两者都缺失会给出警告并跳过校验。GPG / minisign 签名校验在路线图 Next 中，尚未发布。
 - 文档健康门禁失败时先看输出里的检查名：`cli-command-contract` 表示教程写了未注册命令，`site-release-sync` 表示官网数据版本与 `package.json` 漂移。
 
 ---

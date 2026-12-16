@@ -8,6 +8,9 @@
 
 ### 中文
 - **官网**：新增「更新路线图 / Roadmap」与「版本更新说明 / Changelog」板块，导航直达，中英双语，数据由 `docs/releases.js` 单一维护。
+- **路线图状态同步**：路线图新增「已交付 / Delivered」区块，官网与 `ROADMAP.md` 的 Now 阶段同步为当前主线批次（文档站检索、离线包清单与校验提示）。
+- **文档站检索**：官网新增纯前端全文检索，覆盖教程、FAQ、README、路线图、更新日志与发版指南 6 篇文档的 90 个段落；支持多关键词 AND 与高亮、13 平台筛选、版本筛选、空态/就绪态提示，结果经 `#doc/<slug>~<索引>` 深链直达阅读器对应标题并高亮定位。
+- **离线包清单与校验提示**：`npm run package:release` 在 `SHA256SUMS.txt` 之外输出确定性的 `manifest.json`（版本、tag 与每个 ZIP 的平台、文件名、字节大小、SHA-256）；`install.sh` / `install.ps1` 在 `--zip`、`--offline-dir` 与在线三种模式下解压前校验大小与哈希，发现被篡改、不完整或不在清单中的 ZIP 立即中止并打印 `sha256sum -c` / `Get-FileHash` / `certutil -hashfile` 校验命令与重新下载地址；旧包无清单时回退到 `SHA256SUMS.txt`。发版脚本、GitHub Actions 与官网/教程/发版文档同步更新。
 - **交互式 CLI 2.0**：`memloom` 无参数进入品牌化交互中心；`setup` 向导增加品牌横幅（版本、作者、官网、协议）、步骤进度与结果摘要；`update` / `uninstall` 在 TTY 下改为「预览 → 确认 → 执行 → 总结」流程，非 TTY 保持纯 JSON 输出。
 - **开源规范**：补充官网路线图/更新日志与交互式安装/更新/卸载体验的规范条款。
 - **站内文档中心**：新增双语教程（`TUTORIALS.md`）、FAQ（`FAQ.md`）与零依赖 Markdown 阅读器（`#doc/<slug>` 深链、目录、代码复制、图片放大），README / LICENSE / ROADMAP / CHANGELOG / 发版指南均可站内阅读。
@@ -16,6 +19,9 @@
 
 ### English
 - **Website**: added Roadmap and Changelog sections with bilingual content driven by a single `docs/releases.js` data file.
+- **Roadmap sync**: the roadmap now renders a Delivered block and both the site and `ROADMAP.md` mark the current mainline batch (docs search, offline bundle manifest) as shipped.
+- **Docs search**: pure-front-end full-text search across 90 sections of six documents (tutorials, FAQ, README, roadmap, changelog, release guide), with AND keywords + highlighting, 13-platform and version filters, idle/empty states, and `#doc/<slug>~<index>` deep links that scroll the reader to the matching heading.
+- **Offline bundle manifest & verification hints**: `npm run package:release` emits a deterministic `manifest.json` next to `SHA256SUMS.txt` (version, tag, and per-ZIP platform, file name, byte size and SHA-256); `install.sh` / `install.ps1` verify size and hash before extracting in `--zip`, `--offline-dir` and online modes, aborting on tampered, incomplete or unlisted archives with `sha256sum -c` / `Get-FileHash` / `certutil -hashfile` hints and a re-download URL, while falling back to `SHA256SUMS.txt` for older bundles. Release scripts, GitHub Actions, the website, tutorials and release docs are updated accordingly.
 - **Interactive CLI 2.0**: running `memloom` with no arguments opens a branded interactive hub; `setup` gains a branded banner (version, author, website, license), step progress and a result summary; `update` / `uninstall` now follow a preview → confirm → execute → summary flow in a TTY while keeping pure JSON output for non-TTY automation.
 - **Open-source spec**: documented roadmap/changelog and interactive install/update/uninstall UX requirements.
 - **In-site docs center**: added bilingual tutorials (`TUTORIALS.md`), FAQ (`FAQ.md`) and a zero-dependency Markdown reader (`#doc/<slug>` deep links, TOC, copy buttons, image zoom); README / LICENSE / ROADMAP / CHANGELOG / release guide are readable on the site.

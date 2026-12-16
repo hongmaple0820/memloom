@@ -325,7 +325,7 @@
       },
       extraNpx: "Tip: Running memloom setup in an interactive terminal launches a zero-dependency 12-agent wizard; pass --yes in CI/scripts for pure JSON output.",
       extraNpm: "Tip: Global CLI installs memloom, memloom-mcp and memloom-hook into PATH. DSH / OpenCode / Magpie also publish standalone scoped npm packages.",
-      extraGhOffline: "Offline mode works with zero internet: download ZIP + SHA256SUMS.txt from GitHub Releases or run npm run package:release. Omit -Platform/host in a terminal to open the interactive selection menu.",
+      extraGhOffline: "Offline mode works with zero internet: download ZIP + SHA256SUMS.txt + manifest.json from GitHub Releases or run npm run package:release. Every archive is verified (size + SHA-256) before install; omit -Platform/host in a terminal to open the interactive selection menu.",
       extraGhOnline: "Run install.ps1 / install.sh without arguments in an interactive terminal for the numbered agent menu, or pass -Yes / --yes for silent auto-detection.",
       extraSource: "Source build compiles core TypeScript, the single-file Preact Studio v5.8, and all 8 self-contained platform plugin bundles."
     },
@@ -578,7 +578,7 @@
       },
       extraNpx: "提示：在交互终端直接运行 memloom setup 会自动扫描本机 12 个 Agent 并开启勾选向导；脚本或 CI 中加 --yes 自动以纯 JSON 输出。",
       extraNpm: "提示：全局安装将 memloom / memloom-mcp / memloom-hook 加入 PATH；DSH / OpenCode / Magpie 同时提供独立作用域 npm 插件包。",
-      extraGhOffline: "完全离线可用：下载 ZIP 与 SHA256SUMS.txt（或本地 npm run package:release）即可无网安装；无参数运行脚本会打开编号多选菜单。",
+      extraGhOffline: "完全离线可用：从 GitHub Releases 下载 ZIP、SHA256SUMS.txt 与 manifest.json（或本地 npm run package:release）即可无网安装；安装前会按清单校验大小与 SHA-256，无参数运行脚本会打开编号多选菜单。",
       extraGhOnline: "在交互终端无参数运行 install.ps1 / install.sh 会自动扫描本机已装 Agent 并弹出编号菜单；传入 -Yes / --yes 可静默自动安装。",
       extraSource: "源码构建将编译核心引擎、单文件 Preact Studio v5.8 与全部 8 个自包含平台插件包。"
     }
@@ -1852,7 +1852,7 @@
             lines.push(".\\scripts\\install.ps1 -OfflineDir .\\release  # interactive menu (add -Yes for silent)");
             lines.push("# Or via CLI: memloom install-plugin all --offline-dir .\\release");
           } else {
-            lines.push("# Files needed: " + zipName + " + SHA256SUMS.txt");
+            lines.push("# Files needed: " + zipName + " + SHA256SUMS.txt + manifest.json");
             lines.push(".\\scripts\\install.ps1 -Platform " + p + " -ZipPath .\\" + zipName);
             lines.push("# Or via CLI: memloom install-plugin " + p + " --from-zip .\\" + zipName);
           }
@@ -1861,7 +1861,7 @@
             lines.push("bash ./scripts/install.sh --offline-dir ./release  # interactive menu (add --yes for silent)");
             lines.push("# Or via CLI: memloom install-plugin all --offline-dir ./release");
           } else {
-            lines.push("# Files needed: " + zipName + " + SHA256SUMS.txt");
+            lines.push("# Files needed: " + zipName + " + SHA256SUMS.txt + manifest.json");
             lines.push("bash ./scripts/install.sh " + p + " --zip ./" + zipName);
             lines.push("# Or via CLI: memloom install-plugin " + p + " --from-zip ./" + zipName);
           }

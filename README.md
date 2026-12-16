@@ -136,7 +136,7 @@ memloom version --remote
 ```
 
 ### 方式三：GitHub Releases 交互式脚本 & 离线 ZIP 包安装（支持断网环境）
-预构建自包含插件包与 `SHA256SUMS.txt` 可通过 [GitHub Releases](https://github.com/hongmaple0820/memloom/releases) 在线拉取，也可下载后在完全断网的内网机器上离线安装。无参数在交互终端运行 `install.ps1` / `install.sh` 会自动扫描本机已装 Agent 并提供编号多选菜单；加 `-Yes` / `--yes` 可静默安装：
+预构建自包含插件包、`SHA256SUMS.txt` 与结构化产物清单 `manifest.json`（记录每个 ZIP 的文件名、字节大小与 SHA-256）可通过 [GitHub Releases](https://github.com/hongmaple0820/memloom/releases) 在线拉取，也可下载后在完全断网的内网机器上离线安装。安装脚本会在解压前按清单校验每个 ZIP 的大小与哈希，发现被篡改或不完整的包会直接中止并给出各平台校验命令；无参数在交互终端运行 `install.ps1` / `install.sh` 会自动扫描本机已装 Agent 并提供编号多选菜单；加 `-Yes` / `--yes` 可静默安装：
 
 **离线 ZIP 包安装（零网络依赖）：**
 ```powershell
@@ -180,7 +180,7 @@ cd memloom
 npm install
 npm run build
 npm test
-npm run package:release   # 可选：在 dist/release/ 生成 9 个平台离线 ZIP + SHA256SUMS.txt
+npm run package:release   # 可选：在 dist/release/ 生成 9 个平台离线 ZIP + SHA256SUMS.txt + manifest.json
 
 # 2. 一键初始化与自动连接已检测到的本机 Agent
 node dist/cli.js setup
