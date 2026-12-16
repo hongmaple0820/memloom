@@ -132,6 +132,16 @@ test("inspectMemloomTarball validates required entries and blocks forbidden rele
     "package/dist/codebuddy-plugin/.codebuddy-plugin/plugin.json",
     "package/dist/opencode-plugin/package.json",
     "package/dist/magpie-plugin/package.json",
+    "package/dist/plugin-bundle/README.md",
+    "package/dist/plugin-bundle/README.zh-CN.md",
+    "package/dist/zcode-plugin/README.md",
+    "package/dist/claude-plugin/README.md",
+    "package/dist/codex-plugin/README.md",
+    "package/dist/codebuddy-plugin/README.md",
+    "package/dist/dsh-plugin/README.md",
+    "package/dist/opencode-plugin/README.md",
+    "package/dist/magpie-plugin/README.md",
+    "package/dist/orca-plugin/README.md",
   ];
   assert.equal(inspectMemloomTarball(validEntries, 7 * 1024 * 1024).ok, true);
 

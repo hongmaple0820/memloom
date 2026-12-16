@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { generateDocsPages } from "./docs-pages.mjs";
+import { writePluginReadmes } from "./plugin-readme.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(HERE, "..");
@@ -34,6 +35,9 @@ export const PLATFORM_NPM_PACKAGES = [
       "package/lib/client.js",
       "package/bin/memloom-mcp.mjs",
       "package/ui/workbench.html",
+      "package/README.md",
+      "package/README.zh-CN.md",
+      "package/assets/logo.svg",
       "package/LICENSE",
     ],
   },
@@ -46,6 +50,9 @@ export const PLATFORM_NPM_PACKAGES = [
       "package/index.mjs",
       "package/bin/memloom-mcp.mjs",
       "package/ui/workbench.html",
+      "package/README.md",
+      "package/README.zh-CN.md",
+      "package/assets/logo.svg",
       "package/LICENSE",
     ],
   },
@@ -62,6 +69,9 @@ export const PLATFORM_NPM_PACKAGES = [
       "package/page/app.js",
       "package/page/icon.svg",
       "package/ui/workbench.html",
+      "package/README.md",
+      "package/README.zh-CN.md",
+      "package/assets/logo.svg",
       "package/LICENSE",
     ],
   },
@@ -128,6 +138,16 @@ const REQUIRED_TARBALL_ENTRIES = [
   "package/dist/codebuddy-plugin/.codebuddy-plugin/plugin.json",
   "package/dist/opencode-plugin/package.json",
   "package/dist/magpie-plugin/package.json",
+  "package/dist/plugin-bundle/README.md",
+  "package/dist/plugin-bundle/README.zh-CN.md",
+  "package/dist/zcode-plugin/README.md",
+  "package/dist/claude-plugin/README.md",
+  "package/dist/codex-plugin/README.md",
+  "package/dist/codebuddy-plugin/README.md",
+  "package/dist/dsh-plugin/README.md",
+  "package/dist/opencode-plugin/README.md",
+  "package/dist/magpie-plugin/README.md",
+  "package/dist/orca-plugin/README.md",
 ];
 
 const MAX_TARBALL_BYTES = 25 * 1024 * 1024;
@@ -1128,6 +1148,7 @@ export async function runRelease(argv = process.argv.slice(2), root = REPO_ROOT)
       versions = { ...versions, root: nextVer };
     } else {
       versions = syncRepoVersions(nextVer, root);
+      writePluginReadmes(root, { version: nextVer });
       npmCmd(["install", "--package-lock-only", "--no-audit", "--no-fund"], { cwd: root });
       if (!opts.skipGit) {
         const filesToCommit = [...VERSION_FILES.filter((f) => existsSync(join(root, f))), "package-lock.json"];

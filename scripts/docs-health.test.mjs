@@ -8,11 +8,13 @@ import {
   checkDom,
   checkGuestbookAndStats,
   checkManifestSync,
+  checkPluginReadmes,
   checkReleaseSync,
   checkSearchIndex,
   runDocsHealth,
 } from "./docs-health.mjs";
 import { DOC_SOURCES, indexMarkdown, sha256 } from "./docs-pages.mjs";
+import { PLUGIN_README_PLATFORMS, renderPluginReadme } from "./plugin-readme.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const read = (rel) => readFileSync(join(ROOT, rel), "utf8");
@@ -171,4 +173,21 @@ test("search index contract fails on stale sections, hash drift and platform dri
   assert.ok(checkDom(lateHtml).some((issue) => issue.includes("must load before site.js")));
   assert.ok(checkDom(html.replace(/id="docSearchInput"/, 'id="docSearchInputBroken"'))
     .some((issue) => issue.includes("missing id:docSearchInput")));
+});
+
+test("platform plugin READMEs are bilingual, image-rich, attributed, and in sync", () => {
+  const pkg = JSON.parse(read("package.json"));
+  assert.deepEqual(checkPluginReadmes(ROOT, pkg), []);
+  const platform = PLUGIN_README_PLATFORMS[0];
+  const en = renderPluginReadme(platform, "en", { version: pkg.version });
+  const zh = renderPluginReadme(platform, "zh", { version: pkg.version });
+  assert.notEqual(en, zh);
+  for (const text of [en, zh]) {
+    assert.ok(text.includes(pkg.version));
+    assert.ok(text.includes("鸿枫 (hongmaple)"));
+    assert.ok(text.includes("2496155694@qq.com"));
+    assert.ok(text.includes("⭐"));
+    assert.ok((text.match(/!\[[^\]]*\]\([^)]+\)/g) || []).length >= 5);
+  }
+  assert.ok(en.includes("README.zh-CN.md") && zh.includes("](README.md)"));
 });

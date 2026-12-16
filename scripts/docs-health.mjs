@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { DOC_SOURCES, REPO_ROOT, SEARCH_EXCLUDED_SLUGS, SEARCH_PLATFORMS, indexMarkdown, sha256 } from "./docs-pages.mjs";
+import { PLUGIN_ASSETS, PLUGIN_README_PLATFORMS, renderPluginReadme, validatePluginReadmeDefinitions } from "./plugin-readme.mjs";
 
 const read = (root, rel) => readFileSync(join(root, rel), "utf8");
 const exists = (root, rel) => existsSync(join(root, rel));
@@ -271,6 +272,71 @@ export function checkGuestbookAndStats(html, siteJs, guides) {
   return issues;
 }
 
+/** 平台插件包说明文档：双语齐全、图片可解析、作者/Star 引导完整，且与生成器逐字节同步。 */
+export function checkPluginReadmes(root, pkg = JSON.parse(read(root, "package.json"))) {
+  const issues = validatePluginReadmeDefinitions();
+  const version = String(pkg.version || "");
+  const manifestPaths = [
+    "plugin/plugin.json",
+    ".claude-plugin/plugin.json",
+    ".codex-plugin/plugin.json",
+    ".zcode-plugin/plugin.json",
+    ".codebuddy-plugin/plugin.json",
+  ];
+  for (const rel of manifestPaths) {
+    if (!exists(root, rel)) {
+      issues.push(`manifest missing: ${rel}`);
+      continue;
+    }
+    let data;
+    try {
+      data = JSON.parse(read(root, rel));
+    } catch {
+      issues.push(`manifest invalid JSON: ${rel}`);
+      continue;
+    }
+    if (!JSON.stringify(data.author || "").includes("hongmaple")) {
+      issues.push(`${rel}: missing author 鸿枫 (hongmaple)`);
+    }
+    if (!data.homepage || !data.repository) issues.push(`${rel}: missing homepage/repository metadata`);
+  }
+  for (const platform of PLUGIN_README_PLATFORMS) {
+    const bundleDir = join(root, platform.bundleDir);
+    if (!existsSync(bundleDir)) continue; // bundle not built yet in this checkout
+    for (const asset of PLUGIN_ASSETS) {
+      if (!existsSync(join(bundleDir, "assets", asset.name))) {
+        issues.push(`${platform.id}: missing assets/${asset.name}`);
+      }
+    }
+    for (const lang of ["en", "zh"]) {
+      const fileName = lang === "en" ? "README.md" : "README.zh-CN.md";
+      const rel = join(platform.bundleDir, fileName);
+      if (!existsSync(join(root, rel))) {
+        issues.push(`${platform.id}: missing ${fileName}`);
+        continue;
+      }
+      const actual = read(root, rel);
+      const expected = renderPluginReadme(platform, lang, { version });
+      if (actual !== expected) {
+        issues.push(`${platform.id}/${lang}: ${fileName} out of sync with scripts/plugin-readme.mjs (run npm run build)`);
+      }
+      if (!actual.includes(version)) issues.push(`${platform.id}/${lang}: version ${version} missing`);
+      if (!actual.includes("README.zh-CN.md") && !actual.includes("](README.md)")) {
+        issues.push(`${platform.id}/${lang}: language switcher missing`);
+      }
+      const images = [...actual.matchAll(/!\[[^\]]*\]\([^)]+\)/g)].length;
+      if (images < 5) issues.push(`${platform.id}/${lang}: expected >= 5 images, got ${images}`);
+      if (!actual.includes("⭐") || !actual.includes("https://github.com/hongmaple0820/memloom")) {
+        issues.push(`${platform.id}/${lang}: gentle star CTA missing`);
+      }
+      for (const needle of ["鸿枫", "hongmaple", "https://scale-os.hongmaple.top/", "2496155694@qq.com"]) {
+        if (!actual.includes(needle)) issues.push(`${platform.id}/${lang}: missing author info ${needle}`);
+      }
+    }
+  }
+  return issues;
+}
+
 export function runDocsHealth(root = REPO_ROOT) {
   const pkg = JSON.parse(read(root, "package.json"));
   const siteJs = read(root, "docs/site.js");
@@ -300,6 +366,7 @@ export function runDocsHealth(root = REPO_ROOT) {
     ["docs-manifest-sync", checkManifestSync(root, manifest)],
     ["docs-search-index", checkSearchIndex(root, manifest, searchIndex, html, siteJs)],
     ["guestbook-stats-contract", checkGuestbookAndStats(html, siteJs, guides)],
+    ["plugin-readmes", checkPluginReadmes(root, pkg)],
   ];
   const checks = groups.map(([name, issues]) => ({ name, ok: issues.length === 0, issues }));
   return { ok: checks.every((c) => c.ok), checks };
