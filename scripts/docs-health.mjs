@@ -131,6 +131,17 @@ export function checkReleaseSync(input) {
   if (headings[0] !== v) issues.push(`CHANGELOG.md latest heading != ${v}`);
   if (!headings.length) issues.push("CHANGELOG.md has no extractable release notes");
   if (!String(input.roadmap || "").includes(`v${v}`)) issues.push(`ROADMAP.md missing v${v}`);
+  if (!/^## 已交付/m.test(input.roadmap || "") || !/^### Delivered/m.test(input.roadmap || "")) {
+    issues.push("ROADMAP.md missing delivered section");
+  }
+  const delivered = Array.isArray(input.releases?.delivered) ? input.releases.delivered : [];
+  if (delivered.length === 0) issues.push("releases.js delivered entries missing");
+  delivered.forEach((item, index) => {
+    if (!item.titleZh || !item.titleEn || !item.noteZh || !item.noteEn) {
+      issues.push(`releases.js delivered[${index}] missing bilingual text`);
+    }
+  });
+  if (!String(input.siteJs || "").includes("rmDelivered")) issues.push("site.js missing delivered roadmap rendering");
   for (const [name, text] of [["README.md", input.readmeZh], [".github/README.md", input.readmeEn]]) {
     if (!String(text || "").includes(v)) issues.push(`${name} missing version ${v}`);
     if (!String(text || "").includes("TUTORIALS.md") || !String(text || "").includes("FAQ.md")) {

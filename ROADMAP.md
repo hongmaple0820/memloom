@@ -1,22 +1,26 @@
 # 更新路线图 / Roadmap
 
-> 最后更新：2026-12-15 · 当前版本：v5.0.12
+> 最后更新：2026-12-16 · 当前版本：v5.0.12
 > 路线图表达方向而非合同；已完成项记录在 [CHANGELOG.md](./CHANGELOG.md)，官网同步展示在 [hongmaple0820.github.io/memloom/#roadmap](https://hongmaple0820.github.io/memloom/#roadmap)。
 
-## 正在进行 / Now
+## 已交付 / Delivered（v5.1 主线，待发版）
 
-### 交互式 CLI 2.0 / Interactive CLI 2.0
-统一 `npx @hongmaple0820/memloom` 的安装、更新、卸载体验：品牌横幅（版本、作者、官网、协议）、步骤进度、确认摘要与结果总结；非 TTY 场景继续输出纯 JSON，保证 CI 与脚本零破坏。
+- **交互式 CLI 2.0**：`npx` 与全局命令统一为品牌化体验——横幅（版本、作者、官网、协议）、步骤进度、确认摘要与结果总结；非 TTY 保持纯 JSON。
+- **官网路线图与更新日志**：中英双语、深浅主题一致，数据与仓库 `ROADMAP.md` / `CHANGELOG.md` 同步。
 
-### 官网路线图与更新日志 / Roadmap & Changelog on the site
-在官网提供与仓库同步的路线图和版本更新说明，中英双语、深浅主题一致，作为用户了解「下一步有什么」的第一入口。
+## 正在进行 / Now（v5.1 主线）
+
+### 文档站检索 / Docs search
+在官网提供纯前端检索，按关键词、平台与版本定位安装命令、教程与 FAQ，无需后端与第三方服务。
+
+### 离线包清单与校验提示 / Offline bundle manifest & verification hints
+在 `SHA256SUMS.txt` 之外输出结构化产物清单（文件名、大小、SHA-256），离线安装前即可发现被篡改或不完整的 ZIP，并给出各平台校验命令。
 
 ## 下一步 / Next（v5.1）
 
-- **离线包完整性与签名校验**：在 SHA-256 基础上补充发布产物清单与签名校验提示，离线安装前即可发现被篡改或不完整的 ZIP。
+- **离线包签名校验**：在产物清单与 SHA-256 基础上补充发布签名（GPG / minisign）与信任链提示。
 - **Studio 大库性能**：继续优化十万级记忆条目下的首屏、搜索与星图渲染，保持零 SQLite 的纯文件约束。
 - **导入器扩展**：增强 Claude / Codex / DSH 会话导入的增量识别与去重策略，降低首次迁移成本。
-- **文档站检索**：官网内置纯前端检索，按版本、平台与关键词定位安装命令与 FAQ。
 
 ## 之后 / Later（v5.2+）
 
@@ -29,15 +33,21 @@
 
 ## English
 
-### Now
-- **Interactive CLI 2.0**: one coherent install / update / uninstall experience for `npx @hongmaple0820/memloom` with a branded banner (version, author, website, license), step progress, confirmation summaries and result recaps; non-TTY runs keep pure JSON for CI.
-- **Roadmap & Changelog on the site**: bilingual, theme-aware sections kept in sync with this repository.
+### Delivered (v5.1 mainline, unreleased)
+- **Interactive CLI 2.0**: one branded experience for npx and global commands — banner (version, author, website, license), step progress, confirmation summaries and result recaps; pure JSON stays for non-TTY runs.
+- **Roadmap & Changelog on the site**: bilingual, theme-aware, synced with `ROADMAP.md` and `CHANGELOG.md`.
+
+### Now (v5.1 mainline)
+#### Docs search
+Pure-front-end search on the site that locates install commands, tutorials and FAQ by keyword, platform and version, with no backend or third-party service.
+
+#### Offline bundle manifest & verification hints
+Emit a structured artifact manifest (file name, size, SHA-256) next to `SHA256SUMS.txt` so tampered or incomplete ZIPs fail before install, plus copy-paste verification commands per platform.
 
 ### Next (v5.1)
-- Offline bundle manifest and signature verification on top of SHA-256.
+- Offline bundle signature verification (GPG / minisign) with trust-chain hints on top of the manifest and SHA-256.
 - Studio performance at hundreds of thousands of memory entries under the zero-SQLite constraint.
 - Smarter incremental importers for Claude / Codex / DSH sessions.
-- Pure-front-end search across the documentation site.
 
 ### Later (v5.2+)
 - Team-pack governance (diff, approval, conflict hints) for `.mnemon/team/`.

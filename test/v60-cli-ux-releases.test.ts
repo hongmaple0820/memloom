@@ -70,8 +70,14 @@ describe("Memloom v6.0: Roadmap/Changelog on the site & branded interactive CLI 
     // 数据文件：语法可执行，版本号与 package.json 对齐，路线图三阶段齐全
     const data = new Function("window", `${releasesJs}; return window.MEMLOOM_RELEASES;`)({}) as {
       roadmap: Array<{ status: string; items: Array<{ zh: string; en: string }> }>;
+      delivered: Array<{ titleZh: string; titleEn: string; noteZh: string; noteEn: string }>;
       changelog: Array<{ version: string; itemsZh: string[]; itemsEn: string[] }>;
     };
+    assert.ok(Array.isArray(data.delivered) && data.delivered.length >= 2, "delivered roadmap entries must exist");
+    for (const entry of data.delivered) {
+      assert.ok(entry.titleZh && entry.titleEn && entry.noteZh && entry.noteEn, "delivered entries must be bilingual");
+    }
+    assert.ok(roadmap.includes("已交付") && roadmap.includes("Delivered"), "ROADMAP.md must carry a delivered section");
     assert.ok(data && Array.isArray(data.roadmap) && data.roadmap.length === 3);
     assert.deepEqual(data.roadmap.map((p) => p.status), ["now", "next", "later"]);
     for (const phase of data.roadmap) {

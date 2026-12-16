@@ -1290,6 +1290,10 @@ button.contact { width: 100%; font: inherit; }
 }
 .phase-dot { color: var(--ink-soft); }
 .phase-now .phase-dot { color: var(--thread); }
+.phase-done .phase-tag { border-color: var(--ink-soft); color: var(--ink-soft); }
+.phase-done .phase-dot { color: var(--thread); }
+.phase-done-title { display: block; font-weight: 600; }
+.phase-note { display: block; color: var(--ink-soft); font-size: 13px; line-height: 1.6; }
 
 .changelog { display: grid; }
 .cl-entry {

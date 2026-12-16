@@ -2,23 +2,37 @@
    Mirrors ROADMAP.md and CHANGELOG.md in the repository root. Update both together. */
 window.MEMLOOM_RELEASES = {
   current: "5.0.12",
-  updated: "2026-12-15",
+  updated: "2026-12-16",
+  delivered: [
+    {
+      titleZh: "交互式 CLI 2.0",
+      titleEn: "Interactive CLI 2.0",
+      noteZh: "npx 与全局命令统一为品牌化流程：横幅、步骤进度、确认摘要与结果总结；非 TTY 保持纯 JSON。",
+      noteEn: "One branded flow for npx and global commands: banner, step progress, confirmation summaries and result recaps; pure JSON for non-TTY."
+    },
+    {
+      titleZh: "官网路线图与更新日志",
+      titleEn: "Roadmap & Changelog on the site",
+      noteZh: "中英双语、深浅主题一致，数据与 ROADMAP.md / CHANGELOG.md 同步。",
+      noteEn: "Bilingual and theme-aware, kept in sync with ROADMAP.md and CHANGELOG.md."
+    }
+  ],
   roadmap: [
     {
       id: "now",
       status: "now",
       titleZh: "正在进行",
       titleEn: "Now",
-      scopeZh: "v5.0.x · 主线",
-      scopeEn: "v5.0.x · mainline",
+      scopeZh: "v5.1 · 主线",
+      scopeEn: "v5.1 · mainline",
       items: [
         {
-          zh: "交互式 CLI 2.0：统一 npx 与全局命令的安装、更新、卸载体验，品牌横幅、步骤进度、确认摘要与结果总结。",
-          en: "Interactive CLI 2.0: one coherent install / update / uninstall flow for npx and global commands with a branded banner, step progress, confirmation summaries and result recaps."
+          zh: "文档站检索：官网内置纯前端检索，按关键词、平台与版本定位安装命令、教程与 FAQ。",
+          en: "Docs search: pure-front-end search on the site for install commands, tutorials and FAQ by keyword, platform and version."
         },
         {
-          zh: "官网路线图与更新日志：中英双语、深浅主题一致，数据与仓库 ROADMAP.md / CHANGELOG.md 同步。",
-          en: "Roadmap & Changelog on the site: bilingual and theme-aware, kept in sync with ROADMAP.md and CHANGELOG.md."
+          zh: "离线包清单与校验提示：在 SHA256SUMS.txt 之外输出结构化产物清单（文件名、大小、SHA-256），离线安装前发现被篡改或不完整的 ZIP。",
+          en: "Offline bundle manifest & verification hints: emit a structured artifact manifest (name, size, SHA-256) next to SHA256SUMS.txt so tampered or incomplete ZIPs fail before install."
         }
       ]
     },
@@ -31,8 +45,8 @@ window.MEMLOOM_RELEASES = {
       scopeEn: "v5.1",
       items: [
         {
-          zh: "离线包完整性与签名校验：在 SHA-256 基础上补充产物清单与签名校验，离线安装前即可发现被篡改或不完整的 ZIP。",
-          en: "Offline bundle manifest and signature verification on top of SHA-256, so tampered or incomplete ZIPs fail before install."
+          zh: "离线包签名校验：在产物清单与 SHA-256 基础上补充发布签名（GPG / minisign）与信任链提示。",
+          en: "Offline bundle signature verification: add release signatures (GPG / minisign) and trust-chain hints on top of the manifest and SHA-256."
         },
         {
           zh: "Studio 大库性能：继续优化十万级记忆条目下的首屏、搜索与星图渲染，保持零 SQLite 约束。",
@@ -41,10 +55,6 @@ window.MEMLOOM_RELEASES = {
         {
           zh: "导入器扩展：增强 Claude / Codex / DSH 会话导入的增量识别与去重策略。",
           en: "Smarter incremental importers for Claude / Codex / DSH sessions with better de-duplication."
-        },
-        {
-          zh: "文档站检索：官网内置纯前端检索，按版本、平台与关键词定位安装命令与 FAQ。",
-          en: "Pure-front-end search across the documentation site by version, platform and keyword."
         }
       ]
     },

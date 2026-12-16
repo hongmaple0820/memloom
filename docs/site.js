@@ -205,6 +205,9 @@
       roadmapRail: "A direction, not a contract. Shipped work is recorded in the changelog.",
       roadmapSource: "Source of truth: ROADMAP.md in the repository.",
       rmNow: "[ NOW ]", rmNext: "[ NEXT ]", rmLater: "[ LATER ]",
+      rmDelivered: "[ SHIPPED ]", rmDeliveredTitle: "Delivered to mainline",
+      rmDeliveredScope: "v5.1 · unreleased",
+      rmDone: "done",
       rmEmpty: "Roadmap data is unavailable in this copy of the site.",
       changelogTitle: "Changelog",
       changelogSub: "Every release, newest first. Full notes live in CHANGELOG.md.",
@@ -441,6 +444,9 @@
       roadmapRail: "路线图表达方向而非承诺；已完成的工作都记录在更新日志里。",
       roadmapSource: "事实来源：仓库根目录 ROADMAP.md。",
       rmNow: "[ 进行中 ]", rmNext: "[ 下一步 ]", rmLater: "[ 更远规划 ]",
+      rmDelivered: "[ 已交付 ]", rmDeliveredTitle: "已并入主线",
+      rmDeliveredScope: "v5.1 · 待发版",
+      rmDone: "完成",
       rmEmpty: "当前站点副本中缺少路线图数据。",
       changelogTitle: "版本更新说明",
       changelogSub: "每次发版按时间倒序排列，完整说明见 CHANGELOG.md。",
@@ -795,6 +801,29 @@
     if (roadmapRoot) {
       roadmapRoot.textContent = "";
       var phases = data && Array.isArray(data.roadmap) ? data.roadmap : [];
+      var delivered = data && Array.isArray(data.delivered) ? data.delivered : [];
+      if (delivered.length) {
+        var doneCard = el("article", "phase phase-done");
+        var doneHead = el("div", "phase-head");
+        doneHead.appendChild(el("span", "mono phase-tag", dict.rmDelivered));
+        doneHead.appendChild(el("h3", "phase-title", dict.rmDeliveredTitle));
+        doneHead.appendChild(el("span", "mono phase-scope", dict.rmDeliveredScope));
+        doneCard.appendChild(doneHead);
+        var doneList = el("ul", "phase-items");
+        for (var d = 0; d < delivered.length; d++) {
+          var doneEntry = delivered[d];
+          var doneItem = el("li");
+          doneItem.appendChild(el("span", "mono phase-dot", "✓"));
+          var doneText = el("span", "phase-text");
+          doneText.appendChild(el("strong", "phase-done-title", isZh ? doneEntry.titleZh : doneEntry.titleEn));
+          var doneNote = isZh ? doneEntry.noteZh : doneEntry.noteEn;
+          if (doneNote) doneText.appendChild(el("span", "phase-note", doneNote));
+          doneItem.appendChild(doneText);
+          doneList.appendChild(doneItem);
+        }
+        doneCard.appendChild(doneList);
+        roadmapRoot.appendChild(doneCard);
+      }
       if (phases.length === 0) {
         roadmapRoot.appendChild(el("p", "note mono", dict.rmEmpty));
       } else {
