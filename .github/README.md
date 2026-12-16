@@ -1,4 +1,4 @@
-# Memloom v5.0.12 (Studio v5.8)
+# Memloom v5.0.13 (Studio v5.8)
 
 English | [简体中文](../README.md)
 
@@ -42,7 +42,7 @@ Non-destructively connect or disconnect all **13 AI Coding Agents** in one click
 
 ---
 
-## Core Architecture (v5.0.12 / Studio v5.8)
+## Core Architecture (v5.0.13 / Studio v5.8)
 
 1. **Zero-SQLite Pure-File Storage & 1-Click Scope Switching (`Node >= 20`)**:
    - **Auto-Detect & Non-Destructive Scope Switch (`~/.memloom-root.json`)**: Automatically mounts `~/.mnemon` when present (otherwise `~/.memloom`), and switches cleanly across `auto`, `global-mnemon`, `global-memloom`, `workspace` (`.mnemon`), `workspaces` (`workspaces/<hash>`), and `custom`.
@@ -143,16 +143,16 @@ Prebuilt self-contained plugin ZIPs, `SHA256SUMS.txt` and a structured artifact 
 # Windows (PowerShell) — interactive menu / silent auto-detect / single platform ZIP:
 .\scripts\install.ps1 -OfflineDir .\release
 .\scripts\install.ps1 -OfflineDir .\release -Yes
-.\scripts\install.ps1 -Platform antigravity -ZipPath .\memloom-antigravity-v5.0.12.zip
+.\scripts\install.ps1 -Platform antigravity -ZipPath .\memloom-antigravity-v5.0.13.zip
 ```
 ```bash
 # macOS / Linux (Bash) — interactive menu / silent auto-detect / single platform ZIP:
 bash ./scripts/install.sh --offline-dir ./release
 bash ./scripts/install.sh --offline-dir ./release --yes
-bash ./scripts/install.sh antigravity --zip ./memloom-antigravity-v5.0.12.zip
+bash ./scripts/install.sh antigravity --zip ./memloom-antigravity-v5.0.13.zip
 
 # Or directly via the Memloom CLI:
-memloom install-plugin antigravity --from-zip ./memloom-antigravity-v5.0.12.zip
+memloom install-plugin antigravity --from-zip ./memloom-antigravity-v5.0.13.zip
 memloom install-plugin all --offline-dir ./release
 ```
 

@@ -1,7 +1,7 @@
 /* Memloom release data — single source for the Roadmap & Changelog sections.
    Mirrors ROADMAP.md and CHANGELOG.md in the repository root. Update both together. */
 window.MEMLOOM_RELEASES = {
-  current: "5.0.12",
+  current: "5.0.13",
   updated: "2026-12-16",
   delivered: [
     {
@@ -27,6 +27,12 @@ window.MEMLOOM_RELEASES = {
       titleEn: "Offline bundle manifest & verification hints",
       noteZh: "在 SHA256SUMS.txt 之外输出 manifest.json（文件名、大小、SHA-256）；安装脚本解压前校验并在失败时给出各平台校验命令。",
       noteEn: "A structured manifest.json (file name, size, SHA-256) next to SHA256SUMS.txt; installers verify before extracting and print per-platform verification commands on failure."
+    },
+    {
+      titleZh: "跨端审计、来源归属与工具过滤",
+      titleEn: "Cross-host audit, source attribution & tool filtering",
+      noteZh: "全端归一化 sourceAgent 并记录工具级审计回执，自动过滤非 MCP Apps 宿主的 APP_ONLY 工具，Inspector 新增宿主活动统计与筛选。",
+      noteEn: "Normalized sourceAgent with tool-level audit receipts across hosts, filtered APP_ONLY tools on non-MCP-Apps hosts, and added host activity rollups in Inspector."
     }
   ],
   roadmap: [
@@ -39,8 +45,8 @@ window.MEMLOOM_RELEASES = {
       scopeEn: "v5.1 · mainline",
       items: [
         {
-          zh: "当前批次（文档站检索、离线包清单与校验提示）已全部交付，等待随 v5.1 发版；下一批从「下一步」中排期，优先考虑离线包签名校验。",
-          en: "The current batch (docs search and offline bundle manifest) is delivered and queued for the v5.1 release; the next batch comes from Next, starting with signature verification."
+          zh: "v5.0.13 主线批次（交互式 CLI 2.0、文档站检索、离线包清单与跨端审计）已全部交付；下一批从「下一步」中排期，优先考虑离线包签名校验。",
+          en: "The v5.0.13 mainline batch (Interactive CLI 2.0, docs search, offline bundle manifest, and cross-host audit) has shipped; the next batch comes from Next, starting with signature verification."
         }
       ]
     },
@@ -95,9 +101,27 @@ window.MEMLOOM_RELEASES = {
   ],
   changelog: [
     {
+      version: "5.0.13",
+      date: "2026-12-16",
+      current: true,
+      itemsZh: [
+        "跨端审计、来源归属与工具过滤（Phase 2）：扩展 TurnAuditStore 审计回执（工具名、通道、耗时、成功态与按宿主/通道聚合），全端归一化 sourceAgent 并注入 --agent 与 MEMLOOM_SOURCE_AGENT（修复 Antigravity mcp_config.json 覆盖缺陷），对非 MCP Apps 宿主隐藏 APP_ONLY 工具，Inspector 新增宿主活动卡与多维筛选。",
+        "交互式 CLI 2.0：无参数进入品牌化交互中心，setup / update / uninstall 提供横幅、步骤进度、确认摘要与结果总结（非 TTY 保持纯 JSON）。",
+        "站内文档中心与全文检索：新增双语教程（TUTORIALS.md）、FAQ（FAQ.md）、零依赖 Markdown 阅读器与纯前端全文检索（多关键词高亮、13 平台与版本筛选、#doc/<slug>~<索引> 深链定位）。",
+        "离线包清单与校验提示：npm run package:release 输出 manifest.json（文件名、字节大小、SHA-256），install.sh / install.ps1 解压前自动校验并输出平台校验命令与重下提示。",
+        "官网路线图、更新日志、在线留言、Vercount 访问计数与 docs:health 文档质量门禁上线。"
+      ],
+      itemsEn: [
+        "Cross-host audit, source attribution & tool filtering (Phase 2): extended TurnAuditStore audit receipts (tool name, channel, duration, status, host/channel rollups), normalized sourceAgent with --agent & MEMLOOM_SOURCE_AGENT propagation (fixing the Antigravity mcp_config.json overwrite bug), hid APP_ONLY tools on non-MCP-Apps hosts, and added host activity cards + filters in Inspector.",
+        "Interactive CLI 2.0: running memloom without arguments opens a branded interactive hub; setup / update / uninstall provide banners, step progress, confirmation summaries, and recaps (pure JSON in non-TTY).",
+        "In-site docs center & full-text search: added bilingual tutorials (TUTORIALS.md), FAQ (FAQ.md), a zero-dependency Markdown reader, and pure-front-end search with keyword highlighting, 13-platform & version filters, and #doc/<slug>~<index> deep links.",
+        "Offline bundle manifest & verification hints: npm run package:release emits manifest.json (file name, byte size, SHA-256), and install.sh / install.ps1 verify archives before extracting with per-platform verification commands on failure.",
+        "Shipped website Roadmap/Changelog sections, GitHub Issues guestbook, Vercount visit counters, and the docs:health quality gate."
+      ]
+    },
+    {
       version: "5.0.12",
       date: "2026-12-15",
-      current: true,
       itemsZh: [
         "新增 Orca v2 原生侧边栏面板插件（install-plugin orca），修复 Studio 空闲竞态。",
         "新增零依赖 13 Agent 交互式安装向导（memloom setup）与 install.ps1 / install.sh 交互式多选菜单。",

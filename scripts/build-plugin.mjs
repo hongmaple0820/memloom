@@ -78,6 +78,9 @@ async function buildPluginBundle() {
           memloom: {
             command: "node",
             args: ["${PLUGIN_ROOT}/bin/memloom-mcp.mjs", "--agent", "antigravity"],
+            env: {
+              MEMLOOM_SOURCE_AGENT: "antigravity",
+            },
           },
         },
       },

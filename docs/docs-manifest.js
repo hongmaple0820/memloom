@@ -1,12 +1,12 @@
 window.MEMLOOM_DOCS = {
-  "version": "5.0.12",
+  "version": "5.0.13",
   "docs": [
     {
       "slug": "tutorials",
       "path": "TUTORIALS.md",
       "titleZh": "教程",
       "titleEn": "Tutorials",
-      "hash": "cf9c32df1967defa1d69e27a4079271ccc1647928a1513c6bbb8d9fc5fd51704"
+      "hash": "15f3cb68b23272a6f646c60ce0a2d681a1cbff0d4b6b442d847357f1cce0efe1"
     },
     {
       "slug": "faq",
@@ -20,21 +20,21 @@ window.MEMLOOM_DOCS = {
       "path": "README.md",
       "titleZh": "项目说明",
       "titleEn": "README",
-      "hash": "2cd30cf73bf8b8dc5cfdfbd4c194ce203580a29b31c1c668fd310e0b54535f4c"
+      "hash": "b919101cd64d6ace204909912058f70ef12fb184ce902dfff0f2f5da373359c6"
     },
     {
       "slug": "roadmap",
       "path": "ROADMAP.md",
       "titleZh": "更新路线图",
       "titleEn": "Roadmap",
-      "hash": "5ae3e7c5e32bd79ce0add950aac6e9a6dbffa04e59c24e18d305f0e3966aee39"
+      "hash": "6a4d717be881dd604dd9165108321bfa51ec5ee485f42071cf91b7de79a62353"
     },
     {
       "slug": "changelog",
       "path": "CHANGELOG.md",
       "titleZh": "版本更新说明",
       "titleEn": "Changelog",
-      "hash": "963923d31f94231d56b7caf0e4f12fc49f088fcd61e6dd935145a444155c66e5"
+      "hash": "5462609003d72373f592f6d3ce75cd6b1641271c816413e611d996126ebe3886"
     },
     {
       "slug": "license",

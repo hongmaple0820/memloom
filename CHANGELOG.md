@@ -7,6 +7,15 @@
 ## [Unreleased]
 
 ### 中文
+- 暂无未发布变更。
+
+### English
+- No unreleased changes yet.
+
+## 5.0.13 - 2026-12-16
+
+### 中文
+- **跨端审计、来源归属与工具过滤（Phase 2）**：扩展 `TurnAuditStore` 审计回执（工具名、通道、耗时、成功态与按宿主/通道聚合），全端统一归一化 `sourceAgent`（Claude Code / Antigravity / DSH / Orca / Studio / CLI）并在四端接入配置注入 `--agent` 与 `MEMLOOM_SOURCE_AGENT`（修复 Antigravity 安装时覆盖 `mcp_config.json` 丢失参数缺陷）；对非 MCP Apps 宿主自动隐藏 `APP_ONLY` 工具，Studio Inspector 新增跨宿主活动卡与宿主/通道/操作筛选。
 - **官网**：新增「更新路线图 / Roadmap」与「版本更新说明 / Changelog」板块，导航直达，中英双语，数据由 `docs/releases.js` 单一维护。
 - **路线图状态同步**：路线图新增「已交付 / Delivered」区块，官网与 `ROADMAP.md` 的 Now 阶段同步为当前主线批次（文档站检索、离线包清单与校验提示）。
 - **文档站检索**：官网新增纯前端全文检索，覆盖教程、FAQ、README、路线图、更新日志与发版指南 6 篇文档的 90 个段落；支持多关键词 AND 与高亮、13 平台筛选、版本筛选、空态/就绪态提示，结果经 `#doc/<slug>~<索引>` 深链直达阅读器对应标题并高亮定位。
@@ -18,6 +27,7 @@
 - **文档质量门禁**：新增 `docs:health`（i18n 对齐、DOM 契约、CLI 命令契约、教程四要素、发版同步、清单哈希），`build` 自动预渲染文档，`release:check` 与发版流程强制校验。
 
 ### English
+- **Cross-host audit, source attribution & tool filtering (Phase 2)**: extended `TurnAuditStore` audit receipts (tool name, channel, duration, status, and host/channel rollups), normalized `sourceAgent` across Claude Code / Antigravity / DSH / Orca / Studio / CLI, propagated `--agent` and `MEMLOOM_SOURCE_AGENT` across host configs (fixing an Antigravity install overwrite bug in `mcp_config.json`), hid `APP_ONLY` tools on non-MCP-Apps hosts, and added host activity cards plus host/channel/operation filters in Studio Inspector.
 - **Website**: added Roadmap and Changelog sections with bilingual content driven by a single `docs/releases.js` data file.
 - **Roadmap sync**: the roadmap now renders a Delivered block and both the site and `ROADMAP.md` mark the current mainline batch (docs search, offline bundle manifest) as shipped.
 - **Docs search**: pure-front-end full-text search across 90 sections of six documents (tutorials, FAQ, README, roadmap, changelog, release guide), with AND keywords + highlighting, 13-platform and version filters, idle/empty states, and `#doc/<slug>~<index>` deep links that scroll the reader to the matching heading.

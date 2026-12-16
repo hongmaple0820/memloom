@@ -8,6 +8,7 @@ import {
   configureAgent,
   createMemloomDispatcher,
   createOrcaBridgeRuntime,
+  installPlatformPlugin,
   MemloomEngine,
   normalizeSourceAgent,
   registerDshMemloomRpc,
@@ -204,7 +205,7 @@ describe("v6.2 Cross-Host Audit Trail, Source Attribution & APP_ONLY Tool Filter
     }
   });
 
-  it("injects --agent and MEMLOOM_SOURCE_AGENT when connecting Claude Code and DSH", () => {
+  it("injects --agent and MEMLOOM_SOURCE_AGENT when connecting Claude Code, DSH, Orca, and installing Antigravity", () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "memloom-v62-conn-"));
     const home = path.join(tmp, "home");
     const vault = path.join(tmp, "vault");
@@ -224,6 +225,27 @@ describe("v6.2 Cross-Host Audit Trail, Source Attribution & APP_ONLY Tool Filter
       const dshPatch = fs.readFileSync(path.join(home, ".dsh", "profiles", "desktop", "cordis.patch.yml"), "utf8");
       assert.ok(dshPatch.includes('"--agent"'));
       assert.ok(dshPatch.includes('"deepseek-harness"'));
+      assert.ok(dshPatch.includes('MEMLOOM_SOURCE_AGENT: "deepseek-harness"'));
+
+      const orcaRes = configureAgent("orca", "connect", { homeDir: home, vaultHome: vault });
+      assert.equal(orcaRes.ok, true);
+      const orcaManifest = JSON.parse(
+        fs.readFileSync(path.join(home, ".orca", "plugins", "memloom", "orca-plugin.json"), "utf8"),
+      ) as {
+        contributes?: { mcpServers?: Array<{ name?: string; args?: string[]; env?: Record<string, string> }> };
+      };
+      const orcaMcp = orcaManifest.contributes?.mcpServers?.find((s) => s.name === "memloom");
+      assert.ok(orcaMcp?.args?.includes("--agent"));
+      assert.ok(orcaMcp?.args?.includes("orca"));
+      assert.equal(orcaMcp?.env?.MEMLOOM_SOURCE_AGENT, "orca");
+
+      const agyRes = installPlatformPlugin("antigravity", { homeDir: home, vaultHome: vault });
+      assert.equal(agyRes.installed, true);
+      const agyCfg = JSON.parse(fs.readFileSync(path.join(agyRes.pluginDir, "mcp_config.json"), "utf8")) as {
+        mcpServers?: { memloom?: { args?: string[]; env?: Record<string, string> } };
+      };
+      assert.deepEqual(agyCfg.mcpServers?.memloom?.args, ["${PLUGIN_ROOT}/bin/memloom-mcp.mjs", "--agent", "antigravity"]);
+      assert.equal(agyCfg.mcpServers?.memloom?.env?.MEMLOOM_SOURCE_AGENT, "antigravity");
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

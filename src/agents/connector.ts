@@ -1058,6 +1058,8 @@ export function configureAgent(
           `          - ${JSON.stringify(mcpScript)}`,
           '          - "--agent"',
           '          - "deepseek-harness"',
+          "        env:",
+          '          MEMLOOM_SOURCE_AGENT: "deepseek-harness"',
           "        toolCallTimeoutMs: 60000",
           "        failOnStartupError: false",
           HASH_FENCE_END,

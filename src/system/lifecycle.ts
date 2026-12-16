@@ -460,7 +460,10 @@ export function installPlatformPlugin(
         mcpServers: {
           memloom: {
             command: nodeBin,
-            args: ["${PLUGIN_ROOT}/bin/memloom-mcp.mjs"],
+            args: ["${PLUGIN_ROOT}/bin/memloom-mcp.mjs", "--agent", "antigravity"],
+            env: {
+              MEMLOOM_SOURCE_AGENT: "antigravity",
+            },
           },
         },
       });

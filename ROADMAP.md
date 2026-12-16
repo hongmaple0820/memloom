@@ -1,18 +1,19 @@
 # 更新路线图 / Roadmap
 
-> 最后更新：2026-12-16 · 当前版本：v5.0.12
+> 最后更新：2026-12-16 · 当前版本：v5.0.13
 > 路线图表达方向而非合同；已完成项记录在 [CHANGELOG.md](./CHANGELOG.md)，官网同步展示在 [hongmaple0820.github.io/memloom/#roadmap](https://hongmaple0820.github.io/memloom/#roadmap)。
 
-## 已交付 / Delivered（v5.1 主线，待发版）
+## 已交付 / Delivered（v5.0.13 主线）
 
 - **交互式 CLI 2.0**：`npx` 与全局命令统一为品牌化体验——横幅（版本、作者、官网、协议）、步骤进度、确认摘要与结果总结；非 TTY 保持纯 JSON。
 - **官网路线图与更新日志**：中英双语、深浅主题一致，数据与仓库 `ROADMAP.md` / `CHANGELOG.md` 同步。
 - **文档站检索**：官网内置纯前端检索，按关键词、平台与版本定位教程、FAQ、README、路线图、更新日志与发版指南中的 90 个段落；结果经 `#doc/<slug>~<索引>` 深链直达阅读器对应标题。
 - **离线包清单与校验提示**：在 `SHA256SUMS.txt` 之外输出结构化产物清单 `manifest.json`（文件名、大小、SHA-256）；`install.sh` / `install.ps1` 解压前校验大小与哈希，失败时中止并给出各平台校验命令，旧离线包自动回退到 `SHA256SUMS.txt`。
+- **跨端审计、来源归属与工具过滤（Phase 2）**：全端统一归一化 `sourceAgent` 并记录工具级审计回执（工具名、通道、耗时、成功态），对非 MCP Apps 宿主自动过滤 `APP_ONLY` 工具，Studio Inspector 新增宿主活动汇总与多维筛选。
 
 ## 正在进行 / Now（v5.1 主线）
 
-当前批次（文档站检索、离线包清单与校验提示）已全部交付，等待随 v5.1 发版；下一批从「下一步」中排期，优先考虑离线包签名校验。
+v5.0.13 主线批次（交互式 CLI 2.0、文档站检索、离线包清单与跨端审计）已全部发布交付；下一批从「下一步」中排期，优先考虑离线包签名校验。
 
 ## 下一步 / Next（v5.1）
 
@@ -31,14 +32,15 @@
 
 ## English
 
-### Delivered (v5.1 mainline, unreleased)
+### Delivered (v5.0.13 mainline)
 - **Interactive CLI 2.0**: one branded experience for npx and global commands — banner (version, author, website, license), step progress, confirmation summaries and result recaps; pure JSON stays for non-TTY runs.
 - **Roadmap & Changelog on the site**: bilingual, theme-aware, synced with `ROADMAP.md` and `CHANGELOG.md`.
 - **Docs search**: pure-front-end full-text search across 90 sections of the tutorials, FAQ, README, roadmap, changelog and release guide, filtered by keyword, platform and version, with `#doc/<slug>~<index>` deep links into the reader.
 - **Offline bundle manifest & verification hints**: a structured `manifest.json` (file name, byte size, SHA-256) next to `SHA256SUMS.txt`; `install.sh` / `install.ps1` verify every archive before install, abort with per-platform verification commands and fall back to `SHA256SUMS.txt` for older bundles.
+- **Cross-host audit, source attribution & tool filtering (Phase 2)**: normalized `sourceAgent` with tool-level audit receipts (tool name, channel, duration, status) across hosts, filtered `APP_ONLY` tools for non-MCP-Apps hosts, and added host activity cards plus multi-dimensional filters in Studio Inspector.
 
 ### Now (v5.1 mainline)
-The current batch (docs search and offline bundle manifest) is fully delivered and queued for the v5.1 release; the next batch will be picked from Next, starting with offline bundle signature verification.
+The v5.0.13 mainline batch (Interactive CLI 2.0, docs search, offline bundle manifest, and cross-host audit) has shipped; the next batch will be picked from Next, starting with offline bundle signature verification.
 
 ### Next (v5.1)
 - Offline bundle signature verification (GPG / minisign) with trust-chain hints on top of the manifest and SHA-256.
