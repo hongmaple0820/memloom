@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as esbuild from "esbuild";
+import { writePluginReadmes } from "./plugin-readme.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
@@ -127,6 +128,10 @@ async function buildPluginBundle() {
   const description =
     pkgJson.description ||
     "Zero-SQLite Cognitive & Procedural Memory OS with interactive workbench and multi-agent sync.";
+  const pluginAuthor = pkgJson.author || { name: "鸿枫 (hongmaple)", url: "https://scale-os.hongmaple.top/" };
+  const pluginHomepage = pkgJson.homepage || "https://hongmaple0820.github.io/memloom/";
+  const pluginRepository = pkgJson.repository || { type: "git", url: "https://github.com/hongmaple0820/memloom.git" };
+  const pluginLicense = "SEE LICENSE IN LICENSE";
   const skillsSrc = path.join(rootDir, "plugin", "skills");
 
   const writeJson = (filePath, value) => {
@@ -159,6 +164,10 @@ async function buildPluginBundle() {
     displayName: "Memloom",
     version,
     description,
+    author: pluginAuthor,
+    homepage: pluginHomepage,
+    repository: pluginRepository,
+    license: pluginLicense,
     skills: "skills",
     mcpServers: {
       memloom: {
@@ -176,11 +185,6 @@ async function buildPluginBundle() {
       },
     },
   });
-  fs.writeFileSync(
-    path.join(zcodeOutDir, "README.md"),
-    `# Memloom ZCode Plugin\n\nSelf-contained ZCode UI + MCP plugin bundle.\n\nInstall via \`memloom install-zcode\` or \`configureAgent("zcode", "connect")\`.\n`,
-    "utf8",
-  );
   console.log(`Built ZCode plugin bundle: ${zcodeOutDir}`);
 
   // 7. Emit Claude Code plugin bundle (.claude-plugin/plugin.json + .mcp.json + hooks/hooks.json)
@@ -190,6 +194,10 @@ async function buildPluginBundle() {
     name: "memloom",
     version,
     description,
+    author: pluginAuthor,
+    homepage: pluginHomepage,
+    repository: pluginRepository,
+    license: pluginLicense,
     skills: "skills",
   });
   writeJson(path.join(claudeOutDir, ".mcp.json"), {
@@ -233,8 +241,13 @@ async function buildPluginBundle() {
   seedRuntimeAssets(codexOutDir, false);
   const codexManifest = {
     name: "memloom",
+    displayName: "Memloom",
     version,
     description,
+    author: pluginAuthor,
+    homepage: pluginHomepage,
+    repository: pluginRepository,
+    license: pluginLicense,
     skills: "skills",
     mcp: "mcp.json",
     extensions: {
@@ -261,8 +274,13 @@ async function buildPluginBundle() {
   seedRuntimeAssets(codebuddyOutDir, true);
   writeJson(path.join(codebuddyOutDir, ".codebuddy-plugin", "plugin.json"), {
     name: "memloom",
+    displayName: "Memloom",
     version,
     description,
+    author: pluginAuthor,
+    homepage: pluginHomepage,
+    repository: pluginRepository,
+    license: pluginLicense,
     skills: "./skills",
     hooks: "./hooks/hooks.json",
     mcpServers: "./.mcp.json",
@@ -392,7 +410,7 @@ async function buildPluginBundle() {
       "./package.json": "./package.json",
       "./cordis.patch.yml": "./cordis.patch.yml",
     },
-    files: ["lib", "bin", "ui", "cordis.patch.yml", "README.md", "LICENSE", "THIRD-PARTY-NOTICES.md"],
+    files: ["lib", "bin", "ui", "assets", "cordis.patch.yml", "README.md", "README.zh-CN.md", "LICENSE", "THIRD-PARTY-NOTICES.md"],
     dsh: {
       bundle: {
         patch: "./cordis.patch.yml",
@@ -418,11 +436,6 @@ async function buildPluginBundle() {
   fs.writeFileSync(
     path.join(dshOutDir, "cordis.patch.yml"),
     `- insert:\n    - id: memloom\n      name: '${dshPkgName}'\n`,
-    "utf8",
-  );
-  fs.writeFileSync(
-    path.join(dshOutDir, "README.md"),
-    `# ${dshPkgName}\n\nMemloom Cordis plugin for DeepSeek Harness: embeds Memloom Studio in the sidebar over \`/memloom-studio\` RPC and registers core Memloom memory tools backed by the shared cross-agent vault (\`~/.mnemon\` / \`~/.memloom\`).\n\nInstall directly in DeepSeek Harness Plugin Manager:\n\n\`\`\`text\n${dshPkgName}\n\`\`\`\n`,
     "utf8",
   );
   console.log(`Built DSH Cordis shell bundle (${dshPkgName}): ${dshOutDir}`);
@@ -457,15 +470,10 @@ async function buildPluginBundle() {
       ".": "./index.mjs",
       "./package.json": "./package.json",
     },
-    files: ["index.mjs", "bin", "ui", "skills", "README.md", "LICENSE", "THIRD-PARTY-NOTICES.md"],
+    files: ["index.mjs", "bin", "ui", "skills", "assets", "README.md", "README.zh-CN.md", "LICENSE", "THIRD-PARTY-NOTICES.md"],
     keywords: ["opencode", "opencode-plugin", "mcp", "memory", "memloom", "mnemon"],
     engines: { node: ">=20" },
   });
-  fs.writeFileSync(
-    path.join(opencodeOutDir, "README.md"),
-    `# ${opencodePkgName}\n\nOpenCode plugin exposing Memloom tools, L0/L1 context injection, skills, and automatic Browser Studio fallback backed by the shared cross-agent vault.\n\nInstall via OpenCode plugin config (\`${opencodePkgName}\`) or \`npx -y @hongmaple0820/memloom install-plugin opencode\`.\n`,
-    "utf8",
-  );
   console.log(`Built OpenCode plugin bundle (${opencodePkgName}): ${opencodeOutDir}`);
 
   // 12. Emit Magpie Page + Tools plugin bundle (@hongmaple0820/magpie-memloom)
@@ -510,7 +518,7 @@ async function buildPluginBundle() {
       ".": "./index.mjs",
       "./package.json": "./package.json",
     },
-    files: ["index.mjs", "memloom.hooks.mjs", "page", "bin", "ui", "skills", "README.md", "LICENSE", "THIRD-PARTY-NOTICES.md"],
+    files: ["index.mjs", "memloom.hooks.mjs", "page", "bin", "ui", "skills", "assets", "README.md", "README.zh-CN.md", "LICENSE", "THIRD-PARTY-NOTICES.md"],
     keywords: ["magpie", "magpie-plugin", "magpie-page", "magpie-tools", "opencode-plugin", "memloom", "mnemon"],
     engines: {
       magpie: ">=0.1.1318",
@@ -539,11 +547,6 @@ async function buildPluginBundle() {
       },
     },
   });
-  fs.writeFileSync(
-    path.join(magpieOutDir, "README.md"),
-    `# ${magpiePkgName}\n\nMagpie native dashboard page (\`magpie.page\` + \`magpie.hooks\`) + dual-compatible Memloom Tools plugin backed by the shared cross-agent vault.\n\nInstall in Magpie via \`${magpiePkgName}@latest\` or \`npx -y @hongmaple0820/memloom install-plugin magpie\`.\n`,
-    "utf8",
-  );
   console.log(`Built Magpie plugin bundle (${magpiePkgName}): ${magpieOutDir}`);
 
   // 13. Emit Orca v2 native sidebar panel + trusted-worker plugin bundle (dist/orca-plugin)
@@ -607,12 +610,11 @@ async function buildPluginBundle() {
       },
     ],
   });
-  fs.writeFileSync(
-    path.join(orcaOutDir, "README.md"),
-    `# Memloom Orca Plugin\n\nSelf-contained Orca v2 plugin with native sidebar panel (\`panel/index.html\`), \`trusted-worker\` RPC bridge (\`worker/main.mjs\`), skills, and declarative MCP server.\n\nInstall via \`npx -y @hongmaple0820/memloom install-plugin orca\`.\n`,
-    "utf8",
-  );
   console.log(`Built Orca plugin bundle: ${orcaOutDir}`);
+
+  // 14. Emit bilingual, version-synced README.md + README.zh-CN.md and shared assets for every platform bundle
+  const readmeBundles = writePluginReadmes(rootDir, { version });
+  console.log(`Wrote bilingual READMEs + assets for ${readmeBundles.length} platform bundles: ${readmeBundles.join(", ")}`);
 }
 
 buildPluginBundle().catch((err) => {

@@ -1,7 +1,18 @@
 {
   "name": "memloom",
+  "displayName": "Memloom",
   "version": "5.0.13",
   "description": "Zero-SQLite Tiered Cognitive & Procedural Memory OS (100% dsh-mnemon compatible) with Modular Preact Studio, Skill Market 2.0 & 12-Agent Switchboard.",
+  "author": {
+    "name": "鸿枫 (hongmaple)",
+    "url": "https://scale-os.hongmaple.top/"
+  },
+  "homepage": "https://hongmaple0820.github.io/memloom/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hongmaple0820/memloom.git"
+  },
+  "license": "SEE LICENSE IN LICENSE",
   "skills": "./plugin/skills",
   "hooks": "./hooks/hooks.json",
   "mcpServers": "./.mcp.json"
