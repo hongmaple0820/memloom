@@ -273,7 +273,8 @@ resolve_tag() {
 
 sha256_file() {
   if command -v sha256sum >/dev/null 2>&1; then
-    sha256sum "$1" | awk '{print tolower($1)}'
+    # GNU coreutils prefixes the line with '\' when the file name contains a backslash (e.g. Windows paths).
+    sha256sum "$1" | awk '{print tolower($1)}' | sed 's/^\\//'
   elif command -v shasum >/dev/null 2>&1; then
     shasum -a 256 "$1" | awk '{print tolower($1)}'
   else
@@ -283,6 +284,67 @@ sha256_file() {
       process.stdout.write(crypto.createHash("sha256").update(fs.readFileSync(process.argv[1])).digest("hex"));
     ' "$1"
   fi
+}
+
+file_size_bytes() {
+  wc -c < "$1" | tr -d '[:space:]'
+}
+
+manifest_lookup() {
+  local manifest_file="$1"
+  local file_name="$2"
+  if command -v node >/dev/null 2>&1; then
+    node -e '
+      const fs = require("node:fs");
+      let manifest;
+      try {
+        manifest = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+      } catch (err) {
+        process.stderr.write(`Invalid manifest.json: ${err.message}\n`);
+        process.exit(2);
+      }
+      const name = process.argv[2];
+      const list = manifest && Array.isArray(manifest.artifacts) ? manifest.artifacts : [];
+      const hit = list.find((entry) => entry && entry.fileName === name);
+      if (hit) process.stdout.write(`${hit.size}\t${String(hit.sha256 || "").toLowerCase()}`);
+    ' "$manifest_file" "$file_name"
+  elif command -v python3 >/dev/null 2>&1; then
+    python3 -c '
+import json, sys
+try:
+    manifest = json.load(open(sys.argv[1], encoding="utf-8"))
+except Exception as exc:
+    sys.stderr.write("Invalid manifest.json: %s\n" % exc)
+    sys.exit(2)
+name = sys.argv[2]
+artifacts = manifest.get("artifacts") if isinstance(manifest, dict) else None
+for entry in artifacts if isinstance(artifacts, list) else []:
+    if isinstance(entry, dict) and entry.get("fileName") == name:
+        sys.stdout.write("%s\t%s" % (entry.get("size"), str(entry.get("sha256", "")).lower()))
+        break
+' "$manifest_file" "$file_name"
+  else
+    return 3
+  fi
+}
+
+print_verification_hints() {
+  local zip_file="$1"
+  local zip_dir
+  zip_dir="$(dirname "$zip_file")"
+  local base_name
+  base_name="$(basename "$zip_file")"
+  {
+    echo ""
+    echo "Verification hints for ${base_name}:"
+    echo "  macOS / Linux : cd \"${zip_dir}\" && sha256sum -c SHA256SUMS.txt   # or: shasum -a 256 -c SHA256SUMS.txt"
+    echo "  Windows (PS)  : Get-FileHash -Algorithm SHA256 \"${base_name}\""
+    echo "  Windows (cmd) : certutil -hashfile \"${base_name}\" SHA256"
+    echo "  Expected size : manifest.json -> artifacts[].size (check with: wc -c < \"${base_name}\")"
+    echo "  Re-download the full bundle (ZIP + SHA256SUMS.txt + manifest.json):"
+    echo "    https://github.com/${REPO}/releases"
+    echo "  GPG / minisign signatures are on the roadmap and not yet shipped; compare the SHA-256 with the release page."
+  } >&2
 }
 
 verify_zip_sha256() {
@@ -295,14 +357,77 @@ verify_zip_sha256() {
   base_name="$(basename "$zip_file")"
   local expected_hash
   expected_hash="$(awk -v f="$base_name" '$2 == f {print tolower($1); exit}' "$sums_file")"
-  if [ -n "$expected_hash" ]; then
-    local actual_hash
-    actual_hash="$(sha256_file "$zip_file")"
-    if [ "$expected_hash" != "$actual_hash" ]; then
-      echo "SHA-256 mismatch for ${base_name}: expected ${expected_hash}, got ${actual_hash}" >&2
+  if [ -z "$expected_hash" ]; then
+    echo "Warning: ${base_name} is not listed in ${sums_file}; integrity check skipped." >&2
+    return 0
+  fi
+  local actual_hash
+  actual_hash="$(sha256_file "$zip_file")"
+  if [ "$expected_hash" != "$actual_hash" ]; then
+    echo "SHA-256 mismatch for ${base_name}: SHA256SUMS.txt says ${expected_hash}, got ${actual_hash}." >&2
+    print_verification_hints "$zip_file"
+    exit 1
+  fi
+}
+
+verify_artifact() {
+  local zip_file="$1"
+  local manifest_file="${2:-}"
+  local sums_file="${3:-}"
+  local base_name
+  base_name="$(basename "$zip_file")"
+
+  if [ -n "$manifest_file" ] && [ -f "$manifest_file" ]; then
+    local entry=""
+    local lookup_status=0
+    entry="$(manifest_lookup "$manifest_file" "$base_name")" || lookup_status=$?
+    if [ "$lookup_status" -eq 2 ]; then
+      echo "manifest.json is malformed: ${manifest_file}" >&2
+      print_verification_hints "$zip_file"
       exit 1
+    elif [ "$lookup_status" -eq 3 ]; then
+      echo "Note: node / python3 not found, cannot parse manifest.json; falling back to SHA256SUMS.txt." >&2
+    else
+      if [ -z "$entry" ]; then
+        echo "${base_name} is not listed in manifest.json (${manifest_file})." >&2
+        echo "The archive may be tampered with, incomplete, or from a different release." >&2
+        print_verification_hints "$zip_file"
+        exit 1
+      fi
+      local expected_size="${entry%%$'\t'*}"
+      local expected_hash="${entry#*$'\t'}"
+      local actual_size actual_hash
+      actual_size="$(file_size_bytes "$zip_file")"
+      if [ -n "$expected_size" ] && [ "$expected_size" != "$actual_size" ]; then
+        echo "Size mismatch for ${base_name}: manifest says ${expected_size} bytes, file is ${actual_size} bytes." >&2
+        print_verification_hints "$zip_file"
+        exit 1
+      fi
+      actual_hash="$(sha256_file "$zip_file")"
+      if [ "$expected_hash" != "$actual_hash" ]; then
+        echo "SHA-256 mismatch for ${base_name}: manifest says ${expected_hash}, got ${actual_hash}." >&2
+        print_verification_hints "$zip_file"
+        exit 1
+      fi
+      echo "Verified ${base_name} (${actual_size} bytes, sha256 ${actual_hash:0:12}...) against manifest.json"
+      INTEGRITY_MANIFEST_COUNT=$((INTEGRITY_MANIFEST_COUNT + 1))
+      return 0
     fi
   fi
+
+  if [ -n "$sums_file" ] && [ -f "$sums_file" ]; then
+    if [ -n "$manifest_file" ] && [ -f "$manifest_file" ]; then
+      :
+    else
+      echo "Note: manifest.json not found for ${base_name}; verifying against SHA256SUMS.txt only." >&2
+    fi
+    verify_zip_sha256 "$zip_file" "$sums_file"
+    INTEGRITY_SUMS_COUNT=$((INTEGRITY_SUMS_COUNT + 1))
+    return 0
+  fi
+
+  echo "Warning: neither manifest.json nor SHA256SUMS.txt was found for ${base_name}; integrity check skipped." >&2
+  INTEGRITY_SKIP_COUNT=$((INTEGRITY_SKIP_COUNT + 1))
 }
 
 extract_zip() {
@@ -388,6 +513,24 @@ print_summary() {
   echo "  Mode       : ${mode_label}"
   echo "  Home Dir   : ${HOME_DIR}"
   echo "  Installed  : ${#SUMMARY_ROWS[@]} platform(s)"
+  local integrity_parts=()
+  if [ "${INTEGRITY_MANIFEST_COUNT:-0}" -gt 0 ]; then
+    integrity_parts+=("manifest.json size+SHA-256 x${INTEGRITY_MANIFEST_COUNT}")
+  fi
+  if [ "${INTEGRITY_SUMS_COUNT:-0}" -gt 0 ]; then
+    integrity_parts+=("SHA256SUMS.txt x${INTEGRITY_SUMS_COUNT}")
+  fi
+  if [ "${INTEGRITY_SKIP_COUNT:-0}" -gt 0 ]; then
+    integrity_parts+=("unverified x${INTEGRITY_SKIP_COUNT}")
+  fi
+  if [ "${#integrity_parts[@]}" -gt 0 ]; then
+    local integrity_label="${integrity_parts[0]}"
+    local part
+    for part in "${integrity_parts[@]:1}"; do
+      integrity_label="${integrity_label}, ${part}"
+    done
+    echo "  Integrity  : ${integrity_label}"
+  fi
   echo ""
   local needs_restart=0
   local row
@@ -468,6 +611,9 @@ fi
 SUMMARY_ROWS=()
 LAST_HOOK_NOTE=""
 MODE_LABEL="GitHub Release"
+INTEGRITY_MANIFEST_COUNT=0
+INTEGRITY_SUMS_COUNT=0
+INTEGRITY_SKIP_COUNT=0
 
 if [ -n "$ZIP_PATH" ]; then
   MODE_LABEL="Offline Local ZIP"
@@ -477,7 +623,8 @@ if [ -n "$ZIP_PATH" ]; then
   fi
   IFS='|' read -r CANONICAL _NAME ASSET INSTALL_DIR AGENT_DIR BUNDLE _UI RESTART <<< "$(resolve_spec "${TARGETS[0]}")"
   SIBLING_SUMS="$(dirname "$ZIP_PATH")/SHA256SUMS.txt"
-  verify_zip_sha256 "$ZIP_PATH" "$SIBLING_SUMS"
+  SIBLING_MANIFEST="$(dirname "$ZIP_PATH")/manifest.json"
+  verify_artifact "$ZIP_PATH" "$SIBLING_MANIFEST" "$SIBLING_SUMS"
   VER_CLEAN="$(extract_version_from_zip_name "$(basename "$ZIP_PATH")")"
 
   EXTRACT_DIR="${TMP_DIR}/extract-${CANONICAL}"
@@ -505,6 +652,7 @@ elif [ -n "$OFFLINE_DIR" ]; then
     exit 1
   fi
   DIR_SUMS="${OFFLINE_DIR}/SHA256SUMS.txt"
+  DIR_MANIFEST="${OFFLINE_DIR}/manifest.json"
   for target in "${TARGETS[@]}"; do
     IFS='|' read -r CANONICAL _NAME ASSET INSTALL_DIR AGENT_DIR BUNDLE _UI RESTART <<< "$(resolve_spec "$target")"
     MATCHED_ZIP="$(ls -1 "${OFFLINE_DIR}/${ASSET}"*.zip 2>/dev/null | sort -V -r | head -n 1 || true)"
@@ -512,7 +660,7 @@ elif [ -n "$OFFLINE_DIR" ]; then
       echo "No offline ZIP matching '${ASSET}*.zip' found in ${OFFLINE_DIR}" >&2
       exit 1
     fi
-    verify_zip_sha256 "$MATCHED_ZIP" "$DIR_SUMS"
+    verify_artifact "$MATCHED_ZIP" "$DIR_MANIFEST" "$DIR_SUMS"
     VER_CLEAN="$(extract_version_from_zip_name "$(basename "$MATCHED_ZIP")")"
 
     EXTRACT_DIR="${TMP_DIR}/extract-${CANONICAL}"
@@ -540,6 +688,11 @@ else
   MODE_LABEL="Online GitHub Release (${TAG})"
   SUMS_PATH="${TMP_DIR}/SHA256SUMS.txt"
   curl -fsSL "https://github.com/${REPO}/releases/download/${TAG}/SHA256SUMS.txt" -o "$SUMS_PATH"
+  MANIFEST_PATH="${TMP_DIR}/manifest.json"
+  if ! curl -fsSL "https://github.com/${REPO}/releases/download/${TAG}/manifest.json" -o "$MANIFEST_PATH" 2>/dev/null; then
+    rm -f "$MANIFEST_PATH"
+    echo "Note: release ${TAG} does not publish manifest.json; falling back to SHA256SUMS.txt only." >&2
+  fi
 
   for target in "${TARGETS[@]}"; do
     IFS='|' read -r CANONICAL _NAME ASSET INSTALL_DIR AGENT_DIR BUNDLE _UI RESTART <<< "$(resolve_spec "$target")"
@@ -547,7 +700,7 @@ else
     ZIP_PATH_TMP="${TMP_DIR}/${ZIP_NAME}"
     echo "Downloading ${ZIP_NAME} (${TAG})..."
     curl -fsSL "https://github.com/${REPO}/releases/download/${TAG}/${ZIP_NAME}" -o "$ZIP_PATH_TMP"
-    verify_zip_sha256 "$ZIP_PATH_TMP" "$SUMS_PATH"
+    verify_artifact "$ZIP_PATH_TMP" "$MANIFEST_PATH" "$SUMS_PATH"
 
     EXTRACT_DIR="${TMP_DIR}/extract-${CANONICAL}"
     extract_zip "$ZIP_PATH_TMP" "$EXTRACT_DIR"

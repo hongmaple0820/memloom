@@ -129,6 +129,26 @@ describe("Memloom v5.5: Scoped npm, Root Native Plugin Manifests & GitHub Releas
 
     assert.equal(sumsLines.length, expectedArchives.length);
 
+    const manifestPath = path.join(releaseDir, "manifest.json");
+    assert.ok(fs.existsSync(manifestPath), "Missing dist/release/manifest.json");
+    const manifestRaw = fs.readFileSync(manifestPath, "utf8");
+    const manifest = JSON.parse(manifestRaw) as {
+      schemaVersion: number;
+      package: string;
+      version: string;
+      tag: string;
+      generatedBy?: string;
+      checksumsFile?: string;
+      artifacts?: Array<{ platform?: string; fileName?: string; size?: number; sha256?: string }>;
+    };
+    assert.equal(manifest.schemaVersion, 1);
+    assert.equal(manifest.package, "@hongmaple0820/memloom");
+    assert.equal(manifest.version, pkg.version);
+    assert.equal(manifest.tag, tag);
+    assert.equal(manifest.checksumsFile, "SHA256SUMS.txt");
+    assert.ok(!/generatedAt|timestamp/i.test(manifestRaw), "manifest.json must stay deterministic (no timestamps)");
+    assert.equal(manifest.artifacts?.length, expectedArchives.length);
+
     for (const item of expectedArchives) {
       const zipPath = path.join(releaseDir, item.file);
       assert.ok(fs.existsSync(zipPath), `Missing release zip: ${item.file}`);
@@ -137,6 +157,17 @@ describe("Memloom v5.5: Scoped npm, Root Native Plugin Manifests & GitHub Releas
       const matchingLine = sumsLines.find((line) => line.endsWith(`  ${item.file}`));
       assert.ok(matchingLine, `Missing checksum entry for ${item.file}`);
       assert.equal(matchingLine.split(/\s+/)[0], actualHash);
+
+      const artifact: { platform?: string; fileName?: string; size?: number; sha256?: string } | undefined =
+        manifest.artifacts?.find((entry) => entry.fileName === item.file);
+      assert.ok(artifact, `Missing manifest artifact entry for ${item.file}`);
+      assert.equal(artifact.size, buf.length, `Size mismatch in manifest for ${item.file}`);
+      assert.equal(artifact.sha256, actualHash, `SHA-256 mismatch in manifest for ${item.file}`);
+      assert.equal(
+        artifact.platform,
+        item.file.replace(/^memloom-/, "").replace(new RegExp(`-${tag}\\.zip$`), ""),
+        `Platform mismatch in manifest for ${item.file}`,
+      );
 
       const decoded = decodeZipArchive(buf);
       assert.ok(decoded[item.requiredEntry], `Expected entry '${item.requiredEntry}' inside ${item.file}`);

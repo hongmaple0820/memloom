@@ -159,18 +159,99 @@ function Copy-InPlace {
   }
 }
 
+function Show-VerificationHints {
+  param([string]$FilePath)
+  $leaf = Split-Path -Leaf $FilePath
+  $dir = Split-Path -Parent $FilePath
+  Write-Host ""
+  Write-Host ("Verification hints for {0}:" -f $leaf) -ForegroundColor Yellow
+  Write-Host ('  Windows (PS)  : Get-FileHash -Algorithm SHA256 "{0}"' -f $leaf)
+  Write-Host ('  Windows (cmd) : certutil -hashfile "{0}" SHA256' -f $leaf)
+  Write-Host ('  macOS / Linux : (cd "{0}" && sha256sum -c SHA256SUMS.txt)' -f $dir)
+  Write-Host ('  Expected size : manifest.json -> artifacts[].size (check with: (Get-Item "{0}").Length)' -f $leaf)
+  Write-Host "  Re-download the full bundle (ZIP + SHA256SUMS.txt + manifest.json):"
+  Write-Host ("    https://github.com/{0}/releases" -f $Repo)
+  Write-Host "  GPG / minisign signatures are on the roadmap and not yet shipped; compare the SHA-256 with the release page."
+}
+
 function Verify-ZipSha256 {
   param([string]$FilePath, [string[]]$SumsLines)
   if (-not $SumsLines -or $SumsLines.Count -eq 0) { return }
   $leaf = Split-Path -Leaf $FilePath
   $expectedLine = $SumsLines | Where-Object { $_ -match "\s$([regex]::Escape($leaf))$" } | Select-Object -First 1
-  if ($expectedLine) {
-    $expectedHash = ($expectedLine -split '\s+')[0].ToLowerInvariant()
+  if (-not $expectedLine) {
+    Write-Host ("Warning: {0} is not listed in SHA256SUMS.txt; integrity check skipped." -f $leaf) -ForegroundColor Yellow
+    return
+  }
+  $expectedHash = ($expectedLine -split '\s+')[0].ToLowerInvariant()
+  $actualHash = (Get-FileHash -Algorithm SHA256 -Path $FilePath).Hash.ToLowerInvariant()
+  if ($expectedHash -ne $actualHash) {
+    Write-Host ("SHA-256 mismatch for {0}: SHA256SUMS.txt says {1}, got {2}." -f $leaf, $expectedHash, $actualHash) -ForegroundColor Red
+    Show-VerificationHints -FilePath $FilePath
+    throw ("SHA-256 mismatch for {0}" -f $leaf)
+  }
+}
+
+function Verify-ArtifactIntegrity {
+  param(
+    [string]$FilePath,
+    [string]$ManifestPath = "",
+    [string[]]$SumsLines = @()
+  )
+  $leaf = Split-Path -Leaf $FilePath
+  if ($ManifestPath -and (Test-Path $ManifestPath)) {
+    $manifest = $null
+    try {
+      $manifest = Get-Content -Raw -Encoding UTF8 -Path $ManifestPath | ConvertFrom-Json
+    } catch {
+      Write-Host ("manifest.json is malformed: {0}" -f $ManifestPath) -ForegroundColor Red
+      Show-VerificationHints -FilePath $FilePath
+      throw ("Malformed manifest.json: {0}" -f $ManifestPath)
+    }
+    $hit = $null
+    if ($manifest -and $manifest.artifacts) {
+      $hit = @($manifest.artifacts) | Where-Object { $_.fileName -eq $leaf } | Select-Object -First 1
+    }
+    if (-not $hit) {
+      Write-Host ("{0} is not listed in manifest.json ({1})." -f $leaf, $ManifestPath) -ForegroundColor Red
+      Write-Host "The archive may be tampered with, incomplete, or from a different release." -ForegroundColor Red
+      Show-VerificationHints -FilePath $FilePath
+      throw ("Artifact {0} is not listed in manifest.json" -f $leaf)
+    }
+    $actualSize = (Get-Item -Path $FilePath).Length
+    if (($null -ne $hit.size) -and ([int64]$hit.size -ne [int64]$actualSize)) {
+      Write-Host ("Size mismatch for {0}: manifest says {1} bytes, file is {2} bytes." -f $leaf, $hit.size, $actualSize) -ForegroundColor Red
+      Show-VerificationHints -FilePath $FilePath
+      throw ("Size mismatch for {0}" -f $leaf)
+    }
+    $expectedHash = ([string]$hit.sha256).ToLowerInvariant()
     $actualHash = (Get-FileHash -Algorithm SHA256 -Path $FilePath).Hash.ToLowerInvariant()
     if ($expectedHash -ne $actualHash) {
-      throw "SHA-256 mismatch for $leaf (expected $expectedHash, got $actualHash)"
+      Write-Host ("SHA-256 mismatch for {0}: manifest says {1}, got {2}." -f $leaf, $expectedHash, $actualHash) -ForegroundColor Red
+      Show-VerificationHints -FilePath $FilePath
+      throw ("SHA-256 mismatch for {0}" -f $leaf)
     }
+    Write-Host ("Verified {0} ({1} bytes, sha256 {2}...) against manifest.json" -f $leaf, $actualSize, $actualHash.Substring(0, 12)) -ForegroundColor DarkGray
+    return "manifest"
   }
+  if ($SumsLines -and $SumsLines.Count -gt 0) {
+    Write-Host ("Note: manifest.json not found for {0}; verifying against SHA256SUMS.txt only." -f $leaf) -ForegroundColor Yellow
+    Verify-ZipSha256 -FilePath $FilePath -SumsLines $SumsLines
+    return "sums"
+  }
+  Write-Host ("Warning: neither manifest.json nor SHA256SUMS.txt was found for {0}; integrity check skipped." -f $leaf) -ForegroundColor Yellow
+  return "skipped"
+}
+
+function Get-IntegrityLabel {
+  $manifestCount = @($integrityModes | Where-Object { $_ -eq "manifest" }).Count
+  $sumsCount = @($integrityModes | Where-Object { $_ -eq "sums" }).Count
+  $skippedCount = @($integrityModes | Where-Object { $_ -eq "skipped" }).Count
+  $parts = @()
+  if ($manifestCount -gt 0) { $parts += ("manifest.json size+SHA-256 x{0}" -f $manifestCount) }
+  if ($sumsCount -gt 0) { $parts += ("SHA256SUMS.txt x{0}" -f $sumsCount) }
+  if ($skippedCount -gt 0) { $parts += ("unverified x{0}" -f $skippedCount) }
+  return ($parts -join ", ")
 }
 
 function Apply-HostHooks {
@@ -229,7 +310,7 @@ function Apply-HostHooks {
 }
 
 function Write-InstallSummary {
-  param([object[]]$Records, [string]$ModeLabel)
+  param([object[]]$Records, [string]$ModeLabel, [string]$IntegrityLabel = "")
   Write-Host ""
   Write-Host "============================================================" -ForegroundColor Green
   Write-Host "  Memloom Installation Summary" -ForegroundColor Green
@@ -237,6 +318,9 @@ function Write-InstallSummary {
   Write-Host ("  Mode       : {0}" -f $ModeLabel)
   Write-Host ("  Home Dir   : {0}" -f $HomeDir)
   Write-Host ("  Installed  : {0} platform(s)" -f $Records.Count)
+  if ($IntegrityLabel) {
+    Write-Host ("  Integrity  : {0}" -f $IntegrityLabel)
+  }
   Write-Host ""
   $needsRestart = $false
   foreach ($rec in $Records) {
@@ -304,6 +388,7 @@ if ($ZipPath -and $targets.Count -gt 1) {
 $tmpRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("memloom-install-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Force -Path $tmpRoot | Out-Null
 $installedRecords = @()
+$integrityModes = @()
 $modeLabel = "GitHub Release"
 
 try {
@@ -317,12 +402,14 @@ try {
       }
       $siblingSums = Join-Path (Split-Path -Parent $resolvedZip) "SHA256SUMS.txt"
       if (Test-Path $siblingSums) { $sumsContent = Get-Content $siblingSums }
+      $siblingManifest = Join-Path (Split-Path -Parent $resolvedZip) "manifest.json"
       $targetKey = $targets[0]
       $spec = $PlatformMap[$targetKey]
       $canonical = if ($spec.ContainsKey("Canonical")) { $spec.Canonical } else { $targetKey }
       $verClean = if ($resolvedZip -match '-v(\d+\.\d+\.\d+(?:[-.][0-9A-Za-z.]+)?)\.zip$') { $Matches[1] } else { "offline" }
 
-      Verify-ZipSha256 -FilePath $resolvedZip -SumsLines $sumsContent
+      $integrityMode = Verify-ArtifactIntegrity -FilePath $resolvedZip -ManifestPath $siblingManifest -SumsLines $sumsContent
+      $integrityModes += $integrityMode
       $extractDir = Join-Path $tmpRoot ("extract-" + $canonical)
       Expand-Archive -Path $resolvedZip -DestinationPath $extractDir -Force
       Copy-InPlace -SrcDir $extractDir -DstDir $spec.InstallDir
@@ -345,6 +432,7 @@ try {
       }
       $dirSums = Join-Path $resolvedDir "SHA256SUMS.txt"
       if (Test-Path $dirSums) { $sumsContent = Get-Content $dirSums }
+      $dirManifest = Join-Path $resolvedDir "manifest.json"
 
       foreach ($targetKey in $targets) {
         $spec = $PlatformMap[$targetKey]
@@ -355,7 +443,8 @@ try {
         }
         $verClean = if ($matched.Name -match '-v(\d+\.\d+\.\d+(?:[-.][0-9A-Za-z.]+)?)\.zip$') { $Matches[1] } else { "offline" }
 
-        Verify-ZipSha256 -FilePath $matched.FullName -SumsLines $sumsContent
+        $integrityMode = Verify-ArtifactIntegrity -FilePath $matched.FullName -ManifestPath $dirManifest -SumsLines $sumsContent
+        $integrityModes += $integrityMode
         $extractDir = Join-Path $tmpRoot ("extract-" + $canonical)
         Expand-Archive -Path $matched.FullName -DestinationPath $extractDir -Force
         Copy-InPlace -SrcDir $extractDir -DstDir $spec.InstallDir
@@ -394,6 +483,13 @@ try {
     $sumsPath = Join-Path $tmpRoot "SHA256SUMS.txt"
     Invoke-WebRequest -Uri $sumsUrl -OutFile $sumsPath -UseBasicParsing
     $sumsContent = Get-Content $sumsPath
+    $manifestPath = Join-Path $tmpRoot "manifest.json"
+    try {
+      Invoke-WebRequest -Uri "https://github.com/$Repo/releases/download/$tag/manifest.json" -OutFile $manifestPath -UseBasicParsing
+    } catch {
+      $manifestPath = ""
+      Write-Host ("Note: release {0} does not publish manifest.json; falling back to SHA256SUMS.txt only." -f $tag) -ForegroundColor Yellow
+    }
 
     foreach ($targetKey in $targets) {
       $spec = $PlatformMap[$targetKey]
@@ -404,7 +500,8 @@ try {
 
       Write-Host "Downloading $zipName ($tag)..."
       Invoke-WebRequest -Uri $zipUrl -OutFile $zipPathTmp -UseBasicParsing
-      Verify-ZipSha256 -FilePath $zipPathTmp -SumsLines $sumsContent
+      $integrityMode = Verify-ArtifactIntegrity -FilePath $zipPathTmp -ManifestPath $manifestPath -SumsLines $sumsContent
+      $integrityModes += $integrityMode
 
       $extractDir = Join-Path $tmpRoot ("extract-" + $canonical)
       Expand-Archive -Path $zipPathTmp -DestinationPath $extractDir -Force
@@ -424,7 +521,8 @@ try {
     }
   }
 
-  Write-InstallSummary -Records $installedRecords -ModeLabel $modeLabel
+  $integrityLabel = Get-IntegrityLabel
+  Write-InstallSummary -Records $installedRecords -ModeLabel $modeLabel -IntegrityLabel $integrityLabel
 } finally {
   Remove-Item -Recurse -Force -Path $tmpRoot -ErrorAction SilentlyContinue
 }

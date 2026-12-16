@@ -1,7 +1,7 @@
 /**
  * Memloom 双轨自动化发版与多平台离线分发工具（支持任意路径 / 绝对路径调用）：
  *   - 轨道 A（npm 轨）：本地全量构建 + 合约校验 + 浏览器 Web 授权直发 npmjs（@hongmaple0820/memloom）
- *   - 轨道 B（GitHub 轨）：推送 main & v<ver> 标签触发 GitHub Actions 编译发布 8 平台离线 ZIP + .tgz + SHA256SUMS.txt，
+ *   - 轨道 B（GitHub 轨）：推送 main & v<ver> 标签触发 GitHub Actions 编译发布 9 平台离线 ZIP + .tgz + SHA256SUMS.txt + manifest.json，
  *                         或传入 --direct-gh 在本地直接通过 gh CLI 上传 Release 资产
  *
  * 用法:
@@ -1082,7 +1082,7 @@ Memloom 双轨发版与多平台离线分发工具（支持任意路径 / 绝对
 
 模式 (--mode):
   split      (默认) 构建校验 + 浏览器授权发布至 npm + 推送 main & v<ver> 标签触发 GitHub Release（别名: ci）
-  github     仅推送 main & v<ver> 标签产出 GitHub Release（8 平台离线 ZIP + .tgz + SHA256SUMS.txt）（别名: github-only）
+  github     仅推送 main & v<ver> 标签产出 GitHub Release（9 平台离线 ZIP + .tgz + SHA256SUMS.txt + manifest.json）（别名: github-only）
   npm-only   仅构建校验并发布至 npm（浏览器授权），不推 Git / 不打标签（别名: local）
   pack       仅构建校验并生成 dist/release/*.zip + dist/release-npm/*.tgz，不推 Git、不发 npm
   check      只读发版前体检（版本一致性、Git 状态、标签对齐、npm/gh 登录态、typecheck）
@@ -1163,7 +1163,7 @@ export async function runRelease(argv = process.argv.slice(2), root = REPO_ROOT)
 
   runVerification(root, opts.testScope);
 
-  console.log("\n==> [4/4] 打包 8 平台离线 ZIP 与 4 个独立 npm tarball（核心 + DSH / OpenCode / Magpie）...");
+  console.log("\n==> [4/4] 打包 9 平台离线 ZIP（含 manifest.json 清单）与 4 个独立 npm tarball（核心 + DSH / OpenCode / Magpie）...");
   npmCmd(["run", "package:release"], { cwd: root });
 
   const npmReleaseDir = join(root, "dist", "release-npm");
@@ -1178,7 +1178,7 @@ export async function runRelease(argv = process.argv.slice(2), root = REPO_ROOT)
 
   const releaseZipsDir = join(root, "dist", "release");
   const releaseAssets = readdirSync(releaseZipsDir)
-    .filter((n) => n.endsWith(".zip") || n === "SHA256SUMS.txt")
+    .filter((n) => n.endsWith(".zip") || n === "SHA256SUMS.txt" || n === "manifest.json")
     .map((n) => join(releaseZipsDir, n));
   for (const tb of allTarballs) {
     releaseAssets.push(tb.path);

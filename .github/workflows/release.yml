@@ -52,6 +52,7 @@ jobs:
           files: |
             dist/release/*.zip
             dist/release/SHA256SUMS.txt
+            dist/release/manifest.json
             dist/release-npm/*.tgz
 
       - name: Publish scoped npm packages (@hongmaple0820/memloom + platform plugins)

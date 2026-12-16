@@ -34,6 +34,27 @@ function collectFiles(dirPath, baseDir = dirPath, acc = {}) {
   return acc;
 }
 
+function buildArtifact(item, fileName, buffer) {
+  return {
+    platform: item.assetPrefix.replace(/^memloom-/, ""),
+    fileName,
+    size: buffer.length,
+    sha256: crypto.createHash("sha256").update(buffer).digest("hex"),
+  };
+}
+
+function buildManifest(pkg, version, tag, artifacts) {
+  return {
+    schemaVersion: 1,
+    package: String(pkg.name || "@hongmaple0820/memloom"),
+    version,
+    tag,
+    generatedBy: "scripts/package-release.mjs",
+    checksumsFile: "SHA256SUMS.txt",
+    artifacts,
+  };
+}
+
 function main() {
   const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, "package.json"), "utf8"));
   const version = String(pkg.version || "5.0.0").replace(/^v/, "");
@@ -43,6 +64,7 @@ function main() {
   fs.mkdirSync(releaseDir, { recursive: true });
 
   const checksumLines = [];
+  const artifacts = [];
 
   for (const item of BUNDLE_ASSETS) {
     const srcDir = path.join(distDir, item.bundleDir);
@@ -55,13 +77,20 @@ function main() {
     const zipPath = path.join(releaseDir, zipName);
     fs.writeFileSync(zipPath, zipBuffer);
 
-    const hash = crypto.createHash("sha256").update(zipBuffer).digest("hex");
-    checksumLines.push(`${hash}  ${zipName}`);
-    console.log(`Packaged ${zipName} (${(zipBuffer.length / 1024).toFixed(1)} KiB, sha256=${hash.slice(0, 12)}...)`);
+    const artifact = buildArtifact(item, zipName, zipBuffer);
+    artifacts.push(artifact);
+    checksumLines.push(`${artifact.sha256}  ${zipName}`);
+    console.log(
+      `Packaged ${zipName} (${(zipBuffer.length / 1024).toFixed(1)} KiB, ${artifact.size} bytes, sha256=${artifact.sha256.slice(0, 12)}...)`,
+    );
   }
 
   fs.writeFileSync(path.join(releaseDir, "SHA256SUMS.txt"), `${checksumLines.join("\n")}\n`, "utf8");
   console.log(`Wrote checksums: ${path.join(releaseDir, "SHA256SUMS.txt")}`);
+
+  const manifest = buildManifest(pkg, version, tag, artifacts);
+  fs.writeFileSync(path.join(releaseDir, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+  console.log(`Wrote manifest: ${path.join(releaseDir, "manifest.json")} (${artifacts.length} artifacts)`);
 }
 
 main();
