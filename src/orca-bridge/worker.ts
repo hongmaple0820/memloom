@@ -62,6 +62,9 @@ export function createOrcaBridgeRuntime(
   const dispatcher = createMemloomDispatcher({
     vaultHome,
     workspacePath,
+    defaultSourceAgent: "orca",
+    defaultChannel: "orca-panel",
+    exposeAppOnlyTools: true,
   });
 
   const cleanups: Array<() => void> = [];

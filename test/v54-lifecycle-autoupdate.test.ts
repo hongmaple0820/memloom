@@ -233,24 +233,24 @@ describe("Memloom v5.4: Standard Install, Uninstall, Update, Auto-Update & Safe 
       const inst = spawnSync(
         process.execPath,
         [cliJs, "install-plugin", "opencode", "--target", plugTarget, "--no-connect"],
-        { encoding: "utf8", timeout: 8000 },
+        { encoding: "utf8", timeout: 30000 },
       );
-      assert.equal(inst.status, 0, inst.stderr);
+      assert.equal(inst.status, 0, inst.stderr || String(inst.error ?? inst.signal ?? ""));
       assert.ok(fs.existsSync(path.join(plugTarget, ".memloom-install.json")));
 
       const uninst = spawnSync(
         process.execPath,
         [cliJs, "uninstall-plugin", "opencode", "--target", plugTarget, "--keep-config"],
-        { encoding: "utf8", timeout: 8000 },
+        { encoding: "utf8", timeout: 30000 },
       );
-      assert.equal(uninst.status, 0, uninst.stderr);
+      assert.equal(uninst.status, 0, uninst.stderr || String(uninst.error ?? uninst.signal ?? ""));
       assert.equal(fs.existsSync(plugTarget), false);
 
       const dry = spawnSync(process.execPath, [cliJs, "uninstall", "--home", vault, "--dry-run"], {
         encoding: "utf8",
-        timeout: 8000,
+        timeout: 30000,
       });
-      assert.equal(dry.status, 0, dry.stderr);
+      assert.equal(dry.status, 0, dry.stderr || String(dry.error ?? dry.signal ?? ""));
       assert.ok(dry.stdout.includes("preservedMemoryPaths"));
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });

@@ -353,19 +353,28 @@ export function inspectAllPlugins(homeDir = os.homedir()): PluginInstallStatus[]
 
     let installedVersion: string | undefined;
     if (installed) {
-      const marker = readJsonSafe<{ version?: string }>(path.join(defaultDir, ".memloom-install.json"), {});
+      const marker = readJsonSafe<{ version?: string }>(path.join(installDir, ".memloom-install.json"), {});
+      const fallbackMarker =
+        !marker.version && installDir !== defaultDir
+          ? readJsonSafe<{ version?: string }>(path.join(defaultDir, ".memloom-install.json"), {})
+          : {};
       const manifest = readJsonSafe<{ version?: string }>(manifestPath, {});
-      installedVersion = marker.version || manifest.version || availableVersion;
+      installedVersion = marker.version || manifest.version || fallbackMarker.version || availableVersion;
     }
 
     let drifted = false;
     if (installed && sourceDir) {
-      for (const rel of spec.driftCheckFiles) {
-        const sHash = safeFileHash(path.join(sourceDir, rel));
-        const dHash = safeFileHash(path.join(installDir, rel));
-        if (sHash && (!dHash || sHash !== dHash)) {
-          drifted = true;
-          break;
+      if (installedVersion && installedVersion !== availableVersion) {
+        drifted = true;
+      }
+      if (!drifted) {
+        for (const rel of spec.driftCheckFiles) {
+          const sHash = safeFileHash(path.join(sourceDir, rel));
+          const dHash = safeFileHash(path.join(installDir, rel));
+          if (sHash && (!dHash || sHash !== dHash)) {
+            drifted = true;
+            break;
+          }
         }
       }
     }

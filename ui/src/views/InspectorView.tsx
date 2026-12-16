@@ -26,6 +26,22 @@ export function InspectorView(props: {
   const [distillBusy, setDistillBusy] = useState(false);
   const [batchBusy, setBatchBusy] = useState("");
 
+  const [auditHostFilter, setAuditHostFilter] = useState("all");
+  const [auditChannelFilter, setAuditChannelFilter] = useState("all");
+  const [auditOpFilter, setAuditOpFilter] = useState("all");
+
+  const auditList = d.turnAudit ?? [];
+  const auditHosts = Array.from(new Set(auditList.map((ev) => ev.sourceAgent).filter(Boolean))).sort();
+  const auditChannels = Array.from(new Set(auditList.map((ev) => ev.channel || "internal"))).sort();
+  const auditOps = Array.from(new Set(auditList.map((ev) => ev.operation).filter(Boolean))).sort();
+  const filteredAudit = auditList.filter((ev) => {
+    if (auditHostFilter !== "all" && ev.sourceAgent !== auditHostFilter) return false;
+    if (auditChannelFilter !== "all" && (ev.channel || "internal") !== auditChannelFilter) return false;
+    if (auditOpFilter !== "all" && ev.operation !== auditOpFilter) return false;
+    return true;
+  });
+  const hasAuditFilters = auditHostFilter !== "all" || auditChannelFilter !== "all" || auditOpFilter !== "all";
+
   const runInspector = async (queryText: string) => {
     setSimBusy(true);
     try {
@@ -183,30 +199,142 @@ export function InspectorView(props: {
         )}
 
         {subTab === "feed" && (
-          <div class="panel">
-            <h3 class="panel-title" style={{ marginBottom: "10px" }}>{t("turnFeedTitle", { count: d.turnAudit?.length ?? 0 })}</h3>
-            {!d.turnAudit?.length ? (
-              <div class="empty-box">{t("turnFeedEmpty")}</div>
-            ) : (
-              <div class="list-group">
-                {d.turnAudit.map((ev) => (
-                  <div key={ev.id} class="list-row">
-                    <div class="row" style={{ justifyContent: "space-between" }}>
-                      <div class="row">
-                        <span class="chip chip-brand">{ev.operation}</span>
-                        <span class="chip">{ev.targetSpace}</span>
-                        {ev.tier && <span class={`tier-pill ${ev.tier}`}>{ev.tier}</span>}
-                        {ev.hitCount ? <span class="chip chip-indigo num">{t("badgeHits", { count: ev.hitCount })}</span> : null}
-                        {ev.spilledCount ? <span class="chip chip-warn num">{t("badgeSpilled", { count: ev.spilledCount })}</span> : null}
-                        {ev.redactedCount ? <span class="chip chip-danger num">{t("badgeRedacted", { count: ev.redactedCount })}</span> : null}
-                      </div>
-                      <span class="mono num">{fmtDate(ev.timestamp)} · {ev.sourceAgent}</span>
-                    </div>
-                    <div style={{ fontSize: "12.5px", color: "var(--ink-2)", marginTop: "5px" }}>{ev.summary}</div>
-                  </div>
-                ))}
+          <div class="stack">
+            {d.auditStats && d.auditStats.byHost.length > 0 && (
+              <div class="panel">
+                <div class="panel-head" style={{ marginBottom: "10px" }}>
+                  <h3 class="panel-title">
+                    {t("auditHostActivityTitle", {
+                      hosts: d.auditStats.uniqueHosts,
+                      total: d.auditStats.totalReceipts,
+                    })}
+                  </h3>
+                  {d.auditStats.errorCount > 0 && (
+                    <span class="chip chip-danger num">{t("auditErrorsCount", { count: d.auditStats.errorCount })}</span>
+                  )}
+                </div>
+                <div class="row" style={{ gap: "8px", flexWrap: "wrap" }}>
+                  {d.auditStats.byHost.map((host) => {
+                    const active = auditHostFilter === host.sourceAgent;
+                    return (
+                      <button
+                        key={host.sourceAgent}
+                        type="button"
+                        class={`btn btn-sm ${active ? "btn-primary" : ""}`}
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          alignItems: "flex-start",
+                          gap: "3px",
+                          padding: "8px 10px",
+                          height: "auto",
+                          textAlign: "left",
+                        }}
+                        onClick={() => setAuditHostFilter(active ? "all" : host.sourceAgent)}
+                      >
+                        <div class="row" style={{ gap: "6px" }}>
+                          <strong>{host.sourceAgent}</strong>
+                          <span class="chip chip-brand num">{t("auditCallsCount", { count: host.totalCalls })}</span>
+                          {host.errorCalls > 0 && (
+                            <span class="chip chip-danger num">{t("auditErrorsCount", { count: host.errorCalls })}</span>
+                          )}
+                        </div>
+                        <div class="mono num" style={{ fontSize: "11px", opacity: 0.85 }}>
+                          {t("auditReadWrite", { reads: host.readCalls, writes: host.writeCalls })} · {host.channels.join(", ")}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
+
+            <div class="panel">
+              <div class="panel-head" style={{ marginBottom: "10px", gap: "8px", flexWrap: "wrap" }}>
+                <h3 class="panel-title">{t("turnFeedTitle", { count: filteredAudit.length })}</h3>
+                {auditList.length > 0 && (
+                  <div class="row" style={{ gap: "6px", flexWrap: "wrap" }}>
+                    <select
+                      class="input"
+                      style={{ width: "auto", padding: "4px 8px", fontSize: "12px" }}
+                      value={auditHostFilter}
+                      onChange={(e) => setAuditHostFilter((e.currentTarget as HTMLSelectElement).value)}
+                    >
+                      <option value="all">{t("auditAllHosts")}</option>
+                      {auditHosts.map((h) => (
+                        <option key={h} value={h}>{h}</option>
+                      ))}
+                    </select>
+                    <select
+                      class="input"
+                      style={{ width: "auto", padding: "4px 8px", fontSize: "12px" }}
+                      value={auditChannelFilter}
+                      onChange={(e) => setAuditChannelFilter((e.currentTarget as HTMLSelectElement).value)}
+                    >
+                      <option value="all">{t("auditAllChannels")}</option>
+                      {auditChannels.map((ch) => (
+                        <option key={ch} value={ch}>{ch}</option>
+                      ))}
+                    </select>
+                    <select
+                      class="input"
+                      style={{ width: "auto", padding: "4px 8px", fontSize: "12px" }}
+                      value={auditOpFilter}
+                      onChange={(e) => setAuditOpFilter((e.currentTarget as HTMLSelectElement).value)}
+                    >
+                      <option value="all">{t("auditAllOps")}</option>
+                      {auditOps.map((op) => (
+                        <option key={op} value={op}>{op}</option>
+                      ))}
+                    </select>
+                    {hasAuditFilters && (
+                      <button
+                        type="button"
+                        class="btn btn-sm"
+                        onClick={() => {
+                          setAuditHostFilter("all");
+                          setAuditChannelFilter("all");
+                          setAuditOpFilter("all");
+                        }}
+                      >
+                        {t("auditResetFilter")}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {auditList.length === 0 ? (
+                <div class="empty-box">{t("turnFeedEmpty")}</div>
+              ) : filteredAudit.length === 0 ? (
+                <div class="empty-box">{t("auditFilteredEmpty")}</div>
+              ) : (
+                <div class="list-group">
+                  {filteredAudit.map((ev) => (
+                    <div key={ev.id} class="list-row">
+                      <div class="row" style={{ justifyContent: "space-between", gap: "8px", flexWrap: "wrap" }}>
+                        <div class="row" style={{ gap: "6px", flexWrap: "wrap" }}>
+                          <span class={`chip ${ev.ok === false ? "chip-danger" : "chip-brand"}`}>{ev.operation}</span>
+                          {ev.ok === false && <span class="chip chip-danger">{t("auditErrorBadge")}</span>}
+                          {ev.channel && <span class="chip chip-indigo">{ev.channel}</span>}
+                          {ev.toolName && <span class="mono" style={{ fontSize: "11px" }}>{ev.toolName}</span>}
+                          <span class="chip">{ev.targetSpace}</span>
+                          {ev.tier && <span class={`tier-pill ${ev.tier}`}>{ev.tier}</span>}
+                          {ev.hitCount ? <span class="chip chip-indigo num">{t("badgeHits", { count: ev.hitCount })}</span> : null}
+                          {ev.spilledCount ? <span class="chip chip-warn num">{t("badgeSpilled", { count: ev.spilledCount })}</span> : null}
+                          {ev.redactedCount ? <span class="chip chip-danger num">{t("badgeRedacted", { count: ev.redactedCount })}</span> : null}
+                        </div>
+                        <span class="mono num">
+                          {typeof ev.durationMs === "number" ? `${ev.durationMs}ms · ` : ""}
+                          {fmtDate(ev.timestamp)} · {ev.sourceAgent}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: "12.5px", color: "var(--ink-2)", marginTop: "5px" }}>{ev.summary}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
 

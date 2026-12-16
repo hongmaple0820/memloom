@@ -84,6 +84,7 @@ export function VersionDialog(props: {
   const [report, setReport] = useState<VersionReportData | null>(null);
   const [uninstallPlan, setUninstallPlan] = useState<FullUninstallPlanInfo | null>(null);
   const [busyKey, setBusyKey] = useState("");
+  const [syncErrors, setSyncErrors] = useState<string[]>([]);
 
   const loadStatus = async (checkRemote: boolean) => {
     setBusyKey(checkRemote ? "remote" : "load");
@@ -145,13 +146,21 @@ export function VersionDialog(props: {
     runAction("sync", async () => {
       const res = await callServer("memloom_app_version_action", { op: "sync_all" });
       if (res.report) setReport(res.report as VersionReportData);
-      const sync = res.sync as { syncedFiles?: string[]; updatedPlugins?: string[] } | undefined;
-      props.onToast(
-        t("toastSyncedAll", {
-          count: sync?.syncedFiles?.length ?? 0,
-          plugins: sync?.updatedPlugins?.length ?? 0,
-        }),
-      );
+      const sync = res.sync as
+        | { syncedFiles?: string[]; updatedPlugins?: string[]; syncErrors?: string[] }
+        | undefined;
+      const errs = Array.isArray(sync?.syncErrors) ? sync.syncErrors : [];
+      setSyncErrors(errs);
+      if (errs.length > 0) {
+        props.onToast(errs.join(" · "), true);
+      } else {
+        props.onToast(
+          t("toastSyncedAll", {
+            count: sync?.syncedFiles?.length ?? 0,
+            plugins: sync?.updatedPlugins?.length ?? 0,
+          }),
+        );
+      }
       await props.onSynced();
     });
 
@@ -324,6 +333,12 @@ export function VersionDialog(props: {
                 >
                   {t("verClearSkip")}
                 </button>
+              </div>
+            )}
+
+            {syncErrors.length > 0 && (
+              <div style={{ fontSize: "12px", color: "var(--danger)", marginBottom: "10px" }}>
+                {syncErrors.join(" · ")}
               </div>
             )}
 

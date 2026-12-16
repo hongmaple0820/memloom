@@ -225,6 +225,8 @@ export function runSessionStart(
     hitIds: [...view.runtimeFacts.map((f) => f.id), ...view.relevantDocs.map((d) => d.id)],
     sourceAgent: agent,
     sessionId: convId,
+    channel: "hook",
+    ok: true,
   });
 
   return formatSessionStartResponse(agent, view.renderedMarkdown);
@@ -319,6 +321,7 @@ export function runSessionStop(
       anchors: digest.touchedFiles,
       sourceAgent: agent,
       sourceSessionId: convId,
+      channel: "hook",
     });
   }
 
@@ -346,6 +349,7 @@ export function runSessionStop(
         anchors: digest.touchedFiles,
         sourceAgent: agent,
         sourceSessionId: convId,
+        channel: "hook",
       });
     }
   }

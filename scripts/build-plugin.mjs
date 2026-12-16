@@ -77,7 +77,7 @@ async function buildPluginBundle() {
         mcpServers: {
           memloom: {
             command: "node",
-            args: ["${PLUGIN_ROOT}/bin/memloom-mcp.mjs"],
+            args: ["${PLUGIN_ROOT}/bin/memloom-mcp.mjs", "--agent", "antigravity"],
           },
         },
       },
@@ -160,7 +160,7 @@ async function buildPluginBundle() {
     mcpServers: {
       memloom: {
         command: "node",
-        args: ["bin/memloom-mcp.mjs"],
+        args: ["bin/memloom-mcp.mjs", "--agent", "zcode"],
       },
     },
     ui: {
@@ -193,7 +193,7 @@ async function buildPluginBundle() {
     mcpServers: {
       memloom: {
         command: "node",
-        args: ["${CLAUDE_PLUGIN_ROOT}/bin/memloom-mcp.mjs"],
+        args: ["${CLAUDE_PLUGIN_ROOT}/bin/memloom-mcp.mjs", "--agent", "claude-code"],
       },
     },
   });
@@ -247,7 +247,7 @@ async function buildPluginBundle() {
     mcpServers: {
       memloom: {
         command: "node",
-        args: ["bin/memloom-mcp.mjs"],
+        args: ["bin/memloom-mcp.mjs", "--agent", "codex"],
       },
     },
   });
@@ -268,7 +268,7 @@ async function buildPluginBundle() {
     mcpServers: {
       memloom: {
         command: "node",
-        args: ["bin/memloom-mcp.mjs"],
+        args: ["bin/memloom-mcp.mjs", "--agent", "codebuddy"],
       },
     },
   });
@@ -594,7 +594,7 @@ async function buildPluginBundle() {
         {
           name: "memloom",
           command: "npx",
-          args: ["-y", "@hongmaple0820/memloom", "mcp"],
+          args: ["-y", "@hongmaple0820/memloom", "mcp", "--agent", "orca"],
         },
       ],
     },

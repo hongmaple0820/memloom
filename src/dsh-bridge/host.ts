@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { MemloomEngine } from "../index.js";
 import { createMemloomDispatcher, loadWorkbenchHtml, TOOLS, type MemloomToolDispatcher } from "../mcp/dispatcher.js";
 import { ensureStudioServer, normalizeStudioTab } from "../web/studio-launcher.js";
 import { injectDshBridgeMeta } from "./bridge-core.js";
@@ -54,6 +55,9 @@ export function registerDshMemloomRpc(
     createMemloomDispatcher({
       vaultHome: options?.vaultHome,
       workspacePath: options?.workspacePath,
+      defaultSourceAgent: "deepseek-harness",
+      defaultChannel: "dsh-rpc",
+      exposeAppOnlyTools: true,
     });
   if (ownDispatcher) {
     dispatcher.getEngine().queue.startAutoSync();
@@ -171,6 +175,9 @@ export function registerDshMemloomTools(
     createMemloomDispatcher({
       vaultHome: options?.vaultHome,
       workspacePath: options?.workspacePath,
+      defaultSourceAgent: "deepseek-harness",
+      defaultChannel: "dsh-native",
+      exposeAppOnlyTools: false,
     });
 
   const disposers: Array<() => void> = [];
@@ -235,13 +242,24 @@ export function registerDshMemloomTools(
  * Cordis 后端入口：挂载 `/memloom-studio` RPC 桥接与核心记忆工具，并在插件卸载时自动清理队列与句柄。
  */
 export function apply(ctx: DshHostContext, config?: DshBridgeConfig): void {
-  const sharedDispatcher = createMemloomDispatcher({
-    vaultHome: config?.vaultHome,
+  const sharedEngine = new MemloomEngine(config?.vaultHome, config?.workspacePath);
+  const rpcDispatcher = createMemloomDispatcher({
+    engine: sharedEngine,
     workspacePath: config?.workspacePath,
+    defaultSourceAgent: "deepseek-harness",
+    defaultChannel: "dsh-rpc",
+    exposeAppOnlyTools: true,
   });
-  sharedDispatcher.getEngine().queue.startAutoSync();
+  const nativeToolsDispatcher = createMemloomDispatcher({
+    engine: sharedEngine,
+    workspacePath: config?.workspacePath,
+    defaultSourceAgent: "deepseek-harness",
+    defaultChannel: "dsh-native",
+    exposeAppOnlyTools: false,
+  });
+  sharedEngine.queue.startAutoSync();
   ctx.on?.("dispose", () => {
-    sharedDispatcher.getEngine().queue.stop();
+    sharedEngine.queue.stop();
   });
 
   const attachConnection = (connection: HostConnectionHandle | undefined, targetCtx: DshHostContext) => {
@@ -249,7 +267,7 @@ export function apply(ctx: DshHostContext, config?: DshBridgeConfig): void {
     const reg = registerDshMemloomRpc(connection, {
       vaultHome: config?.vaultHome,
       workspacePath: config?.workspacePath,
-      dispatcher: sharedDispatcher,
+      dispatcher: rpcDispatcher,
     });
     targetCtx.on?.("dispose", () => reg.dispose());
   };
@@ -273,7 +291,7 @@ export function apply(ctx: DshHostContext, config?: DshBridgeConfig): void {
       const reg = registerDshMemloomTools(tools, {
         vaultHome: config?.vaultHome,
         workspacePath: config?.workspacePath,
-        dispatcher: sharedDispatcher,
+        dispatcher: nativeToolsDispatcher,
       });
       targetCtx.on?.("dispose", () => reg.dispose());
     };

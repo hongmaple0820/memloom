@@ -120,7 +120,7 @@ import {
   type MnemonPackScope,
 } from "./sync/mnemon-pack.js";
 import { ReviewLedgerStore, type ReviewPlanOperation, type ReviewPlanRecord } from "./sync/review-ledger.js";
-import type { DetectedAgent, FactKind, InboxRecord, MemoryTier, RuntimeMemoryEntry, VaultPaths } from "./types.js";
+import type { AuditChannel, DetectedAgent, FactKind, InboxRecord, MemoryTier, RuntimeMemoryEntry, VaultPaths } from "./types.js";
 
 export * from "./types.js";
 export * from "./config.js";
@@ -164,6 +164,7 @@ export {
   detectHostUiSupport,
   ensureStudioServer,
   getStudioSessionPath,
+  normalizeSourceAgent,
   normalizeStudioTab,
   openUrlInBrowser,
   probeStudioSession,
@@ -695,6 +696,9 @@ export class MemloomEngine {
     tags?: string[];
     sourceAgent?: string;
     sourceSessionId?: string;
+    channel?: AuditChannel;
+    toolName?: string;
+    durationMs?: number;
   }): SmartWriteResult {
     const spaceId = normalizeProjectKey(input.spaceId || input.domain);
     const spaceRec = this.spaces.get(spaceId);
@@ -794,6 +798,10 @@ export class MemloomEngine {
       spilledCount,
       sourceAgent: input.sourceAgent ?? "memloom",
       sessionId: input.sourceSessionId,
+      ...(input.channel ? { channel: input.channel } : {}),
+      ...(input.toolName ? { toolName: input.toolName } : {}),
+      ...(typeof input.durationMs === "number" ? { durationMs: input.durationMs } : {}),
+      ok: true,
     });
 
     if (this.settings.get().embedding.provider !== "none") {

@@ -453,6 +453,16 @@ export interface CompiledContextView {
   renderedMarkdown: string;
 }
 
+export type AuditChannel =
+  | "mcp"
+  | "hook"
+  | "dsh-native"
+  | "dsh-rpc"
+  | "orca-panel"
+  | "studio"
+  | "cli"
+  | "internal";
+
 export interface MemoryReceipt {
   id: string;
   timestamp: string;
@@ -468,7 +478,12 @@ export interface MemoryReceipt {
     | "negative_feedback"
     | "auto_sync"
     | "auto_update"
-    | "contradiction";
+    | "contradiction"
+    | "task_upsert"
+    | "handoff_save"
+    | "inbox_add"
+    | "open_workbench"
+    | "tool_call";
   targetSpace: string;
   tier?: MemoryTier;
   recordId?: string;
@@ -479,6 +494,29 @@ export interface MemoryReceipt {
   hitIds?: string[];
   sourceAgent: string;
   sessionId?: string;
+  toolName?: string;
+  channel?: AuditChannel;
+  durationMs?: number;
+  ok?: boolean;
+}
+
+export interface AuditHostSummary {
+  sourceAgent: string;
+  totalCalls: number;
+  readCalls: number;
+  writeCalls: number;
+  errorCalls: number;
+  lastActiveAt: string;
+  channels: AuditChannel[];
+  lastOperation: string;
+}
+
+export interface AuditStatsSummary {
+  totalReceipts: number;
+  uniqueHosts: number;
+  errorCount: number;
+  byHost: AuditHostSummary[];
+  byChannel: Record<string, number>;
 }
 
 export interface DetectedAgent {

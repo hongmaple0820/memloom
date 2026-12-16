@@ -83,6 +83,9 @@ export async function startStudioServer(options: StudioServerOptions = {}): Prom
   const dispatcher = createMemloomDispatcher({
     vaultHome: options.vaultHome,
     workspacePath: options.workspacePath,
+    defaultSourceAgent: "studio",
+    defaultChannel: "studio",
+    exposeAppOnlyTools: true,
   });
   dispatcher.getEngine().queue.startAutoSync();
   if (process.env.NODE_ENV !== "test") {

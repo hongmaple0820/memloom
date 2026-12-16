@@ -49,19 +49,81 @@ function copyFixture(releaseDir: string, zipName: string, withManifest: boolean,
   return tmp;
 }
 
-function toPosixPath(value: string): string {
+interface BashRuntime {
+  bin: string;
+  drivePrefix: "" | "/mnt" | "/cygdrive";
+}
+
+function detectBashRuntime(): BashRuntime | null {
+  const candidates: string[] = [];
+  if (process.platform === "win32") {
+    if (process.env.GIT_BASH) candidates.push(process.env.GIT_BASH);
+    const whereGit = spawnSync("where", ["git"], { encoding: "utf8" });
+    if (whereGit.status === 0 && whereGit.stdout) {
+      for (const line of whereGit.stdout.split(/\r?\n/)) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        const gitRoot = path.resolve(path.dirname(trimmed), "..");
+        candidates.push(path.join(gitRoot, "bin", "bash.exe"));
+        candidates.push(path.join(gitRoot, "usr", "bin", "bash.exe"));
+      }
+    }
+    candidates.push(
+      "C:\\Program Files\\Git\\bin\\bash.exe",
+      "C:\\Program Files\\Git\\usr\\bin\\bash.exe",
+      "C:\\Program Files (x86)\\Git\\bin\\bash.exe",
+      "bash",
+    );
+  } else {
+    candidates.push("bash");
+  }
+
+  const seen = new Set<string>();
+  for (const bin of candidates) {
+    const key = process.platform === "win32" ? bin.toLowerCase() : bin;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (bin !== "bash" && !fs.existsSync(bin)) continue;
+    const probe = spawnSync(bin, ["-c", "uname -s"], { encoding: "utf8" });
+    if (probe.status !== 0) continue;
+    const kernel = (probe.stdout || "").trim().toUpperCase();
+    let drivePrefix: "" | "/mnt" | "/cygdrive" = "";
+    if (process.platform === "win32") {
+      if (kernel.includes("CYGWIN")) {
+        drivePrefix = "/cygdrive";
+      } else if (kernel.includes("LINUX")) {
+        drivePrefix = "/mnt";
+      } else {
+        drivePrefix = "";
+      }
+    }
+    return { bin, drivePrefix };
+  }
+  return null;
+}
+
+function toBashPath(value: string, runtime: BashRuntime): string {
   if (process.platform !== "win32") return value;
-  const match = /^([A-Za-z]):\\(.*)$/.exec(value);
-  if (match) return `/${match[1].toLowerCase()}/${match[2].replace(/\\/g, "/")}`;
+  const match = /^([A-Za-z]):[\\/](.*)$/.exec(value);
+  if (match) return `${runtime.drivePrefix}/${match[1].toLowerCase()}/${match[2].replace(/\\/g, "/")}`;
   return value.replace(/\\/g, "/");
 }
 
-const hasBash = spawnSync("bash", ["-c", "exit 0"], { encoding: "utf8" }).status === 0;
+const bashRuntime = detectBashRuntime();
+const hasBash = bashRuntime !== null;
 
 function runInstallSh(args: string[], homeDir: string): { status: number | null; output: string } {
+  assert.ok(bashRuntime, "Expected bash runtime");
+  const normalizedArgs = args.map((arg) => (/^[A-Za-z]:[\\/]/.test(arg) ? toBashPath(arg, bashRuntime) : arg));
   const res = spawnSync(
-    "bash",
-    [toPosixPath(path.join(ROOT_DIR, "scripts", "install.sh")), ...args, "--home-dir", toPosixPath(homeDir), "--yes"],
+    bashRuntime.bin,
+    [
+      toBashPath(path.join(ROOT_DIR, "scripts", "install.sh"), bashRuntime),
+      ...normalizedArgs,
+      "--home-dir",
+      toBashPath(homeDir, bashRuntime),
+      "--yes",
+    ],
     {
       cwd: ROOT_DIR,
       encoding: "utf8",

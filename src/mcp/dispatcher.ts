@@ -16,6 +16,7 @@ import {
   MARKET_CATEGORIES,
   MemloomEngine,
   normalizePluginPlatform,
+  normalizeSourceAgent,
   normalizeStudioTab,
   planFullUninstall,
   reconcileInstallStates,
@@ -37,10 +38,12 @@ import {
   type SupportedAgentId,
 } from "../index.js";
 import type {
+  AuditChannel,
   DocumentStatus,
   FactKind,
   FactValidity,
   InboxItemKind,
+  MemoryReceipt,
   MemorySpaceKind,
   MemoryTier,
   SearchResultKind,
@@ -1203,7 +1206,8 @@ export function buildDashboardPayload(
     ? cache.getOrCompute("storageScope", engine.paths.home, 15_000, () => inspectStorageScope(), forceFresh)
     : inspectStorageScope();
   const antiRotAlerts = engine.antiRot.listAlerts(spaceFilter || project);
-  const turnAudit = engine.audit.list(45, spaceFilter || project);
+  const turnAudit = engine.audit.list(80, spaceFilter || project);
+  const auditStats = engine.audit.summarize(spaceFilter || project);
   const providers = engine.providers.listProviders();
   const reviewPlans = engine.reviewLedger.listPlans(false);
   const skillLedger = engine.skills.ledger.readLedger();
@@ -1254,6 +1258,7 @@ export function buildDashboardPayload(
     storageScope,
     antiRotAlerts,
     turnAudit,
+    auditStats,
     providers,
     reviewPlans,
     skillLedger,
@@ -1310,9 +1315,71 @@ export function createMemloomDispatcher(options?: {
   vaultHome?: string;
   workspacePath?: string;
   getHostUiContext?: () => HostUiContext;
+  defaultSourceAgent?: string;
+  defaultChannel?: AuditChannel;
+  getSourceAgent?: () => string | undefined;
+  exposeAppOnlyTools?: boolean;
 }): MemloomToolDispatcher {
   let engine = options?.engine ?? new MemloomEngine(options?.vaultHome, options?.workspacePath);
   const dashCache = createDashboardCache();
+  const defaultChannel: AuditChannel = options?.defaultChannel ?? "mcp";
+
+  const isAppOnlyTool = (tool: Tool): boolean => {
+    const meta = (tool as { _meta?: { ui?: { visibility?: unknown } } })._meta;
+    return Array.isArray(meta?.ui?.visibility) && meta.ui.visibility.includes("app");
+  };
+
+  const resolveCallSourceAgent = (args: Record<string, unknown>): string => {
+    if (typeof args.sourceAgent === "string" && args.sourceAgent.trim()) {
+      return normalizeSourceAgent(args.sourceAgent) || args.sourceAgent.trim();
+    }
+    const dynamicHost = normalizeSourceAgent(options?.getSourceAgent?.());
+    if (dynamicHost) return dynamicHost;
+    const defaultHost = normalizeSourceAgent(options?.defaultSourceAgent);
+    if (defaultHost) return defaultHost;
+    const clientName = normalizeSourceAgent(options?.getHostUiContext?.()?.clientInfo?.name);
+    if (clientName) return clientName;
+    const envHost = normalizeSourceAgent(process.env.MEMLOOM_SOURCE_AGENT);
+    if (envHost) return envHost;
+    return defaultChannel === "studio" ? "studio" : "mcp";
+  };
+
+  const recordToolAudit = (input: {
+    operation: MemoryReceipt["operation"];
+    targetSpace?: string;
+    tier?: MemoryTier;
+    recordId?: string;
+    summary: string;
+    redactedCount?: number;
+    spilledCount?: number;
+    hitCount?: number;
+    hitIds?: string[];
+    sourceAgent: string;
+    toolName: string;
+    startedAt: number;
+    ok?: boolean;
+  }): void => {
+    try {
+      engine.audit.record({
+        operation: input.operation,
+        targetSpace: normalizeProjectKey(input.targetSpace),
+        tier: input.tier,
+        recordId: input.recordId,
+        summary: input.summary,
+        redactedCount: input.redactedCount,
+        spilledCount: input.spilledCount,
+        hitCount: input.hitCount,
+        hitIds: input.hitIds,
+        sourceAgent: input.sourceAgent,
+        toolName: input.toolName,
+        channel: defaultChannel,
+        durationMs: Math.max(0, Date.now() - input.startedAt),
+        ok: input.ok ?? true,
+      });
+    } catch {
+      // Audit logging is strictly non-blocking
+    }
+  };
 
   return {
     getEngine: () => engine,
@@ -1321,9 +1388,23 @@ export function createMemloomDispatcher(options?: {
       engine = next;
       dashCache.invalidateAll();
     },
-    listTools: () => TOOLS,
+    listTools: () => {
+      if (options?.exposeAppOnlyTools === true) return TOOLS;
+      if (options?.exposeAppOnlyTools === false) {
+        return TOOLS.filter((t) => !isAppOnlyTool(t));
+      }
+      if (options?.getHostUiContext) {
+        const support = detectHostUiSupport(options.getHostUiContext());
+        if (!support.supportsEmbeddedUi) {
+          return TOOLS.filter((t) => !isAppOnlyTool(t));
+        }
+      }
+      return TOOLS;
+    },
     async callTool(name: string, rawArgs: Record<string, unknown> = {}): Promise<MemloomToolResult> {
       const args = rawArgs ?? {};
+      const startedAt = Date.now();
+      const sourceAgent = resolveCallSourceAgent(args);
       try {
         switch (name) {
           case "memloom_open_workbench": {
@@ -1343,6 +1424,17 @@ export function createMemloomDispatcher(options?: {
                   openBrowser: args.openBrowser !== false,
                 })
               : undefined;
+
+            recordToolAudit({
+              operation: "open_workbench",
+              targetSpace: typeof args.project === "string" ? args.project : undefined,
+              summary: studio
+                ? `Opened Web Studio (${initialTab || "default"}) at ${studio.targetUrl}`
+                : `Opened embedded Studio (${initialTab || "default"})`,
+              sourceAgent,
+              toolName: name,
+              startedAt,
+            });
 
             const payload = buildDashboardPayload(engine, {
               project: typeof args.project === "string" ? args.project : undefined,
@@ -1870,7 +1962,11 @@ export function createMemloomDispatcher(options?: {
               const sync = syncAllRuntimes(engine);
               dashCache.invalidate(["versions", "agents"]);
               const report = await inspectVersionStatus(engine, { checkRemote: false });
-              return asStructured(`Synced ${sync.syncedFiles.length} runtime file(s)`, { sync, report });
+              const summary =
+                sync.syncErrors.length > 0
+                  ? `Synced ${sync.syncedFiles.length} runtime file(s) with ${sync.syncErrors.length} error(s): ${sync.syncErrors.join("; ")}`
+                  : `Synced ${sync.syncedFiles.length} runtime file(s)`;
+              return asStructured(summary, { sync, report });
             }
             if (op === "install_plugin") {
               const platform = normalizePluginPlatform(String(args.platform || ""));
@@ -2032,7 +2128,15 @@ export function createMemloomDispatcher(options?: {
           case "memloom_distill": {
             const rep = await engine.distillToInbox(String(args.text || ""), {
               domain: typeof args.domain === "string" ? args.domain : undefined,
-              sourceAgent: typeof args.sourceAgent === "string" ? args.sourceAgent : "antigravity",
+              sourceAgent,
+            });
+            recordToolAudit({
+              operation: "inbox_add",
+              targetSpace: typeof args.domain === "string" ? args.domain : undefined,
+              summary: `Distilled ${rep.queuedCount} candidate(s) (${rep.modeUsed})`,
+              sourceAgent,
+              toolName: name,
+              startedAt,
             });
             return asStructured(`Distilled ${rep.queuedCount} candidates (${rep.modeUsed})`, rep as unknown as Record<string, unknown>);
           }
@@ -2050,6 +2154,14 @@ export function createMemloomDispatcher(options?: {
             const dir = args.direction === "push" || args.direction === "pull" ? args.direction : "both";
             const rep = await engine.sync.syncNow({ direction: dir });
             dashCache.invalidate(["consolidate", "composition"]);
+            recordToolAudit({
+              operation: "sync",
+              summary: `Cloud sync (${dir}): ${rep.ok ? `ok (pulled=${rep.pulled}, pushed=${rep.pushed})` : "failed"}`,
+              sourceAgent,
+              toolName: name,
+              startedAt,
+              ok: rep.ok,
+            });
             return asStructured(JSON.stringify(rep, null, 2), rep as unknown as Record<string, unknown>);
           }
 
@@ -2139,11 +2251,21 @@ export function createMemloomDispatcher(options?: {
           case "memloom_app_fact_supersede": {
             const res = engine.runtime.supersede(String(args.oldId || ""), String(args.newContent || ""), {
               reason: typeof args.reason === "string" ? args.reason : undefined,
-              sourceAgent: typeof args.sourceAgent === "string" ? args.sourceAgent : "antigravity",
+              sourceAgent,
             });
             if (!res) return asText({ error: "Fact not found" });
             engine.search.rebuildIndex();
             dashCache.invalidate(["consolidate", "composition"]);
+            recordToolAudit({
+              operation: "supersede",
+              targetSpace: res.current.spaceId || res.current.domain,
+              tier: res.current.tier,
+              recordId: res.current.id,
+              summary: `Superseded fact ${res.previous.id} -> ${res.current.content.slice(0, 64)}`,
+              sourceAgent,
+              toolName: name,
+              startedAt,
+            });
             return asStructured("Fact superseded", res as unknown as Record<string, unknown>);
           }
 
@@ -2156,7 +2278,16 @@ export function createMemloomDispatcher(options?: {
               factKind: typeof args.factKind === "string" ? (args.factKind as FactKind) : undefined,
               reason: typeof args.reason === "string" ? args.reason : undefined,
               confidence: typeof args.confidence === "number" ? args.confidence : undefined,
-              sourceAgent: typeof args.sourceAgent === "string" ? args.sourceAgent : "antigravity",
+              sourceAgent,
+            });
+            recordToolAudit({
+              operation: "inbox_add",
+              targetSpace: item.domain,
+              recordId: item.id,
+              summary: `Queued inbox ${item.kind}: ${item.title.slice(0, 64)}`,
+              sourceAgent,
+              toolName: name,
+              startedAt,
             });
             return asStructured("Queued in Inbox", item as unknown as Record<string, unknown>);
           }
@@ -2392,6 +2523,16 @@ export function createMemloomDispatcher(options?: {
               charBudget:
                 typeof args.charBudget === "number" ? args.charBudget : engine.settings.get().contextBudgetChars,
             });
+            recordToolAudit({
+              operation: "compile_view",
+              targetSpace: view.project,
+              summary: `Compiled context (${view.runtimeFacts.length} facts, ${view.relevantDocs.length} notes, ${view.activeTasks.length} tasks)`,
+              hitCount: view.runtimeFacts.length + view.relevantDocs.length,
+              hitIds: [...view.runtimeFacts.map((f) => f.id), ...view.relevantDocs.map((d) => d.id)],
+              sourceAgent,
+              toolName: name,
+              startedAt,
+            });
             return asText(view.renderedMarkdown);
           }
 
@@ -2402,6 +2543,16 @@ export function createMemloomDispatcher(options?: {
               workspacePath: typeof args.workspacePath === "string" ? args.workspacePath : options?.workspacePath,
               kinds: Array.isArray(args.kinds) ? (args.kinds as SearchResultKind[]) : undefined,
               limit: typeof args.limit === "number" ? args.limit : 10,
+            });
+            recordToolAudit({
+              operation: "search",
+              targetSpace: typeof args.project === "string" ? args.project : undefined,
+              summary: `Search "${query.slice(0, 56)}" -> ${hits.length} hit(s)`,
+              hitCount: hits.length,
+              hitIds: hits.map((h) => h.id),
+              sourceAgent,
+              toolName: name,
+              startedAt,
             });
             return asText({ query, count: hits.length, hits });
           }
@@ -2421,10 +2572,20 @@ export function createMemloomDispatcher(options?: {
               project: typeof args.project === "string" ? args.project : undefined,
               tags: Array.isArray(args.tags) ? args.tags.map(String) : undefined,
               sourcePaths: Array.isArray(args.sourcePaths) ? args.sourcePaths.map(String) : undefined,
-              sourceAgent: typeof args.sourceAgent === "string" ? args.sourceAgent : "antigravity",
+              sourceAgent,
             });
             engine.search.rebuildIndex();
             dashCache.invalidate(["consolidate", "composition", "graph", "entities", "skillCandidates"]);
+            recordToolAudit({
+              operation: "save_doc",
+              targetSpace: res.document.spaceId || res.document.project,
+              recordId: res.document.id,
+              summary: `${res.created ? "Created" : "Updated"} note: ${res.document.title.slice(0, 64)}`,
+              redactedCount: res.redactedCount,
+              sourceAgent,
+              toolName: name,
+              startedAt,
+            });
             return asStructured("Note saved", {
               id: res.document.id,
               title: res.document.title,
@@ -2446,8 +2607,31 @@ export function createMemloomDispatcher(options?: {
               anchors: Array.isArray(args.anchors) ? args.anchors.map(String) : undefined,
               tags: Array.isArray(args.tags) ? args.tags.map(String) : undefined,
               importance: typeof args.importance === "number" ? args.importance : 0.8,
-              sourceAgent: typeof args.sourceAgent === "string" ? args.sourceAgent : "antigravity",
+              sourceAgent,
+              channel: defaultChannel,
+              toolName: name,
+              durationMs: Math.max(0, Date.now() - startedAt),
             });
+            if (gateRes.action !== "written") {
+              recordToolAudit({
+                operation: gateRes.action === "queued_inbox" ? "inbox_add" : "remember",
+                targetSpace:
+                  typeof args.spaceId === "string"
+                    ? args.spaceId
+                    : typeof args.project === "string"
+                      ? args.project
+                      : undefined,
+                recordId: gateRes.inboxItem?.id,
+                summary:
+                  gateRes.action === "queued_inbox"
+                    ? `Smart Gate queued (${gateRes.reason || "review"}): ${String(args.content || "").slice(0, 56)}`
+                    : `Rejected readonly write: ${gateRes.reason || "readonly"}`,
+                sourceAgent,
+                toolName: name,
+                startedAt,
+                ok: gateRes.action !== "rejected_readonly",
+              });
+            }
             dashCache.invalidate(["consolidate", "composition", "graph", "entities", "skillCandidates"]);
             return asStructured(`Memory ${gateRes.action}`, gateRes as unknown as Record<string, unknown>);
           }
@@ -2473,10 +2657,19 @@ export function createMemloomDispatcher(options?: {
               priority: typeof args.priority === "string" ? (args.priority as TaskPriority) : undefined,
               nextStep: typeof args.nextStep === "string" ? args.nextStep : undefined,
               blockers: Array.isArray(args.blockers) ? args.blockers.map(String) : undefined,
-              sourceAgent: typeof args.sourceAgent === "string" ? args.sourceAgent : "antigravity",
+              sourceAgent,
             });
             engine.search.rebuildIndex();
             dashCache.invalidate(["graph"]);
+            recordToolAudit({
+              operation: "task_upsert",
+              targetSpace: res.task.project,
+              recordId: res.task.id,
+              summary: `Task [${res.task.status}]: ${res.task.title.slice(0, 64)}`,
+              sourceAgent,
+              toolName: name,
+              startedAt,
+            });
             return asStructured("Task saved", res as unknown as Record<string, unknown>);
           }
 
@@ -2490,10 +2683,19 @@ export function createMemloomDispatcher(options?: {
               decisions: Array.isArray(args.decisions) ? args.decisions.map(String) : undefined,
               openItems: Array.isArray(args.openItems) ? args.openItems.map(String) : undefined,
               touchedFiles: Array.isArray(args.touchedFiles) ? args.touchedFiles.map(String) : undefined,
-              sourceAgent: typeof args.sourceAgent === "string" ? args.sourceAgent : "antigravity",
+              sourceAgent,
             });
             engine.search.rebuildIndex();
             dashCache.invalidate(["graph"]);
+            recordToolAudit({
+              operation: "handoff_save",
+              targetSpace: res.snapshot.project,
+              recordId: res.snapshot.id,
+              summary: `Saved handoff: ${res.snapshot.title.slice(0, 64)}`,
+              sourceAgent,
+              toolName: name,
+              startedAt,
+            });
             return asStructured("Handoff saved", res as unknown as Record<string, unknown>);
           }
 
@@ -2536,6 +2738,14 @@ export function createMemloomDispatcher(options?: {
             if (op === "scan") {
               const rep = engine.antiRot.scanWorkspace(String(args.workspacePath || options?.workspacePath || process.cwd()));
               dashCache.invalidate(["consolidate"]);
+              recordToolAudit({
+                operation: "anti_rot",
+                targetSpace: typeof args.spaceId === "string" ? args.spaceId : undefined,
+                summary: `Anti-Rot scan: ${rep.driftedCount} drifted, ${rep.missingCount} missing, ${rep.suspectStaleCount} suspect_stale`,
+                sourceAgent,
+                toolName: name,
+                startedAt,
+              });
               return asStructured(
                 `Anti-Rot scan complete: ${rep.driftedCount} drifted, ${rep.missingCount} missing, ${rep.suspectStaleCount} suspect_stale`,
                 rep as unknown as Record<string, unknown>,
@@ -2553,6 +2763,14 @@ export function createMemloomDispatcher(options?: {
               }
               dashCache.invalidate(["consolidate"]);
               const remainingCount = engine.antiRot.listAlerts(spaceScope).length;
+              recordToolAudit({
+                operation: "anti_rot",
+                targetSpace: spaceScope,
+                summary: `Anti-Rot heal_all: healed ${healedIds.length}, remaining ${remainingCount}`,
+                sourceAgent,
+                toolName: name,
+                startedAt,
+              });
               return asStructured(
                 `Self-healed ${healedIds.length} drifted anchor(s)`,
                 { healedCount: healedIds.length, healedIds, remainingCount },
@@ -2564,6 +2782,14 @@ export function createMemloomDispatcher(options?: {
                 String(args.id || ""),
               );
               dashCache.invalidate(["consolidate"]);
+              recordToolAudit({
+                operation: "anti_rot",
+                recordId: String(args.id || ""),
+                summary: `Anti-Rot healed ${args.recordKind === "note" ? "note" : "fact"} ${String(args.id || "")}`,
+                sourceAgent,
+                toolName: name,
+                startedAt,
+              });
               return asStructured("Self-healed anchor drift", res as unknown as Record<string, unknown>);
             }
             if (op === "ack") {
@@ -2727,6 +2953,13 @@ export function createMemloomDispatcher(options?: {
             if (op === "import_pack") {
               const rep = engine.pack.importPackZip(path.resolve(String(args.zipPath || "")));
               dashCache.invalidateAll();
+              recordToolAudit({
+                operation: "pack_import",
+                summary: `Imported Mnemon Pack (${rep.runtimeMerged} facts, ${rep.docsMerged} notes)`,
+                sourceAgent,
+                toolName: name,
+                startedAt,
+              });
               return asStructured("Imported Mnemon Pack", rep as unknown as Record<string, unknown>);
             }
             if (op === "update_provider") {
@@ -2756,6 +2989,22 @@ export function createMemloomDispatcher(options?: {
             };
         }
       } catch (error) {
+        if (name !== "memloom_app_dashboard" && name !== "memloom_app_graph") {
+          recordToolAudit({
+            operation: "tool_call",
+            targetSpace:
+              typeof args.project === "string"
+                ? args.project
+                : typeof args.spaceId === "string"
+                  ? args.spaceId
+                  : undefined,
+            summary: `${name} failed: ${String(error).slice(0, 140)}`,
+            sourceAgent,
+            toolName: name,
+            startedAt,
+            ok: false,
+          });
+        }
         return {
           isError: true,
           content: [{ type: "text", text: `Memloom error: ${String(error)}` }],

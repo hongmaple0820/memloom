@@ -15,6 +15,7 @@ import {
   WORKBENCH_RESOURCE_URI,
 } from "./dispatcher.js";
 import { startStudioServer } from "../web/studio-server.js";
+import { normalizeSourceAgent } from "../web/studio-launcher.js";
 
 export { buildDashboardPayload, loadWorkbenchHtml };
 
@@ -52,11 +53,17 @@ export async function runStudioDaemon(argv: string[]): Promise<void> {
   process.once("SIGTERM", shutdown);
 }
 
-export async function startMcpServer(): Promise<void> {
+export async function startMcpServer(argv: string[] = process.argv.slice(2)): Promise<void> {
   let server!: Server;
   let workbenchResourceRead = false;
+  const explicitHostAgent =
+    normalizeSourceAgent(readArgValue(argv, "--agent")) ??
+    normalizeSourceAgent(process.env.MEMLOOM_SOURCE_AGENT);
 
   const dispatcher = createMemloomDispatcher({
+    defaultChannel: "mcp",
+    defaultSourceAgent: explicitHostAgent,
+    getSourceAgent: () => explicitHostAgent ?? normalizeSourceAgent(server?.getClientVersion()?.name),
     getHostUiContext: () => ({
       clientCapabilities: server.getClientCapabilities() as Record<string, unknown> | undefined,
       clientInfo: server.getClientVersion(),

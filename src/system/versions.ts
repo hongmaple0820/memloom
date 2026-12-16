@@ -68,6 +68,8 @@ export interface VersionSyncResult {
   syncedFiles: string[];
   pluginUpdatedDir?: string;
   updatedPlugins: string[];
+  failedPlugins: Array<{ id: string; error: string }>;
+  syncErrors: string[];
   connectedAgents: number;
   unhealthyAgents: number;
   issues: string[];
@@ -475,14 +477,26 @@ export function syncAllRuntimes(
   const homeDir = options?.homeDir ?? os.homedir();
   const syncedFiles: string[] = [];
   const updatedPlugins: string[] = [];
+  const failedPlugins: Array<{ id: string; error: string }> = [];
+  const syncErrors: string[] = [];
 
-  const mcpRes = resolveSharedMcpBinary(engine.paths.home);
-  syncedFiles.push(mcpRes.mcpScript);
-  const sharedUi = path.join(engine.paths.home, "ui", "workbench.html");
-  if (fs.existsSync(sharedUi)) syncedFiles.push(sharedUi);
+  try {
+    const mcpRes = resolveSharedMcpBinary(engine.paths.home);
+    syncedFiles.push(mcpRes.mcpScript);
+    const sharedUi = path.join(engine.paths.home, "ui", "workbench.html");
+    if (fs.existsSync(sharedUi)) syncedFiles.push(sharedUi);
+  } catch (err) {
+    const msg = `Shared MCP/UI sync failed: ${err instanceof Error ? err.message : String(err)}`;
+    syncErrors.push(msg);
+  }
 
-  const hookRes = resolveSharedHookBinary(engine.paths.home);
-  syncedFiles.push(hookRes.hookScript);
+  try {
+    const hookRes = resolveSharedHookBinary(engine.paths.home);
+    syncedFiles.push(hookRes.hookScript);
+  } catch (err) {
+    const msg = `Shared Hook sync failed: ${err instanceof Error ? err.message : String(err)}`;
+    syncErrors.push(msg);
+  }
 
   let pluginUpdatedDir: string | undefined;
   const plugins = inspectAllPlugins(homeDir);
@@ -492,8 +506,10 @@ export function syncAllRuntimes(
       try {
         pluginUpdatedDir = options.installPluginFn(p.installDir);
         updatedPlugins.push(p.id);
-      } catch {
-        // ignore if bundle missing
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : String(err);
+        failedPlugins.push({ id: p.id, error: reason });
+        syncErrors.push(`${p.name}: ${reason}`);
       }
       continue;
     }
@@ -507,8 +523,10 @@ export function syncAllRuntimes(
         });
         if (p.id === "antigravity") pluginUpdatedDir = res.pluginDir;
         updatedPlugins.push(p.id);
-      } catch {
-        // ignore missing platform bundle in packaged subset
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : String(err);
+        failedPlugins.push({ id: p.id, error: reason });
+        syncErrors.push(`${p.name}: ${reason}`);
       }
     }
   }
@@ -522,9 +540,14 @@ export function syncAllRuntimes(
     syncedFiles,
     pluginUpdatedDir,
     updatedPlugins,
+    failedPlugins,
+    syncErrors,
     connectedAgents: connected.length,
     unhealthyAgents: unhealthy.length,
-    issues: unhealthy.flatMap((c) => c.issues.map((i) => `${c.name}: ${i}`)),
+    issues: [
+      ...unhealthy.flatMap((c) => c.issues.map((i) => `${c.name}: ${i}`)),
+      ...syncErrors,
+    ],
   };
 }
 

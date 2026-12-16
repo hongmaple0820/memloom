@@ -628,6 +628,7 @@ function patchStandardMcpServersJson(
   nodeBin: string,
   mcpScript: string,
   extraFields?: Record<string, unknown>,
+  sourceAgent?: SupportedAgentId,
 ): string | undefined {
   const backupPath = backupOnce(configPath);
   const root = readJsonOrJsonc(configPath);
@@ -639,7 +640,8 @@ function patchStandardMcpServersJson(
     servers.memloom = {
       ...(extraFields ?? {}),
       command: nodeBin,
-      args: [mcpScript],
+      args: sourceAgent ? [mcpScript, "--agent", sourceAgent] : [mcpScript],
+      ...(sourceAgent ? { env: { MEMLOOM_SOURCE_AGENT: sourceAgent } } : {}),
     };
   } else {
     delete servers.memloom;
@@ -928,7 +930,8 @@ export function patchOrcaPluginMcp(pluginDir: string, nodeBin: string, mcpScript
   filtered.push({
     name: "memloom",
     command: nodeBin,
-    args: [mcpScript],
+    args: [mcpScript, "--agent", "orca"],
+    env: { MEMLOOM_SOURCE_AGENT: "orca" },
   });
   contributes.mcpServers = filtered;
   root.contributes = contributes;
@@ -956,7 +959,7 @@ export function configureAgent(
     case "claude-code": {
       const cfg = path.join(homeDir, ".claude.json");
       const claudeMd = path.join(homeDir, ".claude", "CLAUDE.md");
-      const bak = patchStandardMcpServersJson(cfg, action, nodeBin, mcpScript, { type: "stdio" });
+      const bak = patchStandardMcpServersJson(cfg, action, nodeBin, mcpScript, { type: "stdio" }, "claude-code");
       if (action === "connect") upsertFencedBlock(claudeMd, MD_FENCE_START, MD_FENCE_END, SHARED_RULE_SNIPPET);
       else removeFencedBlock(claudeMd, MD_FENCE_START, MD_FENCE_END);
       const hookCfg = attachHooks || action === "disconnect" ? patchClaudeCodeHooks(homeDir, action, nodeBin, hookScript) : undefined;
@@ -982,7 +985,7 @@ export function configureAgent(
           HASH_FENCE_START,
           "[mcp_servers.memloom]",
           `command = ${JSON.stringify(nodeBin)}`,
-          `args = [${JSON.stringify(mcpScript)}]`,
+          `args = [${JSON.stringify(mcpScript)}, "--agent", "codex"]`,
           HASH_FENCE_END,
         ].join("\n");
         upsertFencedBlock(cfg, HASH_FENCE_START, HASH_FENCE_END, block);
@@ -1006,7 +1009,7 @@ export function configureAgent(
       const cfg = path.join(homeDir, ".zcode", "mcp.json");
       const agentsMd = path.join(homeDir, ".zcode", "AGENTS.md");
       const zcodePluginTarget = path.join(homeDir, ".zcode", "plugins", "memloom");
-      const bak = patchStandardMcpServersJson(cfg, action, nodeBin, mcpScript);
+      const bak = patchStandardMcpServersJson(cfg, action, nodeBin, mcpScript, undefined, "zcode");
       let pluginAttached = false;
       if (action === "connect") {
         upsertFencedBlock(agentsMd, MD_FENCE_START, MD_FENCE_END, SHARED_RULE_SNIPPET);
@@ -1053,6 +1056,8 @@ export function configureAgent(
           `        command: ${JSON.stringify(nodeBin)}`,
           "        args:",
           `          - ${JSON.stringify(mcpScript)}`,
+          '          - "--agent"',
+          '          - "deepseek-harness"',
           "        toolCallTimeoutMs: 60000",
           "        failOnStartupError: false",
           HASH_FENCE_END,
@@ -1083,7 +1088,7 @@ export function configureAgent(
     case "gemini-cli": {
       const cfg = path.join(homeDir, ".gemini", "settings.json");
       const geminiMd = path.join(homeDir, ".gemini", "GEMINI.md");
-      const bak = patchStandardMcpServersJson(cfg, action, nodeBin, mcpScript);
+      const bak = patchStandardMcpServersJson(cfg, action, nodeBin, mcpScript, undefined, "gemini-cli");
       if (action === "connect") upsertFencedBlock(geminiMd, MD_FENCE_START, MD_FENCE_END, SHARED_RULE_SNIPPET);
       else removeFencedBlock(geminiMd, MD_FENCE_START, MD_FENCE_END);
       const hookCfg = attachHooks || action === "disconnect" ? patchGeminiCliHooks(homeDir, action, nodeBin, hookScript) : undefined;
@@ -1115,7 +1120,7 @@ export function configureAgent(
       if (action === "connect") {
         mcp.memloom = {
           type: "local",
-          command: [nodeBin, mcpScript],
+          command: [nodeBin, mcpScript, "--agent", "opencode"],
           enabled: true,
         };
         filteredPlugins.push(options?.pluginSpec || OPENCODE_PLUGIN_NPM_SPEC);
@@ -1152,7 +1157,7 @@ export function configureAgent(
           name: "memloom",
           transport: "stdio",
           command: nodeBin,
-          args: [mcpScript],
+          args: [mcpScript, "--agent", "magpie"],
           agents: [],
         });
       } else {
@@ -1187,7 +1192,7 @@ export function configureAgent(
         workbuddy: path.join(homeDir, ".workbuddy", "mcp.json"),
       };
       const cfg = cfgMap[agentId];
-      const bak = patchStandardMcpServersJson(cfg, action, nodeBin, mcpScript);
+      const bak = patchStandardMcpServersJson(cfg, action, nodeBin, mcpScript, undefined, agentId);
       let hookCfg: string | undefined;
       if (attachHooks || action === "disconnect") {
         if (agentId === "cursor") {

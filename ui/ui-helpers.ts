@@ -191,7 +191,27 @@ export interface DashboardPayload {
     spilledCount?: number;
     hitCount?: number;
     sourceAgent: string;
+    toolName?: string;
+    channel?: string;
+    durationMs?: number;
+    ok?: boolean;
   }>;
+  auditStats?: {
+    totalReceipts: number;
+    uniqueHosts: number;
+    errorCount: number;
+    byHost: Array<{
+      sourceAgent: string;
+      totalCalls: number;
+      readCalls: number;
+      writeCalls: number;
+      errorCalls: number;
+      lastActiveAt: string;
+      channels: string[];
+      lastOperation: string;
+    }>;
+    byChannel: Record<string, number>;
+  };
   embeddingApiKeyConfigured?: boolean;
   llmStatus?: {
     provider: string;

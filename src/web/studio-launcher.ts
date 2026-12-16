@@ -76,6 +76,32 @@ export function normalizeStudioTab(raw?: string): string | undefined {
 }
 
 /**
+ * 将宿主客户端名称、CLI 参数或环境变量归一化为标准 `sourceAgent` 标识。
+ */
+export function normalizeSourceAgent(raw?: string): string | undefined {
+  if (!raw || typeof raw !== "string") return undefined;
+  const clean = raw.trim().toLowerCase();
+  if (!clean) return undefined;
+  if (/claude[-_\s]?code|^claude$/i.test(clean)) return "claude-code";
+  if (/antigravity|\bagy\b/i.test(clean)) return "antigravity";
+  if (/deepseek[-_\s]?harness|^dsh$|^dsh[-_\s]?(memloom|mcp|desktop|client)/i.test(clean)) {
+    return "deepseek-harness";
+  }
+  if (/^orca$|orca[-_\s]?(plugin|worker|desktop|app)|stablyai\/orca/i.test(clean)) return "orca";
+  if (/zcode|z\.ai/i.test(clean)) return "zcode";
+  if (/codex/i.test(clean)) return "codex";
+  if (/opencode/i.test(clean)) return "opencode";
+  if (/magpie/i.test(clean)) return "magpie";
+  if (/cursor/i.test(clean)) return "cursor";
+  if (/gemini[-_\s]?cli/i.test(clean)) return "gemini-cli";
+  if (/^trae(-cn)?$/i.test(clean)) return "trae";
+  if (/codebuddy/i.test(clean)) return "codebuddy";
+  if (/workbuddy/i.test(clean)) return "workbuddy";
+  if (/^(memloom[-_\s]?)?(web[-_\s]?)?studio$/i.test(clean)) return "studio";
+  return clean.replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || undefined;
+}
+
+/**
  * 根据 MCP 握手能力与客户端名称判断宿主是否支持内嵌 MCP Apps (`ui://`) 面板。
  */
 export function detectHostUiSupport(ctx?: HostUiContext): HostUiSupportResult {
