@@ -1,5 +1,5 @@
 window.MEMLOOM_DOC_SEARCH = {
-  "version": "5.0.14",
+  "version": "5.0.15",
   "platforms": [
     {
       "id": "antigravity",
@@ -57,17 +57,17 @@ window.MEMLOOM_DOC_SEARCH = {
   "docs": [
     {
       "slug": "tutorials",
-      "hash": "79da951caae126c6ba1fed4ae25fcfe53ad5bb73f90d834d5fd27fdf9c8728c6",
+      "hash": "8366755b6eee815527ce0d474e853b659ce3dde8fdd394bf2a3d31142ef42254",
       "titleZh": "教程",
       "titleEn": "Tutorials",
       "sections": [
         {
           "heading": "教程 / Tutorials",
           "headingIndex": 0,
-          "text": "适用版本：v5.0.14（Studio v5.8）· 运行时： Node.js >= 20 （与 package.json 的 engines 一致） 站内阅读：https://hongmaple0820.github.io/memloom/#learn · 常见问题：FAQ.md 每一节都按同一个结构写： 前置条件 → 可直接复制的命令 → 预期结果 → 注意事项 / 回滚 。命令里的 memloom 指 npx -y @hongmaple0820/memloom；已全局安装时可以直接写 memloom。",
+          "text": "适用版本：v5.0.15（Studio v5.8）· 运行时： Node.js >= 20 （与 package.json 的 engines 一致） 站内阅读：https://hongmaple0820.github.io/memloom/#learn · 常见问题：FAQ.md 每一节都按同一个结构写： 前置条件 → 可直接复制的命令 → 预期结果 → 注意事项 / 回滚 。命令里的 memloom 指 npx -y @hongmaple0820/memloom；已全局安装时可以直接写 memloom。",
           "platforms": [],
           "versions": [
-            "5.0.14",
+            "5.0.15",
             "5.8"
           ]
         },
@@ -172,7 +172,7 @@ window.MEMLOOM_DOC_SEARCH = {
         {
           "heading": "命令 / Commands",
           "headingIndex": 19,
-          "text": "体检与版本诊断 npx -y @hongmaple0820/memloom doctor npx -y @hongmaple0820/memloom version --remote --json 离线安装（Windows PowerShell） install.ps1 -Platform antigravity -ZipPath .\\memloom-antigravity-v5.0.14.zip 离线安装（macOS / Linux） ./install.sh antigravity --zip ./memloom-antigravity-v5.0.14.zip 离线分发打包与一致性校验 npm run package:release cd dist/release cat manifest.json # 结构化产物清单：文件名、字节大小、SHA-256 sha256sum -c SHA256SUMS.txt Get-FileHash -Algorithm SHA256 .\\memloom-antigravity-v5.0.14.zip # Windows PowerShell 本地文档健康门禁（发版前必跑） npm run docs:health",
+          "text": "体检与版本诊断 npx -y @hongmaple0820/memloom doctor npx -y @hongmaple0820/memloom version --remote --json 离线安装（Windows PowerShell） install.ps1 -Platform antigravity -ZipPath .\\memloom-antigravity-v5.0.15.zip 离线安装（macOS / Linux） ./install.sh antigravity --zip ./memloom-antigravity-v5.0.15.zip 离线分发打包与一致性校验 npm run package:release cd dist/release cat manifest.json # 结构化产物清单：文件名、字节大小、SHA-256 sha256sum -c SHA256SUMS.txt Get-FileHash -Algorithm SHA256 .\\memloom-antigravity-v5.0.15.zip # Windows PowerShell 本地文档健康门禁（发版前必跑） npm run docs:health",
           "platforms": [
             "antigravity"
           ],
@@ -306,17 +306,17 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "readme",
-      "hash": "b33bc3393023e6586a8435300c6f5c6969631ee78ea8b85a382344fb062e1539",
+      "hash": "60775e8b61df2705ace7b207d4d9be9cc7b544d9e131bc7696f93536d2ccb522",
       "titleZh": "项目说明",
       "titleEn": "README",
       "sections": [
         {
-          "heading": "Memloom v5.0.14 (Studio v5.8)",
+          "heading": "Memloom v5.0.15 (Studio v5.8)",
           "headingIndex": 0,
           "text": "English 简体中文 作者： 鸿枫 / hongmaple · 上游仓库： github.com/hongmaple0820/memloom 许可证： Memloom 社区许可协议 v2.0（使用发布的制品免费，含商业使用；源码商用需付费授权） 官网 / 文档： https://hongmaple0820.github.io/memloom/ · 问题反馈： https://github.com/hongmaple0820/memloom/issues · 商业授权： 2496155694@qq.com 更新日志： CHANGELOG.md · 官网 #changelog · 更新路线图： ROADMAP.md · 官网 #roadmap 教程： TUTORIALS.md · 官网 #learn · 常见问题： FAQ.md · 官网 #faq · 站内文档 / 留言： 官网 #guestbook",
           "platforms": [],
           "versions": [
-            "5.0.14",
+            "5.0.15",
             "5.8"
           ]
         },
@@ -374,14 +374,14 @@ window.MEMLOOM_DOC_SEARCH = {
           "versions": []
         },
         {
-          "heading": "核心架构特性（v5.0.14 / Studio v5.8）",
+          "heading": "核心架构特性（v5.0.15 / Studio v5.8）",
           "headingIndex": 8,
           "text": "零 SQLite 纯文件存储与一键作用域切换（Node >= 20） ： 自动探测与无损切换（ /.memloom-root.json） ：优先自动挂载已存在的 /.mnemon（否则使用 /.memloom），支持在 auto、global-mnemon、global-memloom、workspace（.mnemon）、workspaces（workspaces/<hash>）与 custom 之间无损切换。 100% 兼容 dsh-mnemon ：严格双向兼容 v1 runtime/memories.json、USER.md / MEMORY.md（\\n§\\n）、documents/index.json + 9 字段 YAML frontmatter .md 与 data/.dsh-memory-bodies.json，同时将演进谱系、活力度与治理状态独立存放在 state/memloom/。 三层混合召回（strict-v1 质量门控）与 Anti-Rot 2.0 批量自愈 ： Level 1（零密钥纯本地） ：纯 JS 增量 Okapi BM25 + NFKC 中英文双字分词 + 256 维本地语义向量 + 一跳 [[wikilink]] 图谱扩散激活 + 负反馈感知艾宾浩斯记忆活力衰减。 Level 2（可选稠密向量） ：支持本地 Ollama （/api/embed）或 OpenAI 兼容接口 （/v1/embeddings）后台异步补全稠密向量（state/memloom/embeddings/）。 Level 3（可选外部记忆服务） ：可插拔对接 mem0、openviking、hindsight、supermemory。 Anti-Rot 2.0 防腐与批量自愈（v5.7） ：持续校验记忆锚点中的文件路径、#SymbolName 符号与 Git 高频变更热点；支持 heal all 一键批量自愈迁移路径，以及收件箱 accept all / dismiss all 批量治理。 模块化 Preact Studio v5.7 / v5.8 与跨 Agent 浏览器自动降级 ： 固定顶栏外壳与窄窗精修（v5.7 / v5.8） ：顶部功能工具栏与技能市场筛选栏独立固定不随列表滚动，新增 ErrorBoundary 视图级容错与窄侧边栏自适应布局。 百倍分片缓存 + ETag 增量同步 + 虚拟列表（v5.7 / v5.8） ：仪表盘重型分片（图谱、实体、备份、技能候选）按 epoch 智能缓存与即时失效；支持 dashboardVersion + ifNoneMatch 零重绘短路同步，搭配零依赖 VirtualList 应对海量记忆与技能条目。 分屏 Markdown 编辑器与批量操作（v5.8） ：知识档案支持实时分屏编辑与预览；L0–L3 运行时记忆支持批量置顶、取消置顶、升降层与删除（memloom app runtime batch）。 跨端可视化自动降级 ：单文件 CSP 洁净包（dist/ui/workbench.html），集成实时 SSE 回合动态、中英双语与浅色/深色/系统主题；无内嵌面板宿主自动拉起独立单实例回环 Web Studio（--studio-daemon，支持空闲自动退出与 #tab 深链跳转）。 开放技能市场 2.0 与非退步评测门控 ： 完整维护 skills/ 台账（ledger.json、evals.json、30 版 versions/ 快照与 trash/），支持关联对话证据、评测集非退步校验，以及对接 skills.sh / GitHub / /.well-known/agent-skills/index.json 进行 SHA-256 校验安装。 市场 2.0 升级（v5.7 /",
           "platforms": [
             "dsh"
           ],
           "versions": [
-            "5.0.14",
+            "5.0.15",
             "5.8",
             "5.7"
           ]
@@ -442,7 +442,7 @@ window.MEMLOOM_DOC_SEARCH = {
         {
           "heading": "方式三：GitHub Releases 交互式脚本 & 离线 ZIP 包安装（支持断网环境）",
           "headingIndex": 13,
-          "text": "预构建自包含插件包、SHA256SUMS.txt 与结构化产物清单 manifest.json（记录每个 ZIP 的文件名、字节大小与 SHA-256）可通过 GitHub Releases 在线拉取，也可下载后在完全断网的内网机器上离线安装。安装脚本会在解压前按清单校验每个 ZIP 的大小与哈希，发现被篡改或不完整的包会直接中止并给出各平台校验命令；无参数在交互终端运行 install.ps1 / install.sh 会自动扫描本机已装 Agent 并提供编号多选菜单；加 -Yes / --yes 可静默安装： 离线 ZIP 包安装（零网络依赖）： Windows (PowerShell) —— 交互选择菜单 / 静默模式 / 指定单个 ZIP： .\\scripts\\install.ps1 -OfflineDir .\\release .\\scripts\\install.ps1 -OfflineDir .\\release -Yes .\\scripts\\install.ps1 -Platform antigravity -ZipPath .\\memloom-antigravity-v5.0.14.zip macOS / Linux (Bash) —— 交互选择菜单 / 静默模式 / 指定单个 ZIP： bash ./scripts/install.sh --offline-dir ./release bash ./scripts/install.sh --offline-dir ./release --yes bash ./scripts/install.sh antigravity --zip ./memloom-antigravity-v5.0.14.zip 或直接使用 Memloom CLI 离线安装： memloom install-plugin antigravity --from-zip ./memloom-antigravity-v5.0.14.zip memloom install-plugin all --offline-dir ./release 在线一键安装 & Claude Code 市场源： Windows (PowerShell) —— 交互式编号菜单（加 -Yes 静默自动检测，或指定 -Platform <host>）： & ([scriptblock]::Create((irm https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.ps1))) & ([scriptblock]::Create((irm https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.ps1))) -Yes macOS / Linux (Bash) —— 交互菜单或管道静默模式： curl -fsSL https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.sh -o install-memloom.sh && bash install-memloom.sh curl -fsSL https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.sh bash -s -- --yes Claude Code —— 直接添加 GitHub 仓库为原生插件市场源： /plugin marketplace add hongmaple0820/memloom",
+          "text": "预构建自包含插件包、SHA256SUMS.txt 与结构化产物清单 manifest.json（记录每个 ZIP 的文件名、字节大小与 SHA-256）可通过 GitHub Releases 在线拉取，也可下载后在完全断网的内网机器上离线安装。安装脚本会在解压前按清单校验每个 ZIP 的大小与哈希，发现被篡改或不完整的包会直接中止并给出各平台校验命令；无参数在交互终端运行 install.ps1 / install.sh 会自动扫描本机已装 Agent 并提供编号多选菜单；加 -Yes / --yes 可静默安装： 离线 ZIP 包安装（零网络依赖）： Windows (PowerShell) —— 交互选择菜单 / 静默模式 / 指定单个 ZIP： .\\scripts\\install.ps1 -OfflineDir .\\release .\\scripts\\install.ps1 -OfflineDir .\\release -Yes .\\scripts\\install.ps1 -Platform antigravity -ZipPath .\\memloom-antigravity-v5.0.15.zip macOS / Linux (Bash) —— 交互选择菜单 / 静默模式 / 指定单个 ZIP： bash ./scripts/install.sh --offline-dir ./release bash ./scripts/install.sh --offline-dir ./release --yes bash ./scripts/install.sh antigravity --zip ./memloom-antigravity-v5.0.15.zip 或直接使用 Memloom CLI 离线安装： memloom install-plugin antigravity --from-zip ./memloom-antigravity-v5.0.15.zip memloom install-plugin all --offline-dir ./release 在线一键安装 & Claude Code 市场源： Windows (PowerShell) —— 交互式编号菜单（加 -Yes 静默自动检测，或指定 -Platform <host>）： & ([scriptblock]::Create((irm https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.ps1))) & ([scriptblock]::Create((irm https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.ps1))) -Yes macOS / Linux (Bash) —— 交互菜单或管道静默模式： curl -fsSL https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.sh -o install-memloom.sh && bash install-memloom.sh curl -fsSL https://raw.githubusercontent.com/hongmaple0820/memloom/main/scripts/install.sh bash -s -- --yes Claude Code —— 直接添加 GitHub 仓库为原生插件市场源： /plugin marketplace add hongmaple0820/memloom",
           "platforms": [
             "antigravity",
             "claude"
@@ -563,17 +563,17 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "roadmap",
-      "hash": "338ec6736898ef742706d93317443b680a18647045f403890dc0f45cedbf263b",
+      "hash": "f83ab7c95c327620536b904a296302bd53b57a8560adc852a3a3b8c55d3ee4b7",
       "titleZh": "更新路线图",
       "titleEn": "Roadmap",
       "sections": [
         {
           "heading": "更新路线图 / Roadmap",
           "headingIndex": 0,
-          "text": "最后更新：2026-12-17 · 当前版本：v5.0.14 路线图表达方向而非合同；已完成项记录在 CHANGELOG.md，官网同步展示在 hongmaple0820.github.io/memloom/#roadmap。",
+          "text": "最后更新：2026-12-17 · 当前版本：v5.0.15 路线图表达方向而非合同；已完成项记录在 CHANGELOG.md，官网同步展示在 hongmaple0820.github.io/memloom/#roadmap。",
           "platforms": [],
           "versions": [
-            "5.0.14"
+            "5.0.15"
           ]
         },
         {
@@ -662,7 +662,7 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "changelog",
-      "hash": "60f53b91545df4c32cc27f9f2e89551d8819e2c06d353a1c5a040c948c073702",
+      "hash": "f79e47604fd37c66c198499394de202eef5552875365a135b8ab65cac5004b1b",
       "titleZh": "版本更新说明",
       "titleEn": "Changelog",
       "sections": [
@@ -690,6 +690,20 @@ window.MEMLOOM_DOC_SEARCH = {
         {
           "heading": "中文",
           "headingIndex": 5,
+          "text": "安全扫描误报治理（技能静态审计重构） ：将 runStaticSecurityAudit 中远程管道执行检测重构为基于词元拆分的 hasRemotePipeToShell（src/skills/market.ts），移除源码与压缩产物中触发插件市场扫描器「下载并运行代码」误报的字面量正则与告警文案，同时保持对 curl/wget sh/bash/pwsh/iex 的完整拦截能力。 UI 构建产物不可见字符转义 ：在 scripts/build-ui.mjs 保留 UTF-8 中文界面的同时，将第三方库（如 Zod v4 波斯语本地化串）带入的零宽/双向控制字符（如 U+200C）转义为标准 \\uXXXX，彻底消除 workbench.html 与 page/app.js 被误报「隐藏文字」的问题，并新增构建产物回归断言测试。",
+          "platforms": [],
+          "versions": []
+        },
+        {
+          "heading": "English",
+          "headingIndex": 6,
+          "text": "Security scanner false-positive cleanup (static skill audit refactor) : refactored remote pipe-to-shell detection in runStaticSecurityAudit into token-based hasRemotePipeToShell (src/skills/market.ts), removing literal regex and warning text that triggered plugin-scanner \"download and execute\" false positives in minified bundles while preserving full detection for curl/wget sh/bash/pwsh/iex. Invisible Unicode escaping in UI bundles : updated scripts/build-ui.mjs to escape zero-width and bidi control characters (such as U+200C from third-party Zod v4 Persian locale strings) as \\uXXXX while keeping UTF-8 CJK UI strings intact, eliminating \"hidden text\" false positives in workbench.html and page/app.js with regression test coverage.",
+          "platforms": [],
+          "versions": []
+        },
+        {
+          "heading": "中文",
+          "headingIndex": 8,
           "text": "编译期版本注入与全平台清单识别 ：为全部 7 处 esbuild 单文件产物注入 MEMLOOM BUILD VERSION ，统一识别核心包、DSH / Magpie / OpenCode / Orca / ZCode / Claude / CodeBuddy 清单及 .memloom-install.json，根治共享运行时 /.mnemon/bin/memloom-mcp.mjs 与各宿主插件误报 v5.0.0 的问题；去除 Orca orca-plugin.json 误报漂移。 面板在线拉包升级与跨端自愈 ：新增 syncAndUpgradeAll、installPlatformPluginAsync 与 downloadVerifiedReleaseAsset（强制校验 GitHub Release manifest.json 的字节大小与 SHA-256，支持 SHA256SUMS.txt 回退与镜像容灾），在缺少本地 dist/ 时也能通过 Studio 面板「一键更新与同步」和插件卡片完成升级与自愈；新增 stagedVersion 与重启生效提示。 多平台插件双语 README 与文档门禁 ：为 9 大平台插件包自动生成带静态资源的中英双语 README，并在 docs:health 新增 plugin-readmes 契约与 tarball 校验。",
           "platforms": [
             "zcode",
@@ -706,7 +720,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "English",
-          "headingIndex": 6,
+          "headingIndex": 9,
           "text": "Build-time version injection & cross-host manifest resolution : injected MEMLOOM BUILD VERSION across all seven esbuild targets and unified directory manifest scanning for core, DSH / Magpie / OpenCode / Orca / ZCode / Claude / CodeBuddy manifests and .memloom-install.json, eliminating v5.0.0 misreporting in standalone /.mnemon/bin/memloom-mcp.mjs and host bundles while removing false Orca orca-plugin.json drift. Verified online upgrades & cross-host self-healing in Studio : added syncAndUpgradeAll, installPlatformPluginAsync, and downloadVerifiedReleaseAsset (fail-closed manifest.json byte-size + SHA-256 checks with SHA256SUMS.txt fallback and GitHub mirror failover) so 1-Click Update & Sync and plugin cards work even without a local dist/ source directory, plus stagedVersion and host-restart indicators. Bilingual plugin READMEs & docs health gate : generated bilingual READMEs with assets for all 9 platform bundles and added plugin-readmes verification in docs:health plus tarball checks.",
           "platforms": [
             "zcode",
@@ -723,7 +737,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "中文",
-          "headingIndex": 8,
+          "headingIndex": 11,
           "text": "跨端审计、来源归属与工具过滤（Phase 2） ：扩展 TurnAuditStore 审计回执（工具名、通道、耗时、成功态与按宿主/通道聚合），全端统一归一化 sourceAgent（Claude Code / Antigravity / DSH / Orca / Studio / CLI）并在四端接入配置注入 --agent 与 MEMLOOM SOURCE AGENT（修复 Antigravity 安装时覆盖 mcp config.json 丢失参数缺陷）；对非 MCP Apps 宿主自动隐藏 APP ONLY 工具，Studio Inspector 新增跨宿主活动卡与宿主/通道/操作筛选。 官网 ：新增「更新路线图 / Roadmap」与「版本更新说明 / Changelog」板块，导航直达，中英双语，数据由 docs/releases.js 单一维护。 路线图状态同步 ：路线图新增「已交付 / Delivered」区块，官网与 ROADMAP.md 的 Now 阶段同步为当前主线批次（文档站检索、离线包清单与校验提示）。 文档站检索 ：官网新增纯前端全文检索，覆盖教程、FAQ、README、路线图、更新日志与发版指南 6 篇文档的 90 个段落；支持多关键词 AND 与高亮、13 平台筛选、版本筛选、空态/就绪态提示，结果经 #doc/<slug> <索引> 深链直达阅读器对应标题并高亮定位。 离线包清单与校验提示 ：npm run package:release 在 SHA256SUMS.txt 之外输出确定性的 manifest.json（版本、tag 与每个 ZIP 的平台、文件名、字节大小、SHA-256）；install.sh / install.ps1 在 --zip、--offline-dir 与在线三种模式下解压前校验大小与哈希，发现被篡改、不完整或不在清单中的 ZIP 立即中止并打印 sha256sum -c / Get-FileHash / certutil -hashfile 校验命令与重新下载地址；旧包无清单时回退到 SHA256SUMS.txt。发版脚本、GitHub Actions 与官网/教程/发版文档同步更新。 交互式 CLI 2.0 ：memloom 无参数进入品牌化交互中心；setup 向导增加品牌横幅（版本、作者、官网、协议）、步骤进度与结果摘要；update / uninstall 在 TTY 下改为「预览 → 确认 → 执行 → 总结」流程，非 TTY 保持纯 JSON 输出。 开源规范 ：补充官网路线图/更新日志与交互式安装/更新/卸载体验的规范条款。 站内文档中心 ：新增双语教程（TUTORIALS.md）、FAQ（FAQ.md）与零依赖 Markdown 阅读器（#doc/<slug> 深链、目录、代码复制、图片放大），README / LICENSE / ROADMAP / CHANGELOG / 发版指南均可站内阅读。 在线留言与访问统计 ：留言板读取真实 GitHub Issues（guestbook 标签），发布走预填 Issue；页脚接入 Vercount 主备端点的聚合访问计数，两端不可用时明确降级为 —。 文档质量门禁 ：新增 docs:health（i18n 对齐、DOM 契约、CLI 命令契约、教程四要素、发版同步、清单哈希），build 自动预渲染文档，release:check 与发版流程强制校验。",
           "platforms": [
             "antigravity",
@@ -735,7 +749,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "English",
-          "headingIndex": 9,
+          "headingIndex": 12,
           "text": "Cross-host audit, source attribution & tool filtering (Phase 2) : extended TurnAuditStore audit receipts (tool name, channel, duration, status, and host/channel rollups), normalized sourceAgent across Claude Code / Antigravity / DSH / Orca / Studio / CLI, propagated --agent and MEMLOOM SOURCE AGENT across host configs (fixing an Antigravity install overwrite bug in mcp config.json), hid APP ONLY tools on non-MCP-Apps hosts, and added host activity cards plus host/channel/operation filters in Studio Inspector. Website : added Roadmap and Changelog sections with bilingual content driven by a single docs/releases.js data file. Roadmap sync : the roadmap now renders a Delivered block and both the site and ROADMAP.md mark the current mainline batch (docs search, offline bundle manifest) as shipped. Docs search : pure-front-end full-text search across 90 sections of six documents (tutorials, FAQ, README, roadmap, changelog, release guide), with AND keywords + highlighting, 13-platform and version filters, idle/empty states, and #doc/<slug> <index> deep links that scroll the reader to the matching heading. Offline bundle manifest & verification hints : npm run package:release emits a deterministic manifest.json next to SHA256SUMS.txt (version, tag, and per-ZIP platform, file name, byte size and SHA-256); install.sh / install.ps1 verify size and hash before extracting in --zip, --offline-dir and online modes, aborting on tampered, incomplete or unlisted archives with sha256sum -c / Get-FileHash / certutil -hashfile hints and a re-download URL, while falling back to SHA256SUMS.txt f",
           "platforms": [
             "antigravity",
@@ -747,7 +761,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "中文",
-          "headingIndex": 11,
+          "headingIndex": 14,
           "text": "新增 Orca v2 原生侧边栏面板插件 （orca 平台，随 install-plugin orca 安装），修复 Studio 空闲竞态。 新增零依赖 13 Agent 交互式安装向导 （memloom setup）与 install.ps1 / install.sh 交互式多选菜单。 Studio v5.8 ：ETag ifNoneMatch 增量同步 + 分区缓存、VirtualList 虚拟列表、分屏 Markdown 编辑器、批量操作与窄窗适配。 Studio v5.7 ：固定顶栏交互、Skill Market 2.0、批量自愈与面板布局打磨。 官网版本占位符 [data-version] 全量绑定 package.json，截图更新为 6 张实机图版。",
           "platforms": [
             "orca"
@@ -759,7 +773,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "English",
-          "headingIndex": 12,
+          "headingIndex": 15,
           "text": "Added the Orca v2 native sidebar panel plugin (orca platform via install-plugin orca) and fixed a Studio idle race. Added a zero-dependency 13-agent interactive setup wizard (memloom setup) plus interactive multi-select menus in install.ps1 / install.sh. Studio v5.8 : ETag ifNoneMatch incremental sync with section cache, VirtualList, split Markdown editor, batch operations and narrow-pane polish. Studio v5.7 : fixed-shell sticky toolbars, Skill Market 2.0, batch self-healing and layout refinements. Bound every [data-version] placeholder on the website to package.json and refreshed the six Studio plates.",
           "platforms": [
             "orca"
@@ -771,7 +785,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "中文",
-          "headingIndex": 14,
+          "headingIndex": 17,
           "text": "对齐 DSH Cordis webServer 扩展方式，补全错误详情。 修正 Magpie 页面标题与启动器超时处理。",
           "platforms": [
             "dsh",
@@ -781,7 +795,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "English",
-          "headingIndex": 15,
+          "headingIndex": 18,
           "text": "Aligned the DSH Cordis webServer extension contract and surfaced richer error details. Fixed the Magpie page title and launcher timeout handling.",
           "platforms": [
             "dsh",
@@ -791,7 +805,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "中文",
-          "headingIndex": 17,
+          "headingIndex": 20,
           "text": "接入 DSH 桌面 profile、Magpie npm 规格与 OpenCode 插件数组，ZCode 安装改为非覆盖式复制。 发版脚本保留完整 TTY 以支持 npm 网页 2FA，自动继承 Windows 代理并增加幂等重试。",
           "platforms": [
             "zcode",
@@ -803,7 +817,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "English",
-          "headingIndex": 18,
+          "headingIndex": 21,
           "text": "Wired the DSH desktop profile, Magpie npm spec and OpenCode plugin array; ZCode installs now copy without clobbering existing files. Release scripts keep a full TTY for npm web 2FA, inherit the Windows proxy and retry idempotently.",
           "platforms": [
             "zcode",
@@ -815,56 +829,56 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "中文",
-          "headingIndex": 20,
+          "headingIndex": 23,
           "text": "根包双兼容与 9 个独立作用域平台插件包拆分发布。 README 收敛为中文主文档 + 英文镜像，恢复 Star History 图表。",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "English",
-          "headingIndex": 21,
+          "headingIndex": 24,
           "text": "Shipped the dual-compatible root package plus nine independent scoped platform plugin packages. Collapsed the Chinese README to one source of truth with an English mirror and restored the Star History chart.",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "中文",
-          "headingIndex": 23,
+          "headingIndex": 26,
           "text": "协议升级为 Memloom Community License v2.0 （制品免费含商用 / 源码商用付费双轨）。 官网重建为「Loom Archive / 织机档案」设计语言，零构建、中英双语、深浅主题。 补充 X、哔哩哔哩、微信公众号「鸿枫技术栈」二维码与作者联系方式。",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "English",
-          "headingIndex": 24,
+          "headingIndex": 27,
           "text": "Relicensed under Memloom Community License v2.0 (free artifacts including commercial use / paid commercial source use). Rebuilt the site in the \"Loom Archive\" design language: zero-build, bilingual, light and dark themes. Added X, Bilibili and the 鸿枫技术栈 WeChat Official Account QR code plus author contacts.",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "中文",
-          "headingIndex": 26,
+          "headingIndex": 29,
           "text": "新增双轨发版脚本（npm 浏览器授权发布 + GitHub Releases 离线 ZIP / .tgz）。 官网新增 6 张 Studio 实机图版与 4 种安装方式（npx / npm / 离线 ZIP / 源码），修复二维码展示。",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "English",
-          "headingIndex": 27,
+          "headingIndex": 30,
           "text": "Added dual-track release scripts (npm browser-auth publishing + GitHub Releases offline ZIP / .tgz). Added six Studio plates and four install modes (npx / npm / offline ZIP / source) to the site and fixed QR rendering.",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "中文",
-          "headingIndex": 29,
+          "headingIndex": 32,
           "text": "首个 v5 正式版：Preact Studio、12 Agent 插件矩阵、自动更新中心、纯文件分层记忆引擎与 MCP 服务。 原生多平台分发：GitHub Releases、根插件清单与独立作用域 npm 包。",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "English",
-          "headingIndex": 30,
+          "headingIndex": 33,
           "text": "First v5 stable release: Preact Studio, 12-agent plugin matrix, Auto-Update Center, pure-file tiered memory engine and MCP server. Native multi-platform distribution: GitHub Releases, root plugin manifests and scoped npm packages.",
           "platforms": [],
           "versions": []

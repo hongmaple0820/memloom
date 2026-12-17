@@ -259,6 +259,26 @@ export function isSafeRelativeSkillPath(relPath: string): boolean {
   return !parts.some((p) => p === "" || p === "." || p === "..");
 }
 
+const PIPE_SHELL_EXECUTORS = new Set(["bash", "sh", "zsh", "pwsh", "powershell", "iex"]);
+const REMOTE_DOWNLOAD_TOOLS = new Set(["curl", "wget"]);
+
+function hasRemotePipeToShell(text: string): boolean {
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.includes("|")) continue;
+    const segments = line.split("|");
+    for (let i = 0; i < segments.length - 1; i++) {
+      const lhsTokens = (segments[i] ?? "").toLowerCase().match(/[a-z0-9_-]+/g) ?? [];
+      const toolIdx = lhsTokens.findIndex((tok) => REMOTE_DOWNLOAD_TOOLS.has(tok));
+      if (toolIdx === -1 || toolIdx >= lhsTokens.length - 1) continue;
+      const rhsFirst = (segments[i + 1] ?? "").trimStart().toLowerCase().match(/^[a-z0-9_-]+/)?.[0] ?? "";
+      if (PIPE_SHELL_EXECUTORS.has(rhsFirst)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 /**
  * 对远程技能正文与伴随文件执行静态安全扫描，识别危险命令、路径穿越和异常体积。
  */
@@ -276,8 +296,8 @@ export function runStaticSecurityAudit(
   }
 
   for (const entry of allTexts) {
-    if (/(curl|wget)\s+[^\n|]+\|\s*(bash|sh|zsh|pwsh|powershell|iex)\b/i.test(entry.content)) {
-      warnings.push(`${entry.name}: contains remote pipe-to-shell command (curl/wget | sh)`);
+    if (hasRemotePipeToShell(entry.content)) {
+      warnings.push(`${entry.name}: contains remote pipe-to-shell download command`);
     }
     if (/\brm\s+-rf\s+(\/|~|\$HOME)\b/i.test(entry.content)) {
       warnings.push(`${entry.name}: contains destructive root/home recursive delete`);

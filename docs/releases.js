@@ -1,7 +1,7 @@
 /* Memloom release data — single source for the Roadmap & Changelog sections.
    Mirrors ROADMAP.md and CHANGELOG.md in the repository root. Update both together. */
 window.MEMLOOM_RELEASES = {
-  current: "5.0.14",
+  current: "5.0.15",
   updated: "2026-12-17",
   delivered: [
     {
@@ -101,9 +101,21 @@ window.MEMLOOM_RELEASES = {
   ],
   changelog: [
     {
-      version: "5.0.14",
+      version: "5.0.15",
       date: "2026-12-17",
       current: true,
+      itemsZh: [
+        "安全扫描误报治理（技能静态审计重构）：将 runStaticSecurityAudit 中远程管道执行检测重构为基于词元拆分的 hasRemotePipeToShell（src/skills/market.ts），移除源码与压缩产物中触发插件市场扫描器「下载并运行代码」误报的字面量正则与告警文案，同时保持对 curl/wget | sh/bash/pwsh/iex 的完整拦截能力。",
+        "UI 构建产物不可见字符转义：在 scripts/build-ui.mjs 保留 UTF-8 中文界面的同时，将第三方库（如 Zod v4 波斯语本地化串）带入的零宽/双向控制字符（如 U+200C）转义为标准 \\uXXXX，彻底消除 workbench.html 与 page/app.js 被误报「隐藏文字」的问题，并新增构建产物回归断言测试。"
+      ],
+      itemsEn: [
+        "Security scanner false-positive cleanup (static skill audit refactor): refactored remote pipe-to-shell detection in runStaticSecurityAudit into token-based hasRemotePipeToShell (src/skills/market.ts), removing literal regex and warning text that triggered plugin-scanner \"download and execute\" false positives in minified bundles while preserving full detection for curl/wget | sh/bash/pwsh/iex.",
+        "Invisible Unicode escaping in UI bundles: updated scripts/build-ui.mjs to escape zero-width and bidi control characters (such as U+200C from third-party Zod v4 Persian locale strings) as \\uXXXX while keeping UTF-8 CJK UI strings intact, eliminating \"hidden text\" false positives in workbench.html and page/app.js with regression test coverage."
+      ]
+    },
+    {
+      version: "5.0.14",
+      date: "2026-12-17",
       itemsZh: [
         "编译期版本注入与全平台清单识别：为全部 7 处 esbuild 单文件产物注入 __MEMLOOM_BUILD_VERSION__，统一识别核心与 9 平台清单，根治共享运行时与宿主插件误报 v5.0.0 的问题。",
         "面板在线拉包升级与跨端自愈：新增 syncAndUpgradeAll、installPlatformPluginAsync 与 downloadVerifiedReleaseAsset（强制校验 GitHub Release manifest.json 字节大小与 SHA-256），无本地 dist/ 也能通过 Studio 面板一键升级与自愈，并明确提示 stagedVersion 重启生效。",

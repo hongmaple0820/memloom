@@ -22,10 +22,16 @@ async function buildUi() {
     write: false,
   });
 
-  const jsCode = result.outputFiles[0]?.text;
-  if (!jsCode) {
+  const rawJsCode = result.outputFiles[0]?.text;
+  if (!rawJsCode) {
     throw new Error("esbuild produced empty workbench bundle");
   }
+  // Escape invisible / zero-width / bidi Unicode chars (e.g. Zod v4 Persian locale U+200C ZWNJ)
+  // so security scanners do not flag bundled UI artifacts as hidden text while keeping UTF-8 CJK intact.
+  const jsCode = rawJsCode.replace(
+    /[\u00AD\u034F\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g,
+    (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
 
   const cssCode = fs.readFileSync(path.join(uiDir, "workbench.css"), "utf8");
   const htmlTemplate = fs.readFileSync(path.join(uiDir, "workbench.html"), "utf8");
