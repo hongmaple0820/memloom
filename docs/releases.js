@@ -1,8 +1,8 @@
 /* Memloom release data — single source for the Roadmap & Changelog sections.
    Mirrors ROADMAP.md and CHANGELOG.md in the repository root. Update both together. */
 window.MEMLOOM_RELEASES = {
-  current: "5.0.13",
-  updated: "2026-12-16",
+  current: "5.0.14",
+  updated: "2026-12-17",
   delivered: [
     {
       titleZh: "交互式 CLI 2.0",
@@ -101,9 +101,23 @@ window.MEMLOOM_RELEASES = {
   ],
   changelog: [
     {
+      version: "5.0.14",
+      date: "2026-12-17",
+      current: true,
+      itemsZh: [
+        "编译期版本注入与全平台清单识别：为全部 7 处 esbuild 单文件产物注入 __MEMLOOM_BUILD_VERSION__，统一识别核心与 9 平台清单，根治共享运行时与宿主插件误报 v5.0.0 的问题。",
+        "面板在线拉包升级与跨端自愈：新增 syncAndUpgradeAll、installPlatformPluginAsync 与 downloadVerifiedReleaseAsset（强制校验 GitHub Release manifest.json 字节大小与 SHA-256），无本地 dist/ 也能通过 Studio 面板一键升级与自愈，并明确提示 stagedVersion 重启生效。",
+        "多平台插件双语 README 与文档门禁：为 9 大平台插件包生成带静态资源的中英双语 README，并在 docs:health 新增 plugin-readmes 契约与 tarball 校验。"
+      ],
+      itemsEn: [
+        "Build-time version injection & cross-host manifest resolution: injected __MEMLOOM_BUILD_VERSION__ across all seven esbuild targets and unified manifest scanning across all host layouts, fixing v5.0.0 misreporting.",
+        "Verified online upgrades & cross-host self-healing in Studio: added syncAndUpgradeAll, installPlatformPluginAsync, and fail-closed SHA-256 verified release downloads so Studio 1-Click Update & Sync works without a local dist/ tree and clearly surfaces stagedVersion restart prompts.",
+        "Bilingual plugin READMEs & docs health gate: generated bilingual READMEs with assets for all 9 platform bundles and added plugin-readmes verification in docs:health."
+      ]
+    },
+    {
       version: "5.0.13",
       date: "2026-12-16",
-      current: true,
       itemsZh: [
         "跨端审计、来源归属与工具过滤（Phase 2）：扩展 TurnAuditStore 审计回执（工具名、通道、耗时、成功态与按宿主/通道聚合），全端归一化 sourceAgent 并注入 --agent 与 MEMLOOM_SOURCE_AGENT（修复 Antigravity mcp_config.json 覆盖缺陷），对非 MCP Apps 宿主隐藏 APP_ONLY 工具，Inspector 新增宿主活动卡与多维筛选。",
         "交互式 CLI 2.0：无参数进入品牌化交互中心，setup / update / uninstall 提供横幅、步骤进度、确认摘要与结果总结（非 TTY 保持纯 JSON）。",

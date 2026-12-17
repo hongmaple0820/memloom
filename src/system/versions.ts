@@ -7,10 +7,18 @@ import { atomicWriteJsonSync, nowIso, readJsonSafe, sha256 } from "../config.js"
 import type { MemloomEngine } from "../index.js";
 import type { UpdatesSettingsConfig } from "../types.js";
 import {
+  getPluginAssetPrefix,
   inspectAllPlugins,
   installPlatformPlugin,
   type PluginInstallStatus,
 } from "./lifecycle.js";
+import {
+  downloadVerifiedReleaseAsset,
+  extractSharedRuntimeFromZip,
+  fetchReleaseChecksums,
+  fetchReleaseManifest,
+} from "./remote-release.js";
+import { compareSemver, resolveCurrentVersion } from "./version-info.js";
 
 export type InstallMode = "npm" | "local-repo" | "plugin-bundle" | "unknown";
 
@@ -50,6 +58,8 @@ export interface VersionReport {
   updateAvailable: boolean;
   skippedVersion?: string;
   restartRecommended: boolean;
+  stagedVersion?: string;
+  restartRequiredToApply?: boolean;
   installMode: InstallMode;
   currentVersion: string;
   remoteLatest?: string;
@@ -104,20 +114,7 @@ function moduleDir(): string {
  * 读取当前 Memloom 运行包版本号。
  */
 export function getCurrentPackageVersion(): string {
-  const dir = moduleDir();
-  for (let i = 0; i < 5; i += 1) {
-    const candidate = path.resolve(dir, ...Array(i).fill(".."), "package.json");
-    if (fs.existsSync(candidate)) {
-      const pkg = readJsonSafe<{ name?: string; version?: string }>(candidate, {});
-      if ((pkg.name === "memloom" || pkg.name === "@hongmaple0820/memloom") && pkg.version) return pkg.version;
-    }
-    const pluginJson = path.resolve(dir, ...Array(i).fill(".."), "plugin.json");
-    if (fs.existsSync(pluginJson)) {
-      const p = readJsonSafe<{ name?: string; version?: string }>(pluginJson, {});
-      if (p.name === "memloom" && p.version) return p.version;
-    }
-  }
-  return "5.0.0";
+  return resolveCurrentVersion();
 }
 
 /**
@@ -125,7 +122,14 @@ export function getCurrentPackageVersion(): string {
  */
 export function detectInstallMode(): InstallMode {
   const dir = moduleDir().replace(/\\/g, "/");
-  if (dir.includes("/plugin-bundle") || dir.includes("/plugins/memloom")) {
+  if (
+    dir.includes("/plugin-bundle") ||
+    dir.includes("/plugins/memloom") ||
+    dir.includes("/.mnemon/bin") ||
+    dir.includes("/.memloom/bin") ||
+    dir.includes("/memloom-plugin") ||
+    dir.includes("/.dsh/profiles/")
+  ) {
     return "plugin-bundle";
   }
   if (dir.includes("/node_modules/")) {
@@ -183,19 +187,29 @@ function resolveSourceArtifacts(): {
   };
 }
 
-function compareSemver(a: string, b: string): number {
-  const pa = a.replace(/^v/, "").split("-")[0]!.split(".").map((n) => Number(n) || 0);
-  const pb = b.replace(/^v/, "").split("-")[0]!.split(".").map((n) => Number(n) || 0);
-  for (let i = 0; i < 3; i += 1) {
-    const va = pa[i] ?? 0;
-    const vb = pb[i] ?? 0;
-    if (va > vb) return 1;
-    if (va < vb) return -1;
-  }
-  return 0;
+const SHARED_RUNTIME_MARKER = ".memloom-runtime.json";
+
+function writeSharedRuntimeMarker(vaultHome: string, version: string, source: "local-sync" | "remote-release"): void {
+  const binDir = path.join(vaultHome, "bin");
+  fs.mkdirSync(binDir, { recursive: true });
+  atomicWriteJsonSync(path.join(binDir, SHARED_RUNTIME_MARKER), {
+    version,
+    syncedAt: nowIso(),
+    source,
+  });
 }
 
-function computeLocalDriftState(engine: MemloomEngine, homeDir: string): {
+function readStagedRuntimeVersion(vaultHome: string): string | undefined {
+  const markerPath = path.join(vaultHome, "bin", SHARED_RUNTIME_MARKER);
+  const data = readJsonSafe<{ version?: string }>(markerPath, {});
+  return typeof data.version === "string" && data.version.trim() ? data.version.trim() : undefined;
+}
+
+function computeLocalDriftState(
+  engine: MemloomEngine,
+  homeDir: string,
+  targetVersion?: string,
+): {
   pluginInstalled: boolean;
   pluginVersion?: string;
   pluginDrift: boolean;
@@ -212,7 +226,7 @@ function computeLocalDriftState(engine: MemloomEngine, homeDir: string): {
   installedPlugins: number;
 } {
   const src = resolveSourceArtifacts();
-  const plugins = inspectAllPlugins(homeDir);
+  const plugins = inspectAllPlugins(homeDir, targetVersion ? { targetVersion } : undefined);
   const agy = plugins.find((p) => p.id === "antigravity");
   const pluginDir = agy?.installDir ?? path.join(homeDir, ".gemini", "config", "plugins", "memloom");
   const pluginInstalled = Boolean(agy?.installed);
@@ -396,11 +410,15 @@ export async function inspectVersionStatus(
     channel,
     options?.fetcher ?? fetch,
   );
-  const drift = computeLocalDriftState(engine, homeDir);
+  const targetVersion =
+    remote.latest && compareSemver(remote.latest, currentVersion) > 0 ? remote.latest : currentVersion;
+  const drift = computeLocalDriftState(engine, homeDir, targetVersion);
 
   const newerRemoteExists = Boolean(remote.latest && compareSemver(remote.latest, currentVersion) > 0);
   const skipped = Boolean(newerRemoteExists && updatesConfig.skippedVersion === remote.latest);
   const coreOutdated = Boolean(newerRemoteExists && !skipped);
+  const stagedVersion = readStagedRuntimeVersion(engine.paths.home);
+  const restartRequiredToApply = Boolean(stagedVersion && compareSemver(stagedVersion, currentVersion) > 0);
   const commands = {
     npmUpdate: channel === "next" ? "npm install -g @hongmaple0820/memloom@next" : "npm install -g @hongmaple0820/memloom@latest",
     cliSync: "memloom update",
@@ -448,7 +466,8 @@ export async function inspectVersionStatus(
   ];
 
   const hasUpdatesOrDrift = components.some((c) => c.outdated) || drift.driftedPlugins > 0;
-  const restartRecommended = drift.plugins.some((p) => p.installed && p.drifted && p.restartRequired);
+  const restartRecommended =
+    restartRequiredToApply || drift.plugins.some((p) => p.installed && p.drifted && p.restartRequired);
 
   return {
     checkedAt: nowIso(),
@@ -457,6 +476,8 @@ export async function inspectVersionStatus(
     updateAvailable: coreOutdated,
     skippedVersion: updatesConfig.skippedVersion,
     restartRecommended,
+    ...(stagedVersion ? { stagedVersion } : {}),
+    ...(restartRequiredToApply ? { restartRequiredToApply: true } : {}),
     installMode,
     currentVersion,
     remoteLatest: remote.latest,
@@ -496,6 +517,14 @@ export function syncAllRuntimes(
   } catch (err) {
     const msg = `Shared Hook sync failed: ${err instanceof Error ? err.message : String(err)}`;
     syncErrors.push(msg);
+  }
+
+  if (syncedFiles.length > 0) {
+    try {
+      writeSharedRuntimeMarker(engine.paths.home, getCurrentPackageVersion(), "local-sync");
+    } catch {
+      // Ignore marker write failures when vault bin directory is read-only
+    }
   }
 
   let pluginUpdatedDir: string | undefined;
@@ -548,6 +577,175 @@ export function syncAllRuntimes(
       ...unhealthy.flatMap((c) => c.issues.map((i) => `${c.name}: ${i}`)),
       ...syncErrors,
     ],
+  };
+}
+
+export interface VersionUpgradeResult extends VersionSyncResult {
+  mode: "local-sync" | "remote-upgrade" | "remote-heal";
+  upgradedFrom: string;
+  upgradedTo: string;
+  restartRequired: boolean;
+}
+
+/**
+ * 面板与 CLI 统一的升级与跨端自愈入口：
+ * - 若发现线上新版本或本机缺少 `dist/` 构建源码，则从 GitHub Release 拉取经过 SHA-256 校验的离线包更新共享运行时与全部已装插件；
+ * - 否则回落执行本地 `syncAllRuntimes()`。
+ */
+export async function syncAndUpgradeAll(
+  engine: MemloomEngine,
+  options?: {
+    homeDir?: string;
+    checkRemote?: boolean;
+    forceRemote?: boolean;
+    targetVersion?: string;
+    fetcher?: typeof fetch;
+    installPluginFn?: (targetDir?: string) => string;
+  },
+): Promise<VersionUpgradeResult> {
+  const homeDir = options?.homeDir ?? os.homedir();
+  const currentVersion = getCurrentPackageVersion();
+  const updatesCfg = engine.settings.get().updates;
+  const cachePath = path.join(engine.paths.memloomStateDir, "version-check.json");
+
+  let targetVersion = options?.targetVersion?.trim().replace(/^v/i, "");
+  if (!targetVersion) {
+    const remote = await fetchRemoteLatestVersion(
+      cachePath,
+      Boolean(options?.checkRemote ?? true),
+      updatesCfg.channel,
+      options?.fetcher ?? fetch,
+    );
+    targetVersion =
+      remote.latest && compareSemver(remote.latest, currentVersion) > 0 ? remote.latest : currentVersion;
+  }
+
+  const remoteNewer = compareSemver(targetVersion, currentVersion) > 0;
+  const plugins = inspectAllPlugins(homeDir, { targetVersion });
+  const installedPlugins = plugins.filter((p) => p.installed);
+  const missingLocalSource = installedPlugins.some((p) => !p.sourceBuilt);
+  const needsRemoteDownload = Boolean(options?.forceRemote || remoteNewer || missingLocalSource);
+
+  if (!needsRemoteDownload) {
+    const sync = syncAllRuntimes(engine, { homeDir, installPluginFn: options?.installPluginFn });
+    return {
+      ...sync,
+      mode: "local-sync",
+      upgradedFrom: currentVersion,
+      upgradedTo: currentVersion,
+      restartRequired: false,
+    };
+  }
+
+  const mode: "remote-upgrade" | "remote-heal" = remoteNewer ? "remote-upgrade" : "remote-heal";
+  const tag = `v${targetVersion}`;
+  const fetcher = options?.fetcher;
+  const manifest = await fetchReleaseManifest(tag, { fetcher });
+  const checksums = !manifest ? await fetchReleaseChecksums(tag, { fetcher }) : new Map<string, string>();
+
+  if (!manifest && checksums.size === 0) {
+    const fallback = syncAllRuntimes(engine, { homeDir, installPluginFn: options?.installPluginFn });
+    const msg = `Remote release ${tag} manifest/checksums unavailable (offline or not yet published on GitHub Releases); synced local files only.`;
+    fallback.syncErrors.push(msg);
+    fallback.issues.push(msg);
+    return {
+      ...fallback,
+      mode,
+      upgradedFrom: currentVersion,
+      upgradedTo: currentVersion,
+      restartRequired: false,
+    };
+  }
+
+  const syncedFiles: string[] = [];
+  const updatedPlugins: string[] = [];
+  const failedPlugins: Array<{ id: string; error: string }> = [];
+  const syncErrors: string[] = [];
+  let pluginUpdatedDir: string | undefined;
+
+  const tmpDl = fs.mkdtempSync(path.join(os.tmpdir(), "memloom-upgrade-"));
+  const zipCache = new Map<string, string>();
+  const getVerifiedZip = async (assetPrefix: string): Promise<string> => {
+    const existing = zipCache.get(assetPrefix);
+    if (existing) return existing;
+    const dl = await downloadVerifiedReleaseAsset({
+      version: targetVersion,
+      assetPrefix,
+      destDir: tmpDl,
+      manifest,
+      checksums,
+      fetcher,
+    });
+    zipCache.set(assetPrefix, dl.zipPath);
+    return dl.zipPath;
+  };
+
+  try {
+    try {
+      const runtimeZip = await getVerifiedZip(getPluginAssetPrefix("antigravity"));
+      const written = extractSharedRuntimeFromZip(runtimeZip, engine.paths.home);
+      syncedFiles.push(...written);
+      if (written.length > 0) {
+        writeSharedRuntimeMarker(engine.paths.home, targetVersion, "remote-release");
+      }
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      syncErrors.push(`Shared runtime remote upgrade failed: ${reason}`);
+    }
+
+    for (const p of installedPlugins) {
+      try {
+        const zipPath = await getVerifiedZip(getPluginAssetPrefix(p.id));
+        const res = installPlatformPlugin(p.id, {
+          homeDir,
+          targetDir: p.installDir,
+          vaultHome: engine.paths.home,
+          fromZip: zipPath,
+          connectAgent: false,
+          overrideVersion: targetVersion,
+        });
+        if (p.id === "antigravity") pluginUpdatedDir = res.pluginDir;
+        updatedPlugins.push(p.id);
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : String(err);
+        failedPlugins.push({ id: p.id, error: reason });
+        syncErrors.push(`${p.name}: ${reason}`);
+      }
+    }
+  } finally {
+    fs.rmSync(tmpDl, { recursive: true, force: true });
+  }
+
+  const checks = engine.doctorAgents(homeDir);
+  const connected = checks.filter((c) => c.connected);
+  const unhealthy = checks.filter((c) => !c.healthy);
+
+  if (syncedFiles.length > 0 || updatedPlugins.length > 0) {
+    engine.audit.record({
+      operation: "auto_update",
+      targetSpace: "personal",
+      summary: `Synced ${syncedFiles.length} runtime file(s) and ${updatedPlugins.length} plugin(s) to v${targetVersion} (${mode})`,
+      sourceAgent: "auto-updater",
+    });
+  }
+
+  return {
+    syncedAt: nowIso(),
+    syncedFiles,
+    pluginUpdatedDir,
+    updatedPlugins,
+    failedPlugins,
+    syncErrors,
+    connectedAgents: connected.length,
+    unhealthyAgents: unhealthy.length,
+    issues: [
+      ...unhealthy.flatMap((c) => c.issues.map((i) => `${c.name}: ${i}`)),
+      ...syncErrors,
+    ],
+    mode,
+    upgradedFrom: currentVersion,
+    upgradedTo: targetVersion,
+    restartRequired: remoteNewer || updatedPlugins.length > 0,
   };
 }
 

@@ -12,6 +12,18 @@
 ### English
 - No unreleased changes yet.
 
+## 5.0.14 - 2026-12-17
+
+### 中文
+- **编译期版本注入与全平台清单识别**：为全部 7 处 esbuild 单文件产物注入 `__MEMLOOM_BUILD_VERSION__`，统一识别核心包、DSH / Magpie / OpenCode / Orca / ZCode / Claude / CodeBuddy 清单及 `.memloom-install.json`，根治共享运行时 `~/.mnemon/bin/memloom-mcp.mjs` 与各宿主插件误报 `v5.0.0` 的问题；去除 Orca `orca-plugin.json` 误报漂移。
+- **面板在线拉包升级与跨端自愈**：新增 `syncAndUpgradeAll`、`installPlatformPluginAsync` 与 `downloadVerifiedReleaseAsset`（强制校验 GitHub Release `manifest.json` 的字节大小与 SHA-256，支持 `SHA256SUMS.txt` 回退与镜像容灾），在缺少本地 `dist/` 时也能通过 Studio 面板「一键更新与同步」和插件卡片完成升级与自愈；新增 `stagedVersion` 与重启生效提示。
+- **多平台插件双语 README 与文档门禁**：为 9 大平台插件包自动生成带静态资源的中英双语 README，并在 `docs:health` 新增 `plugin-readmes` 契约与 tarball 校验。
+
+### English
+- **Build-time version injection & cross-host manifest resolution**: injected `__MEMLOOM_BUILD_VERSION__` across all seven esbuild targets and unified directory manifest scanning for core, DSH / Magpie / OpenCode / Orca / ZCode / Claude / CodeBuddy manifests and `.memloom-install.json`, eliminating `v5.0.0` misreporting in standalone `~/.mnemon/bin/memloom-mcp.mjs` and host bundles while removing false Orca `orca-plugin.json` drift.
+- **Verified online upgrades & cross-host self-healing in Studio**: added `syncAndUpgradeAll`, `installPlatformPluginAsync`, and `downloadVerifiedReleaseAsset` (fail-closed `manifest.json` byte-size + SHA-256 checks with `SHA256SUMS.txt` fallback and GitHub mirror failover) so 1-Click Update & Sync and plugin cards work even without a local `dist/` source directory, plus `stagedVersion` and host-restart indicators.
+- **Bilingual plugin READMEs & docs health gate**: generated bilingual READMEs with assets for all 9 platform bundles and added `plugin-readmes` verification in `docs:health` plus tarball checks.
+
 ## 5.0.13 - 2026-12-16
 
 ### 中文

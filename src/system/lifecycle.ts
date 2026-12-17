@@ -23,6 +23,13 @@ import type { MemloomEngine } from "../index.js";
 import { buildMagpieDashboardPayload, buildMagpieLiveSnapshot, writeMagpieLiveFile } from "../opencode-magpie/magpie-hooks.js";
 import { decodeZipArchive } from "../sync/mnemon-pack.js";
 import { clearStudioSession, getStudioSessionPath } from "../web/studio-launcher.js";
+import {
+  downloadVerifiedReleaseAsset,
+  fetchReleaseChecksums,
+  fetchReleaseManifest,
+  type ReleaseManifest,
+} from "./remote-release.js";
+import { compareSemver, resolveCurrentVersion } from "./version-info.js";
 
 export type PluginPlatformId =
   | "antigravity"
@@ -44,6 +51,7 @@ export interface PluginInstallStatus {
   installed: boolean;
   drifted: boolean;
   sourceBuilt: boolean;
+  canInstallOnline?: boolean;
   installedVersion?: string;
   availableVersion: string;
   installDir: string;
@@ -161,7 +169,7 @@ const PLUGIN_SPECS: PluginSpec[] = [
     agentHomeSubdir: ".orca",
     defaultInstallDir: (h) => path.join(h, ".orca", "plugins", "memloom"),
     manifestRelPath: "orca-plugin.json",
-    driftCheckFiles: ["worker/main.mjs", "panel/index.html", "panel/style.css", "panel/app.js", "orca-plugin.json"],
+    driftCheckFiles: ["worker/main.mjs", "panel/index.html", "panel/style.css", "panel/app.js"],
     restartRequired: true,
   },
   {
@@ -231,20 +239,13 @@ function moduleDir(): string {
 }
 
 function readPackageVersionSafe(): string {
-  const dir = moduleDir();
-  for (let i = 0; i < 5; i += 1) {
-    const candidate = path.resolve(dir, ...Array(i).fill(".."), "package.json");
-    if (fs.existsSync(candidate)) {
-      const pkg = readJsonSafe<{ name?: string; version?: string }>(candidate, {});
-      if ((pkg.name === "memloom" || pkg.name === "@hongmaple0820/memloom") && pkg.version) return pkg.version;
-    }
-    const pluginJson = path.resolve(dir, ...Array(i).fill(".."), "plugin.json");
-    if (fs.existsSync(pluginJson)) {
-      const p = readJsonSafe<{ name?: string; version?: string }>(pluginJson, {});
-      if (p.name === "memloom" && p.version) return p.version;
-    }
-  }
-  return "5.0.0";
+  return resolveCurrentVersion();
+}
+
+export function getPluginAssetPrefix(platform: PluginPlatformId): string {
+  const spec = PLUGIN_SPECS.find((s) => s.id === platform);
+  if (!spec) throw new Error(`Unknown plugin platform: ${platform}`);
+  return spec.assetPrefix;
 }
 
 function findSourceBundleDir(bundleDirName: string): string | undefined {
@@ -338,10 +339,14 @@ export function normalizePluginPlatform(raw?: string): PluginPlatformId {
 }
 
 /**
- * 盘点全部 9 个受支持平台的插件安装态、版本号、可更新状态与哈希漂移状况。
+ * 盘点全部受支持平台的插件安装态、版本号、可更新状态与哈希漂移状况。
  */
-export function inspectAllPlugins(homeDir = os.homedir()): PluginInstallStatus[] {
+export function inspectAllPlugins(
+  homeDir = os.homedir(),
+  options?: { targetVersion?: string },
+): PluginInstallStatus[] {
   const availableVersion = readPackageVersionSafe();
+  const effectiveAvailable = options?.targetVersion?.trim().replace(/^v/i, "") || availableVersion;
   return PLUGIN_SPECS.map((spec) => {
     const defaultDir = spec.defaultInstallDir(homeDir);
     const dshProfileDir = spec.id === "dsh" ? getDshProfileBundleDir(homeDir) : undefined;
@@ -363,17 +368,22 @@ export function inspectAllPlugins(homeDir = os.homedir()): PluginInstallStatus[]
     }
 
     let drifted = false;
-    if (installed && sourceDir) {
-      if (installedVersion && installedVersion !== availableVersion) {
+    if (installed) {
+      if (installedVersion && compareSemver(effectiveAvailable, installedVersion) > 0) {
         drifted = true;
       }
-      if (!drifted) {
-        for (const rel of spec.driftCheckFiles) {
-          const sHash = safeFileHash(path.join(sourceDir, rel));
-          const dHash = safeFileHash(path.join(installDir, rel));
-          if (sHash && (!dHash || sHash !== dHash)) {
-            drifted = true;
-            break;
+      if (!drifted && sourceDir) {
+        if (installedVersion && installedVersion !== availableVersion) {
+          drifted = true;
+        }
+        if (!drifted) {
+          for (const rel of spec.driftCheckFiles) {
+            const sHash = safeFileHash(path.join(sourceDir, rel));
+            const dHash = safeFileHash(path.join(installDir, rel));
+            if (sHash && (!dHash || sHash !== dHash)) {
+              drifted = true;
+              break;
+            }
           }
         }
       }
@@ -387,8 +397,9 @@ export function inspectAllPlugins(homeDir = os.homedir()): PluginInstallStatus[]
       installed,
       drifted,
       sourceBuilt: Boolean(sourceDir),
+      canInstallOnline: true,
       installedVersion,
-      availableVersion,
+      availableVersion: effectiveAvailable,
       installDir,
       sourceDir,
       restartRequired: spec.restartRequired,
@@ -409,6 +420,7 @@ export function installPlatformPlugin(
     withHooks?: boolean;
     fromZip?: string;
     offlineDir?: string;
+    overrideVersion?: string;
   },
 ): PluginInstallResult {
   const homeDir = options?.homeDir ?? os.homedir();
@@ -488,7 +500,11 @@ export function installPlatformPlugin(
       });
     }
 
-    const version = readPackageVersionSafe();
+    const manifestVer =
+      options?.fromZip || options?.offlineDir
+        ? readJsonSafe<{ version?: string }>(path.join(destDir, spec.manifestRelPath), {}).version
+        : undefined;
+    const version = options?.overrideVersion || manifestVer || readPackageVersionSafe();
     let agentConnected = platform === "antigravity";
     if (platform !== "antigravity" && options?.connectAgent !== false) {
       const conn = configureAgent(spec.agentId, "connect", {
@@ -503,9 +519,16 @@ export function installPlatformPlugin(
       agentConnected = conn.ok;
     }
 
-    if (platform === "orca" && options?.connectAgent !== false) {
-      const { nodeBin, mcpScript } = resolveSharedMcpBinary(options?.vaultHome);
-      patchOrcaPluginMcp(destDir, nodeBin, mcpScript);
+    if (platform === "orca") {
+      if (options?.connectAgent !== false) {
+        const { nodeBin, mcpScript } = resolveSharedMcpBinary(options?.vaultHome);
+        patchOrcaPluginMcp(destDir, nodeBin, mcpScript);
+      } else {
+        const { nodeBin, mcpScript } = resolveSharedMcpBinary(options?.vaultHome, { sync: false });
+        if (fs.existsSync(mcpScript)) {
+          patchOrcaPluginMcp(destDir, nodeBin, mcpScript);
+        }
+      }
     }
 
     if (platform === "dsh") {
@@ -562,6 +585,64 @@ export function installPlatformPlugin(
     if (tempStageDir) {
       fs.rmSync(tempStageDir, { recursive: true, force: true });
     }
+  }
+}
+
+/**
+ * 异步安装或在线升级指定平台插件：本地存在构建产物/离线包时直接安装，否则从 GitHub Release 拉取经过 SHA-256 校验的离线包。
+ */
+export async function installPlatformPluginAsync(
+  platform: PluginPlatformId,
+  options?: Parameters<typeof installPlatformPlugin>[1] & {
+    remoteVersion?: string;
+    forceRemote?: boolean;
+    fetcher?: typeof fetch;
+    manifest?: ReleaseManifest | null;
+    checksums?: Map<string, string>;
+  },
+): Promise<PluginInstallResult> {
+  const spec = PLUGIN_SPECS.find((s) => s.id === platform);
+  if (!spec) {
+    throw new Error(`Unknown plugin platform: ${platform}`);
+  }
+  if (
+    options?.fromZip ||
+    options?.offlineDir ||
+    (!options?.forceRemote && findSourceBundleDir(spec.bundleDirName))
+  ) {
+    return installPlatformPlugin(platform, options);
+  }
+
+  const targetVersion = (options?.remoteVersion || readPackageVersionSafe()).replace(/^v/i, "");
+  const tag = `v${targetVersion}`;
+  const manifest =
+    options?.manifest !== undefined
+      ? options.manifest
+      : await fetchReleaseManifest(tag, { fetcher: options?.fetcher });
+  const checksums =
+    options?.checksums !== undefined
+      ? options.checksums
+      : !manifest
+        ? await fetchReleaseChecksums(tag, { fetcher: options?.fetcher })
+        : undefined;
+
+  const tmpDl = fs.mkdtempSync(path.join(os.tmpdir(), "memloom-dl-"));
+  try {
+    const downloaded = await downloadVerifiedReleaseAsset({
+      version: targetVersion,
+      assetPrefix: spec.assetPrefix,
+      destDir: tmpDl,
+      manifest,
+      checksums,
+      fetcher: options?.fetcher,
+    });
+    return installPlatformPlugin(platform, {
+      ...options,
+      fromZip: downloaded.zipPath,
+      overrideVersion: targetVersion,
+    });
+  } finally {
+    fs.rmSync(tmpDl, { recursive: true, force: true });
   }
 }
 

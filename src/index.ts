@@ -333,18 +333,22 @@ export {
   summarizeVersionsFast,
   inspectVersionStatus,
   syncAllRuntimes,
+  syncAndUpgradeAll,
   runAutoUpdateCycle,
   type InstallMode,
   type ComponentVersionStatus,
   type VersionSummaryBadge,
   type VersionReport,
   type VersionSyncResult,
+  type VersionUpgradeResult,
   type AutoUpdateCycleResult,
 } from "./system/versions.js";
 export {
+  getPluginAssetPrefix,
   inspectAllPlugins,
   installAllDetectedPlugins,
   installPlatformPlugin,
+  installPlatformPluginAsync,
   uninstallPlatformPlugin,
   planFullUninstall,
   executeFullUninstall,
@@ -356,6 +360,22 @@ export {
   type FullUninstallPlan,
   type FullUninstallResult,
 } from "./system/lifecycle.js";
+export {
+  compareSemver,
+  getEmbeddedBuildVersion,
+  OFFICIAL_PACKAGE_NAMES,
+  resolveCurrentVersion,
+  resolveVersionFromDirectory,
+} from "./system/version-info.js";
+export {
+  downloadVerifiedReleaseAsset,
+  extractSharedRuntimeFromZip,
+  fetchReleaseChecksums,
+  fetchReleaseManifest,
+  GITHUB_RELEASE_BASE,
+  type ReleaseManifest,
+  type ReleaseManifestArtifact,
+} from "./system/remote-release.js";
 export {
   AGENT_TO_PLUGIN_PLATFORM,
   collectSetupCandidates,

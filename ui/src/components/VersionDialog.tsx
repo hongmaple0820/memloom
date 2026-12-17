@@ -26,6 +26,7 @@ interface PluginInstallInfo {
   installed: boolean;
   drifted: boolean;
   sourceBuilt: boolean;
+  canInstallOnline?: boolean;
   installedVersion?: string;
   availableVersion: string;
   installDir: string;
@@ -57,6 +58,8 @@ interface VersionReportData {
   updateAvailable?: boolean;
   skippedVersion?: string;
   restartRecommended?: boolean;
+  stagedVersion?: string;
+  restartRequiredToApply?: boolean;
   installMode: string;
   currentVersion: string;
   remoteLatest?: string;
@@ -147,12 +150,27 @@ export function VersionDialog(props: {
       const res = await callServer("memloom_app_version_action", { op: "sync_all" });
       if (res.report) setReport(res.report as VersionReportData);
       const sync = res.sync as
-        | { syncedFiles?: string[]; updatedPlugins?: string[]; syncErrors?: string[] }
+        | {
+            syncedFiles?: string[];
+            updatedPlugins?: string[];
+            syncErrors?: string[];
+            restartRequired?: boolean;
+            upgradedFrom?: string;
+            upgradedTo?: string;
+          }
         | undefined;
       const errs = Array.isArray(sync?.syncErrors) ? sync.syncErrors : [];
       setSyncErrors(errs);
       if (errs.length > 0) {
         props.onToast(errs.join(" · "), true);
+      } else if (sync?.restartRequired && sync.upgradedTo && sync.upgradedTo !== sync.upgradedFrom) {
+        props.onToast(
+          t("toastUpgradedRestart", {
+            ver: sync.upgradedTo,
+            count: sync?.syncedFiles?.length ?? 0,
+            plugins: sync?.updatedPlugins?.length ?? 0,
+          }),
+        );
       } else {
         props.onToast(
           t("toastSyncedAll", {
@@ -250,23 +268,29 @@ export function VersionDialog(props: {
             <div class={`ver-hero ${isHealthy ? "healthy" : "attention"}`}>
               <div style={{ flex: "1 1 280px" }}>
                 <strong style={{ fontSize: "14px", display: "block", marginBottom: "4px" }}>
-                  {isHealthy
-                    ? t("verHeroHealthyTitle")
-                    : report?.updateAvailable && report.remoteLatest
-                      ? t("verHeroUpdateTitle", { latest: report.remoteLatest, ver: report.currentVersion })
-                      : t("verHeroDriftTitle", {
-                          count:
-                            (report?.components.filter((c) => c.outdated).length ?? 0) + driftedCount,
-                        })}
+                  {report?.restartRequiredToApply && report.stagedVersion
+                    ? t("verHeroStagedTitle", { staged: report.stagedVersion, ver: report.currentVersion })
+                    : isHealthy
+                      ? t("verHeroHealthyTitle")
+                      : report?.updateAvailable && report.remoteLatest
+                        ? t("verHeroUpdateTitle", { latest: report.remoteLatest, ver: report.currentVersion })
+                        : t("verHeroDriftTitle", {
+                            count:
+                              (report?.components.filter((c) => c.outdated).length ?? 0) + driftedCount,
+                          })}
                 </strong>
                 <div style={{ fontSize: "12px", color: "var(--ink-2)" }}>
-                  {isHealthy
-                    ? t("verHeroHealthySub", {
-                        ver: report?.currentVersion || "5.0.0",
-                        agents: agentNum,
-                        plugins: installedCount,
-                      })
-                    : t("verHeroDriftSub")}
+                  {report?.restartRequiredToApply && report.stagedVersion
+                    ? t("verHeroStagedSub", { staged: report.stagedVersion, ver: report.currentVersion })
+                    : isHealthy
+                      ? t("verHeroHealthySub", {
+                          ver: report?.currentVersion || "5.0.0",
+                          agents: agentNum,
+                          plugins: installedCount,
+                        })
+                      : report?.updateAvailable && report.remoteLatest
+                        ? t("verHeroUpdateSub", { latest: report.remoteLatest, ver: report.currentVersion })
+                        : t("verHeroDriftSub")}
                 </div>
                 {report?.restartRecommended && (
                   <div style={{ fontSize: "11.5px", color: "var(--ink-3)", marginTop: "4px" }}>
@@ -403,22 +427,22 @@ export function VersionDialog(props: {
                         <strong style={{ fontSize: "13px" }}>{pl.name}</strong>
                         <span
                           class={`chip ${
-                            !pl.sourceBuilt
-                              ? ""
-                              : pl.drifted
-                                ? "chip-warn"
-                                : pl.installed
-                                  ? "chip-ok"
-                                  : ""
+                            pl.drifted
+                              ? "chip-warn"
+                              : pl.installed
+                                ? "chip-ok"
+                                : ""
                           }`}
                         >
-                          {!pl.sourceBuilt
-                            ? t("verPluginNotBuilt")
-                            : pl.drifted
-                              ? t("verPluginDrifted")
-                              : pl.installed
-                                ? t("verPluginInstalled", { ver: pl.installedVersion || pl.availableVersion })
-                                : t("verPluginNotInstalled")}
+                          {pl.drifted
+                            ? t("verPluginDrifted")
+                            : pl.installed
+                              ? t("verPluginInstalled", { ver: pl.installedVersion || pl.availableVersion })
+                              : pl.sourceBuilt
+                                ? t("verPluginNotInstalled")
+                                : pl.canInstallOnline !== false
+                                  ? t("verPluginOnlineReady")
+                                  : t("verPluginNotBuilt")}
                         </span>
                       </div>
                       <div class="row" style={{ gap: "6px", marginTop: "6px", flexWrap: "wrap" }}>
@@ -434,12 +458,15 @@ export function VersionDialog(props: {
                         <button
                           type="button"
                           class={`btn btn-primary btn-sm ${busyKey === actionKey ? "is-loading" : ""}`}
-                          disabled={Boolean(busyKey) || !pl.sourceBuilt}
+                          disabled={Boolean(busyKey) || (!pl.sourceBuilt && pl.canInstallOnline === false)}
                           onClick={() =>
                             void runAction(actionKey, async () => {
                               const res = await callServer("memloom_app_version_action", {
                                 op: "install_plugin",
                                 platform: pl.id,
+                                ...(!pl.sourceBuilt
+                                  ? { version: report?.remoteLatest || report?.currentVersion }
+                                  : {}),
                               });
                               if (res.report) setReport(res.report as VersionReportData);
                               props.onToast(t("toastPluginInstalled", { name: pl.name }));

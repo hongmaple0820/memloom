@@ -10,7 +10,7 @@ import {
   executeFullUninstall,
   inspectStorageScope,
   inspectVersionStatus,
-  installPlatformPlugin,
+  installPlatformPluginAsync,
   loadCustomExtensions,
   loadWorkspaceTeamPack,
   MARKET_CATEGORIES,
@@ -27,7 +27,7 @@ import {
   saveCustomExtensions,
   summarizeVersionsFast,
   switchStorageScope,
-  syncAllRuntimes,
+  syncAndUpgradeAll,
   uninstallPlatformPlugin,
   upsertCustomExtension,
   type HostUiContext,
@@ -1958,21 +1958,29 @@ export function createMemloomDispatcher(options?: {
 
           case "memloom_app_version_action": {
             const op = String(args.op || "status");
+            const requestedVersion =
+              typeof args.version === "string" && args.version.trim() ? args.version.trim() : undefined;
             if (op === "sync_all") {
-              const sync = syncAllRuntimes(engine);
+              const sync = await syncAndUpgradeAll(engine, {
+                checkRemote: true,
+                targetVersion: requestedVersion,
+              });
               dashCache.invalidate(["versions", "agents"]);
               const report = await inspectVersionStatus(engine, { checkRemote: false });
               const summary =
                 sync.syncErrors.length > 0
-                  ? `Synced ${sync.syncedFiles.length} runtime file(s) with ${sync.syncErrors.length} error(s): ${sync.syncErrors.join("; ")}`
-                  : `Synced ${sync.syncedFiles.length} runtime file(s)`;
+                  ? `Synced ${sync.syncedFiles.length} runtime file(s) & ${sync.updatedPlugins.length} plugin(s) with ${sync.syncErrors.length} error(s): ${sync.syncErrors.join("; ")}`
+                  : sync.restartRequired
+                    ? `Upgraded to v${sync.upgradedTo} (${sync.syncedFiles.length} runtime file(s), ${sync.updatedPlugins.length} plugin(s)); restart host to activate.`
+                    : `Synced ${sync.syncedFiles.length} runtime file(s) & ${sync.updatedPlugins.length} plugin(s)`;
               return asStructured(summary, { sync, report });
             }
             if (op === "install_plugin") {
               const platform = normalizePluginPlatform(String(args.platform || ""));
-              const result = installPlatformPlugin(platform, {
+              const result = await installPlatformPluginAsync(platform, {
                 vaultHome: engine.paths.home,
                 connectAgent: args.connectAgent !== false,
+                remoteVersion: requestedVersion,
               });
               dashCache.invalidate(["versions", "agents"]);
               const report = await inspectVersionStatus(engine, { checkRemote: false });

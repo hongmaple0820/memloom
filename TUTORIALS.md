@@ -1,6 +1,6 @@
 # 教程 / Tutorials
 
-> 适用版本：`v5.0.13`（Studio v5.8）· 运行时：**Node.js >= 20**（与 `package.json` 的 `engines` 一致）
+> 适用版本：`v5.0.14`（Studio v5.8）· 运行时：**Node.js >= 20**（与 `package.json` 的 `engines` 一致）
 > 站内阅读：<https://hongmaple0820.github.io/memloom/#learn> · 常见问题：[FAQ.md](./FAQ.md)
 
 每一节都按同一个结构写：**前置条件 → 可直接复制的命令 → 预期结果 → 注意事项 / 回滚**。命令里的 `memloom` 指 `npx -y @hongmaple0820/memloom`；已全局安装时可以直接写 `memloom`。
@@ -146,16 +146,16 @@ npx -y @hongmaple0820/memloom doctor
 npx -y @hongmaple0820/memloom version --remote --json
 
 # 离线安装（Windows PowerShell）
-# install.ps1 -Platform antigravity -ZipPath .\memloom-antigravity-v5.0.13.zip
+# install.ps1 -Platform antigravity -ZipPath .\memloom-antigravity-v5.0.14.zip
 # 离线安装（macOS / Linux）
-# ./install.sh antigravity --zip ./memloom-antigravity-v5.0.13.zip
+# ./install.sh antigravity --zip ./memloom-antigravity-v5.0.14.zip
 
 # 离线分发打包与一致性校验
 npm run package:release
 cd dist/release
 cat manifest.json          # 结构化产物清单：文件名、字节大小、SHA-256
 sha256sum -c SHA256SUMS.txt
-Get-FileHash -Algorithm SHA256 .\memloom-antigravity-v5.0.13.zip   # Windows PowerShell
+Get-FileHash -Algorithm SHA256 .\memloom-antigravity-v5.0.14.zip   # Windows PowerShell
 
 # 本地文档健康门禁（发版前必跑）
 npm run docs:health

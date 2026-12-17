@@ -24,6 +24,12 @@ const ESM_CJS_BANNER = `import { createRequire as __memloomCreateRequire } from 
 const require = __memloomCreateRequire(import.meta.url);`;
 
 async function buildPluginBundle() {
+  const pkgJson = JSON.parse(fs.readFileSync(path.join(rootDir, "package.json"), "utf8"));
+  const version = pkgJson.version || "5.0.0";
+  const BUILD_DEFINE = {
+    __MEMLOOM_BUILD_VERSION__: JSON.stringify(version),
+  };
+
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(binDir, { recursive: true });
   fs.mkdirSync(uiOutDir, { recursive: true });
@@ -52,6 +58,7 @@ async function buildPluginBundle() {
     target: ["node20"],
     charset: "utf8",
     external: ["node:*"],
+    define: BUILD_DEFINE,
     banner: { js: ESM_CJS_BANNER },
     outfile: path.join(binDir, "memloom-mcp.mjs"),
   });
@@ -66,6 +73,7 @@ async function buildPluginBundle() {
     target: ["node20"],
     charset: "utf8",
     external: ["node:*"],
+    define: BUILD_DEFINE,
     banner: { js: ESM_CJS_BANNER },
     outfile: path.join(binDir, "memloom-hook.mjs"),
   });
@@ -123,8 +131,6 @@ async function buildPluginBundle() {
   const hookKb = (fs.statSync(path.join(binDir, "memloom-hook.mjs")).size / 1024).toFixed(1);
   console.log(`Built self-contained plugin bundle: ${outDir} (mcp=${mcpKb} KiB, hook=${hookKb} KiB)`);
 
-  const pkgJson = JSON.parse(fs.readFileSync(path.join(rootDir, "package.json"), "utf8"));
-  const version = pkgJson.version || "5.0.0";
   const description =
     pkgJson.description ||
     "Zero-SQLite Cognitive & Procedural Memory OS with interactive workbench and multi-agent sync.";
@@ -353,6 +359,7 @@ async function buildPluginBundle() {
     target: ["node20"],
     charset: "utf8",
     external: ["node:*", "@deepseek-ai/cordis"],
+    define: BUILD_DEFINE,
     banner: { js: ESM_CJS_BANNER },
     outfile: path.join(dshOutDir, "lib", "index.js"),
   });
@@ -365,6 +372,7 @@ async function buildPluginBundle() {
     format: "cjs",
     target: ["es2022"],
     charset: "utf8",
+    define: BUILD_DEFINE,
     external: ["react", "react-dom"],
   });
   const dshClientRaw = dshClientRes.outputFiles?.[0]?.text || "";
@@ -456,6 +464,7 @@ async function buildPluginBundle() {
     target: ["node20"],
     charset: "utf8",
     external: ["node:*"],
+    define: BUILD_DEFINE,
     banner: { js: ESM_CJS_BANNER },
     outfile: path.join(opencodeOutDir, "index.mjs"),
   });
@@ -493,6 +502,7 @@ async function buildPluginBundle() {
     target: ["node20"],
     charset: "utf8",
     external: ["node:*"],
+    define: BUILD_DEFINE,
     banner: { js: ESM_CJS_BANNER },
     outfile: path.join(magpieOutDir, "memloom.hooks.mjs"),
   });
@@ -565,6 +575,7 @@ async function buildPluginBundle() {
     target: ["node20"],
     charset: "utf8",
     external: ["node:*"],
+    define: BUILD_DEFINE,
     banner: { js: ESM_CJS_BANNER },
     outfile: path.join(orcaOutDir, "worker", "main.mjs"),
   });
