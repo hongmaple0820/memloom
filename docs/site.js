@@ -82,7 +82,7 @@
       navArch: "Memory", navStudio: "Studio", navFeatures: "Features", navInstall: "Install",
       navAgents: "Agents", navCli: "CLI", navLearn: "Learn", navRoadmap: "Roadmap", navChangelog: "Changelog",
       navLicense: "License", navSupport: "Support", navFaq: "FAQ", navGuestbook: "Guestbook",
-      themeLight: "Light", themeDark: "Dark", menu: "Menu",
+      themeLight: "Light", themeDark: "Dark",
 
       heroRail: "Overview",
       heroRailNote: 'Specimen sheet<br />rev <span data-version="clean">' + VERSION_CLEAN + "</span> · 2026",
@@ -335,7 +335,7 @@
       navArch: "记忆模型", navStudio: "界面", navFeatures: "特性", navInstall: "安装",
       navAgents: "Agent 支持", navCli: "命令行", navLearn: "教程", navRoadmap: "路线图", navChangelog: "更新日志",
       navLicense: "许可", navSupport: "支持", navFaq: "常见问题", navGuestbook: "留言板",
-      themeLight: "浅色", themeDark: "深色", menu: "目录",
+      themeLight: "浅色", themeDark: "深色",
 
       heroRail: "概览",
       heroRailNote: '样本登记表<br />修订 <span data-version="clean">' + VERSION_CLEAN + "</span> · 2026",
@@ -2061,37 +2061,6 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* Mobile nav                                                         */
-  /* ------------------------------------------------------------------ */
-  function bindNav() {
-    var toggle = document.getElementById("navToggle");
-    var nav = document.getElementById("nav");
-    if (!toggle || !nav) return;
-
-    function setOpen(open) {
-      nav.classList.toggle("open", open);
-      toggle.setAttribute("aria-expanded", open ? "true" : "false");
-    }
-
-    toggle.addEventListener("click", function () {
-      setOpen(!nav.classList.contains("open"));
-    });
-
-    var links = nav.querySelectorAll("a");
-    for (var i = 0; i < links.length; i++) {
-      links[i].addEventListener("click", function () { setOpen(false); });
-    }
-
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") setOpen(false);
-    });
-
-    window.addEventListener("resize", function () {
-      if (window.innerWidth > 900) setOpen(false);
-    });
-  }
-
-  /* ------------------------------------------------------------------ */
   /* Theme                                                              */
   /* ------------------------------------------------------------------ */
   function applyTheme(theme) {
@@ -2117,7 +2086,6 @@
   /* ------------------------------------------------------------------ */
   function boot() {
     initTheme();
-    bindNav();
     bindShowcase();
     bindInstaller();
     bindCopy();

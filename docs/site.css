@@ -232,7 +232,6 @@ pre code { font-size: inherit; background: none; border: 0; padding: 0; }
 
 .ctl-github { border-color: var(--ink-soft); color: var(--ink); }
 .ctl-github:hover { border-color: var(--thread); color: var(--thread); }
-.ctl-menu { display: none; }
 
 .theme-light { display: none; }
 html[data-theme="light"] .theme-dark { display: none; }
@@ -1569,29 +1568,29 @@ body.doc-open { overflow: hidden; }
   .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 30px; }
   .spec-row { grid-template-columns: 118px minmax(0, 1fr); }
 
-  .ctl-menu { display: inline-block; }
+  .masthead-inner { flex-wrap: wrap; row-gap: 0; padding-top: 4px; }
+  .controls { margin-left: auto; }
   .nav {
-    display: none;
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 100%;
-    background: var(--paper);
-    border-bottom: 1px solid var(--rule);
-    flex-direction: column;
-    align-items: stretch;
-    padding: 6px 0 10px;
-    max-height: 72vh;
-    overflow-y: auto;
+    order: 4;
+    display: flex;
+    width: 100%;
+    margin-left: 0;
+    gap: 18px;
+    padding: 2px 0 8px;
+    border-top: 1px solid var(--rule);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
   }
-  .nav.open { display: flex; }
+  .nav::-webkit-scrollbar { display: none; }
   .nav a {
-    padding: 10px max(var(--gutter), 16px);
-    font-size: 11.5px;
-    border-bottom: 1px solid transparent;
+    flex: 0 0 auto;
+    padding: 7px 0;
+    font-size: 11px;
+    white-space: nowrap;
   }
-  .nav a:hover { border-bottom-color: var(--rule); }
-  .masthead-inner { position: relative; }
+  .nav a:hover { border-bottom-color: var(--thread); }
 }
 
 @media (max-width: 640px) {
