@@ -7,10 +7,10 @@
 ## [Unreleased]
 
 ### 中文
-- 暂无未发布变更。
+- **官网快速上到顶 / 快速下到底**：页面右下角新增固定悬浮的「顶部 / 底部」按钮（`#quickJump` / `#jumpTop` / `#jumpBottom`），点击平滑滚动直达页面首尾；到达边界自动弱化，尊重 `prefers-reduced-motion`，支持键盘聚焦与中英双语 `aria-label` / `title`，移动端仅显图标、打印时隐藏；`docs:health` 新增 `quick-jump` 门禁。
 
 ### English
-- No unreleased changes yet.
+- **Site quick jump top / bottom**: added fixed floating "Top / Bottom" buttons (`#quickJump` / `#jumpTop` / `#jumpBottom`) at the bottom-right; smooth-scrolls to either end of the page, dims at the boundary, honors `prefers-reduced-motion`, is keyboard-focusable with bilingual `aria-label` / `title`, collapses to icons on mobile and hides when printing; added a `quick-jump` gate to `docs:health`.
 
 ## 5.0.15 - 2026-12-17
 

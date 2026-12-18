@@ -310,6 +310,9 @@
       footerLicense: "Memloom Community License v2.0",
       footerPlanet: "Knowledge Planet",
       heroSiteFooter: "Author website",
+      jumpNav: "Quick jump: back to top / jump to bottom",
+      jumpTop: "Top", jumpBottom: "Bottom",
+      jumpTopAria: "Quick jump back to top", jumpBottomAria: "Quick jump to bottom",
 
       hints: {
         all: "Automatically detects installed AI hosts on your machine and wires them in one pass.",
@@ -563,6 +566,9 @@
       footerLicense: "Memloom 社区许可协议 v2.0",
       footerPlanet: "知识星球",
       heroSiteFooter: "作者官网",
+      jumpNav: "快速上到顶 / 快速下到底",
+      jumpTop: "顶部", jumpBottom: "底部",
+      jumpTopAria: "快速回到页面顶部", jumpBottomAria: "快速直达页面底部",
 
       hints: {
         all: "自动检测本机已安装的 AI 宿主并一次性完成插件安装与接入配置。",
@@ -1763,13 +1769,15 @@
       }
     }
     // 属性文案也走同一本词典，门禁会检查所有 data-i18n* 引用。
-    var attrNodes = document.querySelectorAll("[data-i18n-placeholder], [data-i18n-aria-label]");
+    var attrNodes = document.querySelectorAll("[data-i18n-placeholder], [data-i18n-aria-label], [data-i18n-title]");
     for (var a = 0; a < attrNodes.length; a++) {
       var node = attrNodes[a];
       var pk = node.getAttribute("data-i18n-placeholder");
       var ak = node.getAttribute("data-i18n-aria-label");
+      var tk = node.getAttribute("data-i18n-title");
       if (pk && Object.prototype.hasOwnProperty.call(dict, pk)) node.setAttribute("placeholder", dict[pk]);
       if (ak && Object.prototype.hasOwnProperty.call(dict, ak)) node.setAttribute("aria-label", dict[ak]);
+      if (tk && Object.prototype.hasOwnProperty.call(dict, tk)) node.setAttribute("title", dict[tk]);
     }
 
     var langBtn = document.getElementById("langToggle");
@@ -2082,6 +2090,50 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* ------------------------------------------------------------------ */
+  /* Quick jump top / bottom                                            */
+  /* ------------------------------------------------------------------ */
+  function bindQuickJump() {
+    var jumpTopBtn = document.getElementById("jumpTop");
+    var jumpBottomBtn = document.getElementById("jumpBottom");
+    if (!jumpTopBtn || !jumpBottomBtn) return;
+
+    function prefersReducedMotion() {
+      return typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    }
+    function pageBottom() {
+      var doc = document.documentElement;
+      var body = document.body;
+      return Math.max(0, Math.max(doc.scrollHeight, body ? body.scrollHeight : 0) - window.innerHeight);
+    }
+    function syncQuickJump() {
+      var y = window.scrollY || document.documentElement.scrollTop || 0;
+      jumpTopBtn.classList.toggle("is-at-edge", y <= 2);
+      jumpBottomBtn.classList.toggle("is-at-edge", pageBottom() - y <= 2);
+    }
+    function scrollToEdge(edge) {
+      var top = edge === "top" ? 0 : pageBottom();
+      window.scrollTo({ top: top, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      syncQuickJump();
+    }
+
+    jumpTopBtn.addEventListener("click", function () { scrollToEdge("top"); });
+    jumpBottomBtn.addEventListener("click", function () { scrollToEdge("bottom"); });
+
+    var ticking = false;
+    window.addEventListener("scroll", function () {
+      if (ticking) return;
+      ticking = true;
+      var run = function () { ticking = false; syncQuickJump(); };
+      if (typeof window.requestAnimationFrame === "function") window.requestAnimationFrame(run);
+      else window.setTimeout(run, 80);
+    }, { passive: true });
+    window.addEventListener("resize", syncQuickJump);
+    syncQuickJump();
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Boot                                                               */
   /* ------------------------------------------------------------------ */
   function boot() {
@@ -2093,6 +2145,7 @@
     bindDocSearch();
     bindGuestbook();
     initPulse();
+    bindQuickJump();
 
     var langBtn = document.getElementById("langToggle");
     if (langBtn) {

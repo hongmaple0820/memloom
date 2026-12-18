@@ -272,6 +272,37 @@ export function checkGuestbookAndStats(html, siteJs, guides) {
   return issues;
 }
 
+/** 官网快速上到顶 / 快速下到底：固定悬浮、键盘可达、双语标签、减动效与打印降级。 */
+export function checkQuickJump(html, siteJs, css) {
+  const issues = [];
+  for (const id of ["quickJump", "jumpTop", "jumpBottom"]) {
+    if (!html.includes(`id="${id}"`)) issues.push(`missing quick jump id:${id}`);
+  }
+  for (const id of ["jumpTop", "jumpBottom"]) {
+    const tag = new RegExp(`<button[^>]*id="${id}"[^>]*>`, "i").exec(html)?.[0] || "";
+    if (!/type="button"/.test(tag)) issues.push(`quick jump ${id} must be type=button`);
+    if (!/aria-label=/.test(tag) || !/data-i18n-aria-label=/.test(tag)) issues.push(`quick jump ${id} needs bilingual aria-label`);
+    if (!/data-i18n-title=/.test(tag)) issues.push(`quick jump ${id} needs bilingual title`);
+  }
+  for (const key of ["jumpNav", "jumpTop", "jumpBottom", "jumpTopAria", "jumpBottomAria"]) {
+    const count = (siteJs.match(new RegExp(`\\b${key}:\\s*["']`, "g")) || []).length;
+    if (count < 2) issues.push(`quick jump i18n key missing in en/zh: ${key}`);
+  }
+  for (const needle of ["jumpTop", "jumpBottom", "scrollTo", "prefers-reduced-motion", "is-at-edge"]) {
+    if (!siteJs.includes(needle)) issues.push(`quick jump behavior missing: ${needle}`);
+  }
+  if (!/\.quick-jump\s*\{[^}]*position:\s*fixed/s.test(css)) issues.push("quick jump must be fixed floating");
+  const z = /\.quick-jump\s*\{[^}]*z-index:\s*(\d+)/s.exec(css);
+  if (!z) issues.push("quick jump missing z-index");
+  else if (Number(z[1]) >= 80) issues.push(`quick jump z-index ${z[1]} must stay below modal layers`);
+  if (!css.includes(".quick-jump-btn.is-at-edge")) issues.push("quick jump edge dimming style missing");
+  if (!/@media\s+print\s*\{[\s\S]*?\.quick-jump/.test(css)) issues.push("quick jump must hide when printing");
+  if (!/@media\s*\(\s*prefers-reduced-motion:\s*reduce\s*\)[\s\S]*?scroll-behavior:\s*auto/.test(css)) {
+    issues.push("reduced-motion scroll fallback missing");
+  }
+  return issues;
+}
+
 /** 平台插件包说明文档：双语齐全、图片可解析、作者/Star 引导完整，且与生成器逐字节同步。 */
 export function checkPluginReadmes(root, pkg = JSON.parse(read(root, "package.json"))) {
   const issues = validatePluginReadmeDefinitions();
@@ -341,6 +372,7 @@ export function runDocsHealth(root = REPO_ROOT) {
   const pkg = JSON.parse(read(root, "package.json"));
   const siteJs = read(root, "docs/site.js");
   const html = read(root, "docs/index.html");
+  const siteCss = read(root, "docs/site.css");
   const releasesJs = read(root, "docs/releases.js");
   const guidesJs = read(root, "docs/guides.js");
   const manifestJs = read(root, "docs/docs-manifest.js");
@@ -366,6 +398,7 @@ export function runDocsHealth(root = REPO_ROOT) {
     ["docs-manifest-sync", checkManifestSync(root, manifest)],
     ["docs-search-index", checkSearchIndex(root, manifest, searchIndex, html, siteJs)],
     ["guestbook-stats-contract", checkGuestbookAndStats(html, siteJs, guides)],
+    ["quick-jump", checkQuickJump(html, siteJs, siteCss)],
     ["plugin-readmes", checkPluginReadmes(root, pkg)],
   ];
   const checks = groups.map(([name, issues]) => ({ name, ok: issues.length === 0, issues }));

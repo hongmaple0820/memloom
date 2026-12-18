@@ -946,6 +946,18 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
     <p class="copyright mono">© 2026 鸿枫 (hongmaple) · Memloom Community License v2.0</p>
   </footer>
 
+  <!-- 快速上到顶 / 快速下到底：固定悬浮，键盘可达，尊重减动效偏好 -->
+  <nav id="quickJump" class="quick-jump" aria-label="Quick jump: back to top / jump to bottom" data-i18n-aria-label="jumpNav">
+    <button id="jumpTop" type="button" class="quick-jump-btn" title="Quick jump back to top" aria-label="Quick jump back to top" data-i18n-title="jumpTopAria" data-i18n-aria-label="jumpTopAria">
+      <span class="quick-jump-icon mono" aria-hidden="true">↑</span>
+      <span class="quick-jump-label" data-i18n="jumpTop">Top</span>
+    </button>
+    <button id="jumpBottom" type="button" class="quick-jump-btn" title="Quick jump to bottom" aria-label="Quick jump to bottom" data-i18n-title="jumpBottomAria" data-i18n-aria-label="jumpBottomAria">
+      <span class="quick-jump-icon mono" aria-hidden="true">↓</span>
+      <span class="quick-jump-label" data-i18n="jumpBottom">Bottom</span>
+    </button>
+  </nav>
+
   <div class="doc-reader" id="docReader" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="docReaderTitle">
     <div class="doc-backdrop" id="docReaderBackdrop"></div>
     <div class="doc-dialog">

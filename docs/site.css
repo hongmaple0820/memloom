@@ -1183,6 +1183,44 @@ button.contact { width: 100%; font: inherit; }
 }
 
 /* -------------------------------------------------------------------------
+   QUICK JUMP (fixed floating, below modal layers)
+   ------------------------------------------------------------------------- */
+.quick-jump {
+  position: fixed;
+  right: 18px;
+  bottom: 20px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.quick-jump-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 62px;
+  height: 34px;
+  padding: 0 9px;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: opacity 120ms ease, border-color 120ms ease, color 120ms ease, background-color 120ms ease, transform 120ms ease;
+}
+.quick-jump-btn:hover { color: var(--ink); border-color: var(--ink-soft); background: var(--paper-2); }
+.quick-jump-btn:active { transform: translateY(1px); }
+.quick-jump-btn:focus-visible { outline: 2px solid var(--thread); outline-offset: 2px; }
+.quick-jump-btn.is-at-edge { opacity: 0.45; }
+.quick-jump-icon { font-size: 13px; line-height: 1; }
+.quick-jump-label { font-size: 10px; white-space: nowrap; }
+
+/* -------------------------------------------------------------------------
    LIGHTBOX
    ------------------------------------------------------------------------- */
 .lightbox {
@@ -1668,6 +1706,9 @@ body.doc-open { overflow: hidden; }
   .doc-search-group-label { padding-top: 0; }
   .doc-search-status { margin-left: 0; }
   .doc-hit-title { font-size: 16.5px; }
+  .quick-jump { right: 10px; bottom: 12px; gap: 5px; }
+  .quick-jump-btn { min-width: 34px; height: 32px; padding: 0 8px; }
+  .quick-jump-label { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1676,7 +1717,7 @@ body.doc-open { overflow: hidden; }
 }
 
 @media print {
-  .masthead, .controls, .btn-copy, .lightbox, .stage-actions { display: none; }
+  .masthead, .controls, .btn-copy, .lightbox, .stage-actions, .quick-jump { display: none; }
   body::before { display: none; }
   html, body { background: #fff; color: #000; }
 }

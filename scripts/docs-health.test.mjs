@@ -9,6 +9,7 @@ import {
   checkGuestbookAndStats,
   checkManifestSync,
   checkPluginReadmes,
+  checkQuickJump,
   checkReleaseSync,
   checkSearchIndex,
   runDocsHealth,
@@ -173,6 +174,17 @@ test("search index contract fails on stale sections, hash drift and platform dri
   assert.ok(checkDom(lateHtml).some((issue) => issue.includes("must load before site.js")));
   assert.ok(checkDom(html.replace(/id="docSearchInput"/, 'id="docSearchInputBroken"'))
     .some((issue) => issue.includes("missing id:docSearchInput")));
+});
+
+test("quick jump top/bottom contract requires buttons, bilingual labels and print/reduced-motion fallbacks", () => {
+  const html = read("docs/index.html");
+  const siteJs = read("docs/site.js");
+  const css = read("docs/site.css");
+  assert.deepEqual(checkQuickJump(html, siteJs, css), []);
+  assert.ok(checkQuickJump(html.replace(/id="jumpTop"/, 'id="jumpTopBroken"'), siteJs, css)
+    .some((issue) => issue.includes("jumpTop")));
+  assert.ok(checkQuickJump(html, siteJs, css.replace(".quick-jump {", ".quick-jump-broken {"))
+    .some((issue) => issue.includes("fixed")));
 });
 
 test("platform plugin READMEs are bilingual, image-rich, attributed, and in sync", () => {

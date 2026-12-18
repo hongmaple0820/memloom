@@ -662,7 +662,7 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "changelog",
-      "hash": "f79e47604fd37c66c198499394de202eef5552875365a135b8ab65cac5004b1b",
+      "hash": "d2b936e9199ba51f7c37c0b0040e50e6539cb8e13b3a94639ca7660006232b81",
       "titleZh": "版本更新说明",
       "titleEn": "Changelog",
       "sections": [
@@ -676,14 +676,14 @@ window.MEMLOOM_DOC_SEARCH = {
         {
           "heading": "中文",
           "headingIndex": 2,
-          "text": "暂无未发布变更。",
+          "text": "官网快速上到顶 / 快速下到底 ：页面右下角新增固定悬浮的「顶部 / 底部」按钮（#quickJump / #jumpTop / #jumpBottom），点击平滑滚动直达页面首尾；到达边界自动弱化，尊重 prefers-reduced-motion，支持键盘聚焦与中英双语 aria-label / title，移动端仅显图标、打印时隐藏；docs:health 新增 quick-jump 门禁。",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "English",
           "headingIndex": 3,
-          "text": "No unreleased changes yet.",
+          "text": "Site quick jump top / bottom : added fixed floating \"Top / Bottom\" buttons (#quickJump / #jumpTop / #jumpBottom) at the bottom-right; smooth-scrolls to either end of the page, dims at the boundary, honors prefers-reduced-motion, is keyboard-focusable with bilingual aria-label / title, collapses to icons on mobile and hides when printing; added a quick-jump gate to docs:health.",
           "platforms": [],
           "versions": []
         },
