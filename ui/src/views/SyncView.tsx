@@ -19,6 +19,7 @@ export function SyncView(props: {
   const [packScope, setPackScope] = useState("full");
   const [packZipPath, setPackZipPath] = useState("");
   const [busyKey, setBusyKey] = useState("");
+  const [agentFilter, setAgentFilter] = useState<"all" | "verified_active" | "needs_repair" | "configured_idle" | "disconnected">("all");
 
   // Cloud Sync Form State
   const [syncProv, setSyncProv] = useState(String(syncCfg.provider || "none"));
@@ -308,61 +309,276 @@ export function SyncView(props: {
           </div>
         </div>
 
-        <div class="agent-grid">
-          {d.doctor.map((doc) => {
+        {(() => {
+          const hostStatsMap = new Map(
+            (d.auditStats?.byHost ?? []).map((h) => [String(h.sourceAgent || "").toLowerCase(), h]),
+          );
+          const enriched = d.doctor.map((doc) => {
             const agentId = String(doc.agentId || "");
-            const issues = Array.isArray(doc.issues) ? (doc.issues as string[]) : [];
-            const connected = Boolean(doc.connected);
             const detected = Boolean(doc.detected);
-            const nativePanel = Boolean(doc.nativePanelSupported);
-            const uiMode = String(doc.uiMode || "");
-            const panelBadgeText =
-              uiMode === "mcp-apps"
-                ? t("badgeNativePanel")
-                : uiMode === "cordis-panel"
-                  ? t("badgeCordisPanel")
-                  : uiMode === "magpie-page"
-                    ? t("badgeMagpiePage")
-                    : t("badgeBrowserStudio");
-            return (
-              <div key={agentId} class="agent-card">
-                <div class="row" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
-                  <strong style={{ fontSize: "13px" }}>{String(doc.name || agentId)}</strong>
-                  <div class="row" style={{ gap: "4px", flexWrap: "wrap" }}>
-                    <span class={`chip ${nativePanel ? "chip-ok" : ""}`}>
-                      {panelBadgeText}
-                    </span>
-                    {doc.hooksConnected && <span class="chip chip-indigo">{t("badgeMcpHooks")}</span>}
-                    <span class={`chip ${connected ? "chip-ok" : detected ? "chip-brand" : ""}`}>
-                      {connected ? t("badgeConnected") : detected ? t("badgeDetected") : t("badgeAbsent")}
-                    </span>
-                  </div>
+            const connected = Boolean(doc.connected);
+            const issues = Array.isArray(doc.issues) ? (doc.issues as string[]) : [];
+            const healthy = issues.length === 0 && doc.healthy !== false;
+            const host = hostStatsMap.get(agentId.toLowerCase());
+            const totalCalls = typeof doc.totalCalls === "number" ? doc.totalCalls : (host?.totalCalls ?? 0);
+            const readCalls = typeof doc.readCalls === "number" ? doc.readCalls : (host?.readCalls ?? 0);
+            const writeCalls = typeof doc.writeCalls === "number" ? doc.writeCalls : (host?.writeCalls ?? 0);
+            const lastActiveAt = typeof doc.lastActiveAt === "string" ? doc.lastActiveAt : host?.lastActiveAt;
+            const channels = Array.isArray(doc.channels)
+              ? (doc.channels as string[])
+              : (host?.channels ?? []);
+            const effState = String(
+              doc.effectivenessState ||
+                (!detected
+                  ? "not_detected"
+                  : !connected
+                    ? "disconnected"
+                    : !healthy
+                      ? "needs_repair"
+                      : totalCalls > 0
+                        ? "verified_active"
+                        : "configured_idle"),
+            );
+            return { doc, agentId, detected, connected, issues, healthy, totalCalls, readCalls, writeCalls, lastActiveAt, channels, effState };
+          });
+
+          const detectedCount = enriched.filter((x) => x.detected).length;
+          const activeCount = enriched.filter((x) => x.effState === "verified_active").length;
+          const repairCount = enriched.filter((x) => x.effState === "needs_repair").length;
+          const idleCount = enriched.filter((x) => x.effState === "configured_idle").length;
+          const disconnectedCount = enriched.filter((x) => x.effState === "disconnected").length;
+          const totalCallsAll = enriched.reduce((sum, x) => sum + x.totalCalls, 0);
+
+          const filtered = enriched.filter((x) => agentFilter === "all" || x.effState === agentFilter);
+
+          return (
+            <>
+              <div class="agent-kpi-grid">
+                <div class="kpi-box">
+                  <div class="kpi-label">{t("kpiDetected")}</div>
+                  <div class="kpi-value num">{detectedCount} / {enriched.length}</div>
                 </div>
-                <div class="mono" style={{ wordBreak: "break-all" }}>{String(doc.configPath || "")}</div>
-                {issues.length > 0 && (
-                  <div style={{ fontSize: "11.5px", color: "var(--danger)", marginTop: "4px" }}>{issues.join(" · ")}</div>
-                )}
-                <div class="row" style={{ marginTop: "4px" }}>
+                <div class="kpi-box">
+                  <div class="kpi-label">{t("kpiVerifiedActive")}</div>
+                  <div class="kpi-value num" style={{ color: "var(--ok)" }}>{activeCount}</div>
+                </div>
+                <div class="kpi-box">
+                  <div class="kpi-label">{t("kpiNeedsRepair")}</div>
+                  <div class="kpi-value num" style={{ color: repairCount > 0 ? "var(--danger)" : "inherit" }}>{repairCount}</div>
+                </div>
+                <div class="kpi-box">
+                  <div class="kpi-label">{t("kpiTotalCalls")}</div>
+                  <div class="kpi-value num">{totalCallsAll}</div>
+                </div>
+              </div>
+
+              <div class="agent-toolbar">
+                <div class="agent-filter-pills">
+                  {(
+                    [
+                      ["all", t("filterAllAgents"), enriched.length],
+                      ["verified_active", t("filterActiveAgents"), activeCount],
+                      ["needs_repair", t("filterRepairAgents"), repairCount],
+                      ["configured_idle", t("filterIdleAgents"), idleCount],
+                      ["disconnected", t("filterDisconnectedAgents"), disconnectedCount],
+                    ] as const
+                  ).map(([val, label, count]) => (
+                    <button
+                      type="button"
+                      key={val}
+                      class={`btn btn-sm ${agentFilter === val ? "btn-primary" : ""}`}
+                      onClick={() => setAgentFilter(val)}
+                    >
+                      <span>{label}</span>
+                      <span class="num" style={{ opacity: 0.78 }}>{count}</span>
+                    </button>
+                  ))}
+                </div>
+                <div class="row" style={{ gap: "6px", flexWrap: "wrap" }}>
+                  {repairCount > 0 && (
+                    <button
+                      type="button"
+                      class={`btn btn-primary btn-sm ${busyKey === "repair-all" ? "is-loading" : ""}`}
+                      disabled={Boolean(busyKey)}
+                      onClick={() =>
+                        void runBusy("repair-all", async () => {
+                          const res = await callServer("memloom_app_agent_action", { op: "repair-all" });
+                          props.onToast(t("toastRepairDone", { count: String(res.repairedCount ?? 0) }));
+                          await props.onRefresh();
+                        })
+                      }
+                    >
+                      <Icon name="shield" size={12} />
+                      <span>{t("btnRepairAll", { count: repairCount })}</span>
+                    </button>
+                  )}
+                  {disconnectedCount > 0 && (
+                    <button
+                      type="button"
+                      class={`btn btn-soft btn-sm ${busyKey === "connect-all" ? "is-loading" : ""}`}
+                      disabled={Boolean(busyKey)}
+                      onClick={() =>
+                        void runBusy("connect-all", async () => {
+                          const res = await callServer("memloom_app_agent_action", { op: "connect-all" });
+                          props.onToast(t("toastConnectAllDone", { count: String(res.connectedCount ?? 0) }));
+                          await props.onRefresh();
+                        })
+                      }
+                    >
+                      <span>{t("btnConnectAllDetected", { count: disconnectedCount })}</span>
+                    </button>
+                  )}
                   <button
                     type="button"
-                    class={`btn ${connected ? "" : "btn-primary"} btn-sm ${busyKey === `conn-${agentId}` ? "is-loading" : ""}`}
-                    disabled={busyKey === `conn-${agentId}`}
+                    class={`btn btn-sm ${busyKey === "probe-all" ? "is-loading" : ""}`}
+                    disabled={Boolean(busyKey)}
                     onClick={() =>
-                      void runBusy(`conn-${agentId}`, async () => {
-                        const op = connected ? "disconnect" : "connect";
-                        const res = await callServer("memloom_app_agent_action", { op, agentId });
-                        props.onToast(String(res.message || t("toastAgentUpdated")), res.ok === false);
+                      void runBusy("probe-all", async () => {
+                        const res = await callServer("memloom_app_agent_action", { op: "probe" });
+                        props.onToast(
+                          t("toastProbeDone", {
+                            ok: String(res.okCount ?? 0),
+                            total: String(res.probedCount ?? 0),
+                          }),
+                          Number(res.okCount ?? 0) < Number(res.probedCount ?? 0),
+                        );
                         await props.onRefresh();
                       })
                     }
                   >
-                    {connected ? t("btnDisconnect") : t("btnConnect")}
+                    <Icon name="radar" size={12} />
+                    <span>{t("btnProbeAll")}</span>
                   </button>
                 </div>
               </div>
-            );
-          })}
-        </div>
+
+              <div class="agent-grid">
+                {filtered.map((item) => {
+                  const { doc, agentId, issues, connected, detected, totalCalls, readCalls, writeCalls, lastActiveAt, channels, effState } = item;
+                  const nativePanel = Boolean(doc.nativePanelSupported);
+                  const uiMode = String(doc.uiMode || "");
+                  const panelBadgeText =
+                    uiMode === "mcp-apps"
+                      ? t("badgeNativePanel")
+                      : uiMode === "cordis-panel"
+                        ? t("badgeCordisPanel")
+                        : uiMode === "magpie-page"
+                          ? t("badgeMagpiePage")
+                          : uiMode === "orca-panel"
+                            ? t("badgeOrcaPanel")
+                            : t("badgeBrowserStudio");
+                  const effLabel =
+                    effState === "verified_active"
+                      ? t("effVerifiedActive")
+                      : effState === "needs_repair"
+                        ? t("effNeedsRepair")
+                        : effState === "configured_idle"
+                          ? t("effConfiguredIdle")
+                          : effState === "disconnected"
+                            ? t("effDisconnected")
+                            : t("effNotDetected");
+                  const effChipClass =
+                    effState === "verified_active"
+                      ? "chip-ok"
+                      : effState === "needs_repair"
+                        ? "chip-danger"
+                        : effState === "configured_idle"
+                          ? "chip-warn"
+                          : detected
+                            ? "chip-brand"
+                            : "";
+                  const cardClass = `agent-card ${
+                    effState === "verified_active"
+                      ? "is-active-verified"
+                      : effState === "needs_repair"
+                        ? "is-needs-repair"
+                        : ""
+                  }`;
+                  return (
+                    <div key={agentId} class={cardClass}>
+                      <div class="row" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
+                        <strong style={{ fontSize: "13px" }}>{String(doc.name || agentId)}</strong>
+                        <div class="row" style={{ gap: "4px", flexWrap: "wrap" }}>
+                          <span class={`chip ${nativePanel ? "chip-ok" : ""}`}>
+                            {panelBadgeText}
+                          </span>
+                          {doc.hooksConnected && <span class="chip chip-indigo">{t("badgeMcpHooks")}</span>}
+                          <span class={`chip ${effChipClass}`}>{effLabel}</span>
+                        </div>
+                      </div>
+                      <div class="mono" style={{ wordBreak: "break-all" }}>{String(doc.configPath || "")}</div>
+                      {connected && (
+                        <div class={`agent-telemetry-row ${totalCalls > 0 ? "" : "is-muted"}`}>
+                          {totalCalls > 0 ? (
+                            <>
+                              <span class="num">{t("lblAgentTelemetry", { calls: totalCalls, reads: readCalls, writes: writeCalls })}</span>
+                              {channels.length > 0 && <span class="mono">· {channels.join("/")}</span>}
+                              {lastActiveAt && <span class="mono">· {fmtDate(lastActiveAt)}</span>}
+                            </>
+                          ) : (
+                            <span>{t("lblAgentNoTraffic")}</span>
+                          )}
+                        </div>
+                      )}
+                      {issues.length > 0 && (
+                        <div style={{ fontSize: "11.5px", color: "var(--danger)", marginTop: "2px" }}>{issues.join(" · ")}</div>
+                      )}
+                      <div class="row" style={{ marginTop: "4px", gap: "6px", flexWrap: "wrap" }}>
+                        {connected && issues.length > 0 && (
+                          <button
+                            type="button"
+                            class={`btn btn-primary btn-sm ${busyKey === `repair-${agentId}` ? "is-loading" : ""}`}
+                            disabled={Boolean(busyKey)}
+                            onClick={() =>
+                              void runBusy(`repair-${agentId}`, async () => {
+                                const res = await callServer("memloom_app_agent_action", { op: "connect", agentId });
+                                props.onToast(String(res.message || t("toastAgentUpdated")), res.ok === false);
+                                await props.onRefresh();
+                              })
+                            }
+                          >
+                            {t("btnRepair")}
+                          </button>
+                        )}
+                        {connected && (
+                          <button
+                            type="button"
+                            class={`btn btn-sm ${busyKey === `probe-${agentId}` ? "is-loading" : ""}`}
+                            disabled={Boolean(busyKey)}
+                            onClick={() =>
+                              void runBusy(`probe-${agentId}`, async () => {
+                                const res = await callServer("memloom_app_agent_action", { op: "probe", agentId });
+                                const probes = Array.isArray(res.probes) ? (res.probes as Array<{ detail?: string; ok?: boolean }>) : [];
+                                props.onToast(String(probes[0]?.detail || res.message || t("toastAgentUpdated")), probes[0]?.ok === false);
+                              })
+                            }
+                          >
+                            {t("btnProbe")}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          class={`btn ${connected ? "" : "btn-primary"} btn-sm ${busyKey === `conn-${agentId}` ? "is-loading" : ""}`}
+                          disabled={Boolean(busyKey)}
+                          onClick={() =>
+                            void runBusy(`conn-${agentId}`, async () => {
+                              const op = connected ? "disconnect" : "connect";
+                              const res = await callServer("memloom_app_agent_action", { op, agentId });
+                              props.onToast(String(res.message || t("toastAgentUpdated")), res.ok === false);
+                              await props.onRefresh();
+                            })
+                          }
+                        >
+                          {connected ? t("btnDisconnect") : t("btnConnect")}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          );
+        })()}
       </div>
 
       <div class="grid-2">

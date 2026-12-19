@@ -200,6 +200,49 @@ export function InspectorView(props: {
 
         {subTab === "feed" && (
           <div class="stack">
+            {d.doctor.length > 0 && (() => {
+              const hostMap = new Map(
+                (d.auditStats?.byHost ?? []).map((h) => [String(h.sourceAgent || "").toLowerCase(), h]),
+              );
+              const connectedDocs = d.doctor.filter((doc) => Boolean(doc.connected));
+              const activeCount = connectedDocs.filter((doc) => {
+                const id = String(doc.agentId || "").toLowerCase();
+                const calls = typeof doc.totalCalls === "number" ? doc.totalCalls : (hostMap.get(id)?.totalCalls ?? 0);
+                return calls > 0;
+              }).length;
+              const repairCount = connectedDocs.filter(
+                (doc) => Array.isArray(doc.issues) && (doc.issues as unknown[]).length > 0,
+              ).length;
+              return (
+                <div class="coverage-banner">
+                  <strong style={{ fontSize: "12.5px" }}>
+                    {t("auditCoverageSummary", {
+                      active: activeCount,
+                      connected: connectedDocs.length,
+                      repair: repairCount,
+                    })}
+                  </strong>
+                  <div class="row" style={{ gap: "5px", flexWrap: "wrap" }}>
+                    {connectedDocs.map((doc) => {
+                      const id = String(doc.agentId || "");
+                      const calls = typeof doc.totalCalls === "number" ? doc.totalCalls : (hostMap.get(id.toLowerCase())?.totalCalls ?? 0);
+                      const hasIssues = Array.isArray(doc.issues) && (doc.issues as unknown[]).length > 0;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          class={`chip ${hasIssues ? "chip-danger" : calls > 0 ? "chip-ok" : "chip-warn"}`}
+                          style={{ cursor: "pointer" }}
+                          onClick={() => setAuditHostFilter(auditHostFilter === id ? "all" : id)}
+                        >
+                          {id} · {calls}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
             {d.auditStats && d.auditStats.byHost.length > 0 && (
               <div class="panel">
                 <div class="panel-head" style={{ marginBottom: "10px" }}>

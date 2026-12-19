@@ -37,7 +37,45 @@ const RULE_PATTERNS: Array<{ regex: RegExp; kind: "fact" | "task"; factKind?: Fa
   },
 ];
 
-export function extractByLocalRules(text: string, domain = "personal", sourceAgent = "memloom"): AddInboxCandidateInput[] {
+const AI_NARRATION_RE =
+  /(?:你要是愿意|跟我说说你自己|我记下来[，,]?\s*以后就记得了|你说过的重要偏好我会记下来|在开始任何编辑.*之前|i(?:'ll| will) remember that|tell me about yourself)/i;
+
+const QUESTION_NOISE_RE =
+  /(?:[?？]\s*$|为什么|为啥|怎么回事|请问|能不能|是否.*呢|why does|why is|how do i|can you tell me)/i;
+
+const EXPLICIT_IMPERATIVE_OVERRIDE_RE =
+  /(?:^(?:记住|以后都|始终|严禁|禁止|约定|偏好)[:：]|^(?:remember|always|never)\s*[:：])/i;
+
+/**
+ * Smart Gate 2.0 noise filter: blocks AI onboarding greetings, Markdown table fragments,
+ * fenced code blocks, and interrogative troubleshooting questions from polluting L0/L1/Inbox.
+ */
+export function isNoisyMemoryText(
+  text: string,
+  options?: { role?: "user" | "assistant"; forPreferenceOrGuardrail?: boolean },
+): boolean {
+  const clean = (text || "").trim();
+  if (clean.length < 10) return true;
+  if (/^NO_REPLY$/i.test(clean)) return true;
+  if (/^```/.test(clean)) return true;
+  // Reject Markdown table rows (`| col | col |`)
+  if (/^\|.*\|/.test(clean) || (clean.match(/\|/g)?.length ?? 0) >= 2) return true;
+  // Reject AI self-narration / onboarding boilerplate
+  if (AI_NARRATION_RE.test(clean)) return true;
+  // Reject questions/troubleshooting complaints (especially for L0 preferences/guardrails)
+  if (!EXPLICIT_IMPERATIVE_OVERRIDE_RE.test(clean)) {
+    if (options?.forPreferenceOrGuardrail && QUESTION_NOISE_RE.test(clean)) return true;
+    if (options?.role === "user" && /[?？]\s*$/.test(clean)) return true;
+  }
+  return false;
+}
+
+export function extractByLocalRules(
+  text: string,
+  domain = "personal",
+  sourceAgent = "memloom",
+  options?: { role?: "user" | "assistant" },
+): AddInboxCandidateInput[] {
   const out: AddInboxCandidateInput[] = [];
   const seen = new Set<string>();
   const sentences = text
@@ -47,9 +85,19 @@ export function extractByLocalRules(text: string, domain = "personal", sourceAge
 
   for (const line of sentences) {
     for (const rule of RULE_PATTERNS) {
+      // Preferences must come strictly from user intent, never assistant chatter
+      if (options?.role === "assistant" && rule.factKind === "preference") continue;
       const m = line.match(rule.regex);
       if (!m) continue;
       const clean = line.replace(/^[-*•\d.)\s]+/, "").trim();
+      if (
+        isNoisyMemoryText(clean, {
+          role: options?.role,
+          forPreferenceOrGuardrail: rule.factKind === "preference",
+        })
+      ) {
+        break;
+      }
       const normKey = clean.toLowerCase();
       if (seen.has(normKey)) break;
       seen.add(normKey);

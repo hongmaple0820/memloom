@@ -538,7 +538,45 @@ async function main(): Promise<void> {
     }
 
     case "doctor": {
-      console.log(JSON.stringify(engine.doctorAgents(), null, 2));
+      if (flags.repair) {
+        const toRepair = engine.getAgentEffectiveness().filter((c) => c.connected && !c.healthy);
+        const repaired = toRepair.map((c) => {
+          if (c.agentId === "antigravity" || c.agentId === "orca" || c.agentId === "deepseek-harness") {
+            const plugId = c.agentId === "deepseek-harness" ? "dsh" : c.agentId;
+            try {
+              return installPlatformPlugin(plugId, { vaultHome: engine.paths.home, connectAgent: true });
+            } catch {
+              return engine.configureAgent(c.agentId, "connect");
+            }
+          }
+          return engine.configureAgent(c.agentId, "connect");
+        });
+        console.log(JSON.stringify({ repairedCount: repaired.length, repaired, checks: engine.getAgentEffectiveness() }, null, 2));
+        return;
+      }
+      if (flags.verify) {
+        const checks = engine.getAgentEffectiveness();
+        const probes = checks.filter((c) => c.connected).map((c) => engine.probeAgent(c.agentId));
+        console.log(
+          JSON.stringify(
+            {
+              summary: {
+                detected: checks.filter((c) => c.detected).length,
+                connected: checks.filter((c) => c.connected).length,
+                healthy: checks.filter((c) => c.connected && c.healthy).length,
+                needsRepair: checks.filter((c) => c.connected && !c.healthy).length,
+                verifiedActive: checks.filter((c) => c.effectivenessState === "verified_active").length,
+              },
+              probes,
+              checks,
+            },
+            null,
+            2,
+          ),
+        );
+        return;
+      }
+      console.log(JSON.stringify(engine.getAgentEffectiveness(), null, 2));
       return;
     }
 

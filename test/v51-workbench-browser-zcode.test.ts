@@ -208,7 +208,7 @@ describe("Memloom v5.1: Multi-Agent Studio Fallback, Detached Singleton & ZCode 
       const proc = spawnSync(process.execPath, [mcpBin], {
         cwd: path.resolve("dist/plugin-bundle"),
         input: rpc,
-        env: { ...process.env, MEMLOOM_HOME: vault, MEMLOOM_NO_BROWSER: "1" },
+        env: { ...process.env, MEMLOOM_HOME: vault, MEMLOOM_NO_BROWSER: "1", MEMLOOM_DISABLE_AUTO_SYNC: "1" },
         encoding: "utf8",
         timeout: 12000,
       });

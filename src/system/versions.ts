@@ -488,6 +488,18 @@ export async function inspectVersionStatus(
   };
 }
 
+function isIsolatedTempVault(vaultHome: string, homeDir: string): boolean {
+  try {
+    const tmp = path.resolve(os.tmpdir()).replace(/\\/g, "/").toLowerCase();
+    const tmpPrefix = tmp.endsWith("/") ? tmp : `${tmp}/`;
+    const vaultNorm = path.resolve(vaultHome).replace(/\\/g, "/").toLowerCase();
+    const homeNorm = path.resolve(homeDir).replace(/\\/g, "/").toLowerCase();
+    return vaultNorm.startsWith(tmpPrefix) && !homeNorm.startsWith(tmpPrefix);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * 一键同步所有跨端共享运行时文件（memloom-mcp.mjs、memloom-hook.mjs、ui/workbench.html）并刷新全部已安装插件包。
  */
@@ -496,10 +508,29 @@ export function syncAllRuntimes(
   options?: { homeDir?: string; installPluginFn?: (targetDir?: string) => string },
 ): VersionSyncResult {
   const homeDir = options?.homeDir ?? os.homedir();
+  const skipHomePluginWrites =
+    process.env.MEMLOOM_DISABLE_AUTO_SYNC === "1" ||
+    (!options?.homeDir && isIsolatedTempVault(engine.paths.home, homeDir));
   const syncedFiles: string[] = [];
   const updatedPlugins: string[] = [];
   const failedPlugins: Array<{ id: string; error: string }> = [];
   const syncErrors: string[] = [];
+
+  if (skipHomePluginWrites && process.env.MEMLOOM_DISABLE_AUTO_SYNC === "1") {
+    const checks = engine.doctorAgents(homeDir);
+    const connected = checks.filter((c) => c.connected);
+    const unhealthy = checks.filter((c) => !c.healthy);
+    return {
+      syncedAt: nowIso(),
+      syncedFiles,
+      updatedPlugins,
+      failedPlugins,
+      syncErrors,
+      connectedAgents: connected.length,
+      unhealthyAgents: unhealthy.length,
+      issues: unhealthy.flatMap((c) => c.issues.map((i) => `${c.name}: ${i}`)),
+    };
+  }
 
   try {
     const mcpRes = resolveSharedMcpBinary(engine.paths.home);
@@ -528,7 +559,7 @@ export function syncAllRuntimes(
   }
 
   let pluginUpdatedDir: string | undefined;
-  const plugins = inspectAllPlugins(homeDir);
+  const plugins = skipHomePluginWrites ? [] : inspectAllPlugins(homeDir);
   for (const p of plugins) {
     if (!p.installed) continue;
     if (p.id === "antigravity" && options?.installPluginFn) {
@@ -760,7 +791,7 @@ export async function runAutoUpdateCycle(
   const cfg = engine.settings.get().updates;
   const currentVersion = getCurrentPackageVersion();
 
-  if (!options?.force && !cfg.autoCheck) {
+  if (!options?.force && (process.env.MEMLOOM_DISABLE_AUTO_SYNC === "1" || !cfg.autoCheck)) {
     return {
       ran: false,
       skippedReason: "disabled",
@@ -770,7 +801,24 @@ export async function runAutoUpdateCycle(
       updateAvailable: false,
       syncedPlugins: [],
       syncedFiles: [],
-      detail: "Auto-update checks disabled in settings.",
+      detail:
+        process.env.MEMLOOM_DISABLE_AUTO_SYNC === "1"
+          ? "Auto-update disabled via MEMLOOM_DISABLE_AUTO_SYNC."
+          : "Auto-update checks disabled in settings.",
+    };
+  }
+
+  if (!options?.force && !options?.homeDir && isIsolatedTempVault(engine.paths.home, homeDir)) {
+    return {
+      ran: false,
+      skippedReason: "disabled",
+      checkedAt: nowIso(),
+      offline: false,
+      currentVersion,
+      updateAvailable: false,
+      syncedPlugins: [],
+      syncedFiles: [],
+      detail: "Auto-update skipped for isolated temp vault.",
     };
   }
 

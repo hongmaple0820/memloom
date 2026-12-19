@@ -1,9 +1,11 @@
 import fs from "node:fs";
 import type { MemloomEngine } from "../index.js";
 import { normalizeProjectKey } from "../config.js";
+import { isInternalOrEphemeralWorkspace } from "../engine/bootstrap.js";
+import { extractByLocalRules, isNoisyMemoryText } from "../engine/extractor.js";
 import { lexicalSearchTokens } from "../store/search.js";
 
-export type HookAgentId = "antigravity" | "claude-code" | "cursor" | "gemini-cli" | "codebuddy" | "workbuddy";
+export type HookAgentId = "antigravity" | "claude-code" | "codex" | "cursor" | "gemini-cli" | "codebuddy" | "workbuddy";
 
 export interface UniversalHookInput {
   conversationId?: string;
@@ -40,6 +42,7 @@ const CORRECTION_INTENT_RE =
 export function normalizeHookAgentId(raw?: string): HookAgentId {
   const clean = (raw || "").trim().toLowerCase();
   if (clean === "claude" || clean === "claude-code") return "claude-code";
+  if (clean === "codex" || clean === "openai-codex") return "codex";
   if (clean === "codebuddy") return "codebuddy";
   if (clean === "workbuddy") return "workbuddy";
   if (clean === "cursor") return "cursor";
@@ -131,6 +134,7 @@ export function parseTranscriptDigest(transcriptPath?: string): ParsedTranscript
 export function formatSessionStartResponse(agent: HookAgentId, markdown: string): Record<string, unknown> {
   switch (agent) {
     case "claude-code":
+    case "codex":
     case "gemini-cli":
     case "codebuddy":
     case "workbuddy":
@@ -296,14 +300,29 @@ export function runSessionStop(
     // non-blocking
   }
 
-  const combinedCorpus = [lastUser, ...digest.assistantSnippets].filter(Boolean).join("\n");
-  const candidates = engine.extractRules(combinedCorpus, project, agent);
+  if (isInternalOrEphemeralWorkspace(workspace)) return {};
+
+  const userCandidates = lastUser
+    ? extractByLocalRules(lastUser, project, agent, { role: "user" })
+    : [];
+  const assistantCorpus = digest.assistantSnippets.filter(Boolean).join("\n");
+  const assistantCandidates = assistantCorpus
+    ? extractByLocalRules(assistantCorpus, project, agent, { role: "assistant" })
+    : [];
+  const seenCand = new Set<string>();
+  const candidates = [...userCandidates, ...assistantCandidates].filter((c) => {
+    const key = c.content.toLowerCase();
+    if (seenCand.has(key)) return false;
+    seenCand.add(key);
+    return true;
+  });
 
   // Detect explicit user guardrails / negative-memory corrections (high confidence -> L0/L1 via Smart Gate)
   let capturedExplicitLastUser = false;
   if (
     lastUser.length >= 10 &&
     lastUser.length <= 420 &&
+    !isNoisyMemoryText(lastUser, { role: "user", forPreferenceOrGuardrail: true }) &&
     /(?:记住|以后都|始终|千万不要|不要再|严禁|约定|偏好|remember that|always prefer|never use|do not ever|my preference)/i.test(
       lastUser,
     )

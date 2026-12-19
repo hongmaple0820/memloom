@@ -236,10 +236,21 @@ export class ContextCompiler {
       if (l0Facts.length >= (options.maxRuntime ?? 8)) break;
     }
 
-    // 2. L1 Hot Working Memory (Branch-filtered & Anti-Rot protected; pinned items prioritized up to 1,536 chars)
+    // 2. L1 Hot Working Memory (Branch-filtered & Anti-Rot protected; block foreign-repo personal decisions from bleeding across repos)
+    const isSpecificProject = Boolean(project && project !== "personal");
+    const foreignRepoRefRe =
+      /(?:[A-Za-z]:[\\/]project[\\/][^\\/\s]+[\\/]([A-Za-z0-9_.-]+)|\bmaple\/([A-Za-z0-9_.-]+))/i;
     const rawL1 = allProjectL1
       .filter((f) => !isPausedByRot(f))
-      .filter((f) => isAllowedSpace(f.spaceId || f.domain));
+      .filter((f) => isAllowedSpace(f.spaceId || f.domain))
+      .filter((f) => {
+        if (!isSpecificProject || f.domain !== "personal") return true;
+        if (f.pinned || f.kind === "guardrail" || f.kind === "preference") return true;
+        const m = f.content.match(foreignRepoRefRe);
+        if (!m) return true;
+        const refRepo = normalizeProjectKey(m[1] || m[2] || "");
+        return !refRepo || refRepo === project;
+      });
 
     const l1Facts: RuntimeMemoryEntry[] = [];
     let l1AccBytes = 0;

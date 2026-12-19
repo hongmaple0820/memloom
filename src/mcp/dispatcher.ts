@@ -10,6 +10,7 @@ import {
   executeFullUninstall,
   inspectStorageScope,
   inspectVersionStatus,
+  installPlatformPlugin,
   installPlatformPluginAsync,
   loadCustomExtensions,
   loadWorkspaceTeamPack,
@@ -1154,12 +1155,12 @@ export function buildDashboardPayload(
   const agentPair = cache
     ? cache.getOrCompute(
         "agents",
-        engine.paths.home,
-        15_000,
-        () => ({ agents: engine.detectAgents(), doctor: engine.doctorAgents() }),
+        `${engine.paths.home}:${engine.audit.list(1)[0]?.id || ""}`,
+        10_000,
+        () => ({ agents: engine.detectAgents(), doctor: engine.getAgentEffectiveness() }),
         forceFresh,
       )
-    : { agents: engine.detectAgents(), doctor: engine.doctorAgents() };
+    : { agents: engine.detectAgents(), doctor: engine.getAgentEffectiveness() };
   const { agents, doctor } = agentPair;
   const graphSig = `${engine.paths.home}:${allFacts.length}:${allDocs.length}:${allTasks.length}:${project || ""}`;
   const graph = cache
@@ -1929,9 +1930,58 @@ export function createMemloomDispatcher(options?: {
               dashCache.invalidate(["agents", "versions", "composition"]);
               return asStructured(res.message, res as unknown as Record<string, unknown>);
             }
+            if (op === "connect-all") {
+              const targets = engine.detectAgents().filter((a) => a.detected && !a.installed);
+              const results = targets.map((a) => {
+                if (a.id === "antigravity") {
+                  return installPlatformPlugin("antigravity", { vaultHome: engine.paths.home, connectAgent: true });
+                }
+                return engine.configureAgent(a.id as SupportedAgentId, "connect");
+              });
+              dashCache.invalidate(["agents", "versions", "composition"]);
+              return asStructured(`Connected ${results.length} detected agent(s)`, {
+                connectedCount: results.length,
+                results,
+                checks: engine.getAgentEffectiveness(),
+              });
+            }
+            if (op === "repair-all") {
+              const unhealthy = engine.getAgentEffectiveness().filter((c) => c.connected && !c.healthy);
+              const results = unhealthy.map((c) => {
+                if (c.agentId === "antigravity" || c.agentId === "orca" || c.agentId === "deepseek-harness") {
+                  const plugId = c.agentId === "deepseek-harness" ? "dsh" : c.agentId;
+                  try {
+                    return installPlatformPlugin(plugId, { vaultHome: engine.paths.home, connectAgent: true });
+                  } catch {
+                    return engine.configureAgent(c.agentId, "connect");
+                  }
+                }
+                return engine.configureAgent(c.agentId, "connect");
+              });
+              dashCache.invalidate(["agents", "versions", "composition"]);
+              return asStructured(`Repaired ${results.length} agent(s)`, {
+                repairedCount: results.length,
+                results,
+                checks: engine.getAgentEffectiveness(),
+              });
+            }
+            if (op === "probe") {
+              const targetId = typeof args.agentId === "string" && args.agentId.trim()
+                ? (args.agentId.trim() as SupportedAgentId)
+                : undefined;
+              const probes = targetId
+                ? [engine.probeAgent(targetId)]
+                : engine.doctorAgents().filter((c) => c.connected).map((c) => engine.probeAgent(c.agentId));
+              const okCount = probes.filter((p) => p.ok).length;
+              return asStructured(`Probed ${probes.length} agent(s): ${okCount} healthy`, {
+                probedCount: probes.length,
+                okCount,
+                probes,
+              });
+            }
             if (op === "doctor") {
               dashCache.invalidate(["agents"]);
-              return asStructured("Doctor complete", { checks: engine.doctorAgents() });
+              return asStructured("Doctor complete", { checks: engine.getAgentEffectiveness() });
             }
             if (op === "import-claude") {
               const r = engine.importClaude();
@@ -2517,11 +2567,28 @@ export function createMemloomDispatcher(options?: {
           case "memloom_status":
             return asText(engine.getStatus());
 
-          case "memloom_agents_detect":
-            return asStructured("Detected local agents", {
-              agents: engine.detectAgents(),
-              doctor: engine.doctorAgents(),
+          case "memloom_agents_detect": {
+            const agents = engine.detectAgents();
+            const effectiveness = engine.getAgentEffectiveness();
+            const detectedCount = effectiveness.filter((c) => c.detected).length;
+            const connectedCount = effectiveness.filter((c) => c.connected).length;
+            const activeCount = effectiveness.filter((c) => c.effectivenessState === "verified_active").length;
+            const repairCount = effectiveness.filter((c) => c.effectivenessState === "needs_repair").length;
+            const lines = [
+              `Memloom Cross-Platform Status: ${detectedCount} detected · ${connectedCount} connected · ${activeCount} verified active · ${repairCount} needs repair`,
+              ...effectiveness.map((c) => {
+                const calls = c.totalCalls ?? 0;
+                const issueTag = c.issues.length > 0 ? ` [${c.issues.length} issue(s): ${c.issues[0]}]` : "";
+                return `- ${c.agentId}: ${c.effectivenessState} (connected=${c.connected}, hooks=${c.hooksConnected}/${c.hooksSupported}, calls=${calls})${issueTag}`;
+              }),
+            ];
+            return asStructured(lines.join("\n"), {
+              agents,
+              doctor: effectiveness,
+              effectiveness,
+              summary: { detectedCount, connectedCount, activeCount, repairCount },
             });
+          }
 
           case "memloom_compile_view": {
             const view = engine.compileView({

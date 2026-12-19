@@ -15,6 +15,7 @@ import {
   patchMagpiePluginsJson,
   patchOrcaPluginMcp,
   resolveSharedMcpBinary,
+  resolveStableNodeBinary,
   type AgentUiSurfaceMode,
   type SupportedAgentId,
 } from "../agents/connector.js";
@@ -467,7 +468,7 @@ export function installPlatformPlugin(
     copyDirectoryInPlaceSafe(effectiveSrcDir, destDir);
 
     if (platform === "antigravity") {
-      const nodeBin = process.execPath;
+      const nodeBin = resolveStableNodeBinary();
       atomicWriteJsonSync(path.join(destDir, "mcp_config.json"), {
         mcpServers: {
           memloom: {

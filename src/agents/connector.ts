@@ -75,6 +75,13 @@ export function getAgentCapability(agentId: SupportedAgentId): AgentCapabilityPr
   return AGENT_CAPABILITIES[agentId];
 }
 
+export type EffectivenessState =
+  | "verified_active"
+  | "needs_repair"
+  | "configured_idle"
+  | "disconnected"
+  | "not_detected";
+
 export interface AgentDoctorCheck {
   agentId: SupportedAgentId;
   name: string;
@@ -90,6 +97,78 @@ export interface AgentDoctorCheck {
   pluginKind: AgentPluginKind;
   nativePanelSupported: boolean;
   issues: string[];
+  attributed?: boolean;
+  totalCalls?: number;
+  readCalls?: number;
+  writeCalls?: number;
+  errorCalls?: number;
+  lastActiveAt?: string;
+  channels?: string[];
+  lastOperation?: string;
+  effectivenessState?: EffectivenessState;
+}
+
+export interface AgentProbeResult {
+  agentId: SupportedAgentId;
+  name: string;
+  ok: boolean;
+  mcpReady: boolean;
+  hookReady: boolean;
+  attributed: boolean;
+  issues: string[];
+  detail: string;
+}
+
+const EPHEMERAL_NODE_RE = /[\\/](?:\.workbuddy-ai[\\/]binaries|\.cursor[\\/]|AppData[\\/]Local[\\/]Temp|tmp)[\\/]/i;
+
+export function isEphemeralNodeBinary(binPath: string): boolean {
+  if (!binPath) return false;
+  return EPHEMERAL_NODE_RE.test(binPath);
+}
+
+/**
+ * Resolves a stable Node executable path, avoiding embedded IDE/agent/temp runtimes
+ * (such as `~/.workbuddy-ai/binaries/...`) that disappear or churn on host updates.
+ */
+export function resolveStableNodeBinary(execPath = process.execPath): string {
+  if (!isEphemeralNodeBinary(execPath)) return execPath;
+  const pathEnv = process.env.PATH || process.env.Path || "";
+  const candidates = pathEnv.split(path.delimiter).filter(Boolean);
+  const binNames = process.platform === "win32" ? ["node.exe", "node"] : ["node"];
+  for (const dir of candidates) {
+    for (const name of binNames) {
+      const candidate = path.join(dir, name);
+      if (isEphemeralNodeBinary(candidate)) continue;
+      try {
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+          return candidate;
+        }
+      } catch {
+        // ignore unreadable PATH entry
+      }
+    }
+  }
+  return execPath;
+}
+
+function isPathInsideTmpdir(targetPath: string): boolean {
+  if (!targetPath) return false;
+  try {
+    const resolved = path.resolve(targetPath).replace(/\\/g, "/").toLowerCase();
+    const tmp = path.resolve(os.tmpdir()).replace(/\\/g, "/").toLowerCase();
+    const tmpWithSep = tmp.endsWith("/") ? tmp : `${tmp}/`;
+    if (resolved.startsWith(tmpWithSep)) return true;
+  } catch {
+    // ignore
+  }
+  return /[\\/]AppData[\\/]Local[\\/]Temp[\\/]/i.test(targetPath) || /[\\/]tmp[\\/]memloom-/i.test(targetPath);
+}
+
+export function resolveWorkBuddyDirs(homeDir: string): string[] {
+  const dirs = [path.join(homeDir, ".workbuddy"), path.join(homeDir, ".workbuddy-ai")].filter((d) =>
+    fs.existsSync(d),
+  );
+  return dirs.length > 0 ? dirs : [path.join(homeDir, ".workbuddy")];
 }
 
 const MD_FENCE_START = "<!-- >>> memloom >>> -->";
@@ -280,11 +359,11 @@ export function resolveSharedMcpBinary(
         }
       }
     }
-    return { nodeBin: process.execPath, mcpScript: targetMcp };
+    return { nodeBin: resolveStableNodeBinary(), mcpScript: targetMcp };
   }
 
   return {
-    nodeBin: process.execPath,
+    nodeBin: resolveStableNodeBinary(),
     mcpScript: source ?? targetMcp,
   };
 }
@@ -319,11 +398,11 @@ export function resolveSharedHookBinary(
         fs.copyFileSync(source, targetHook);
       }
     }
-    return { nodeBin: process.execPath, hookScript: targetHook };
+    return { nodeBin: resolveStableNodeBinary(), hookScript: targetHook };
   }
 
   return {
-    nodeBin: process.execPath,
+    nodeBin: resolveStableNodeBinary(),
     hookScript: source ?? targetHook,
   };
 }
@@ -389,6 +468,66 @@ function patchClaudeCodeHooks(
   hookScript: string,
 ): string {
   return patchClaudeStyleHooks(path.join(homeDir, ".claude", "settings.json"), "claude-code", action, nodeBin, hookScript);
+}
+
+function stripUnfencedCodexMemloomBlock(filePath: string): void {
+  if (!fs.existsSync(filePath)) return;
+  const raw = fs.readFileSync(filePath, "utf8");
+  let next = raw.replace(
+    /(?:^|\r?\n)(?:# >>> memloom >>>\r?\n)?\[mcp_servers\.memloom\][\s\S]*?(?=\r?\n\[|$)/g,
+    (match) => {
+      // Remove any trailing orphaned `# <<< memloom <<<` marker inside the matched section
+      return "";
+    },
+  );
+  // Clean up any leftover standalone orphaned memloom fence markers in config.toml
+  next = next
+    .replace(/^[ \t]*# >>> memloom >>>[ \t]*\r?\n?/gm, "")
+    .replace(/^[ \t]*# <<< memloom <<<[ \t]*\r?\n?/gm, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  if (next !== raw.trim()) {
+    atomicWriteFileSync(filePath, next ? `${next}\n` : "");
+  }
+}
+
+function patchCodexHooks(
+  homeDir: string,
+  action: "connect" | "disconnect",
+  nodeBin: string,
+  hookScript: string,
+): string {
+  const hooksPath = path.join(homeDir, ".codex", "hooks.json");
+  backupOnce(hooksPath);
+  const root = readJsonOrJsonc(hooksPath);
+  const hooks = (root.hooks && typeof root.hooks === "object"
+    ? { ...(root.hooks as Record<string, unknown>) }
+    : {}) as Record<string, unknown>;
+
+  const updateEvent = (eventName: "SessionStart" | "Stop") => {
+    const existing = Array.isArray(hooks[eventName]) ? (hooks[eventName] as unknown[]) : [];
+    const filtered = existing.filter((item) => !isMemloomHookEntry(item));
+    if (action === "connect") {
+      filtered.push({
+        hooks: [
+          {
+            type: "command",
+            command: `"${nodeBin}" "${hookScript}" ${eventName} --agent codex`,
+            timeout: 15,
+          },
+        ],
+      });
+    }
+    if (filtered.length > 0) hooks[eventName] = filtered;
+    else delete hooks[eventName];
+  };
+
+  updateEvent("SessionStart");
+  updateEvent("Stop");
+  if (Object.keys(hooks).length > 0) root.hooks = hooks;
+  else delete root.hooks;
+  atomicWriteJsonSync(hooksPath, root);
+  return hooksPath;
 }
 
 function patchCursorHooks(
@@ -505,8 +644,18 @@ export function detectInstalledAgents(homeDir = os.homedir()): DetectedAgent[] {
   const traeMcp = path.join(traeDir, "mcp.json");
   const codebuddyDir = path.join(homeDir, ".codebuddy");
   const codebuddyMcp = path.join(codebuddyDir, "mcp.json");
-  const workbuddyDir = path.join(homeDir, ".workbuddy");
-  const workbuddyMcp = path.join(workbuddyDir, "mcp.json");
+  const workbuddyDirs = resolveWorkBuddyDirs(homeDir);
+  const workbuddyAiDir = path.join(homeDir, ".workbuddy-ai");
+  const workbuddyClassicDir = path.join(homeDir, ".workbuddy");
+  const workbuddyPrimaryDir =
+    fs.existsSync(workbuddyAiDir) && fs.existsSync(path.join(workbuddyAiDir, "mcp.json"))
+      ? workbuddyAiDir
+      : fs.existsSync(workbuddyClassicDir)
+        ? workbuddyClassicDir
+        : workbuddyDirs[0];
+  const workbuddyMcp = path.join(workbuddyPrimaryDir, "mcp.json");
+  const workbuddyDetected = fs.existsSync(workbuddyClassicDir) || fs.existsSync(workbuddyAiDir);
+  const workbuddyInstalled = workbuddyDirs.some((d) => fileContains(path.join(d, "mcp.json"), '"memloom"'));
   const magpieDir = path.join(homeDir, ".config", "magpie");
   const magpieLib = path.join(magpieDir, "library.json");
   const orcaDir = path.join(homeDir, ".orca");
@@ -535,7 +684,7 @@ export function detectInstalledAgents(homeDir = os.homedir()): DetectedAgent[] {
       detected: fs.existsSync(codexDir),
       installed: fileContains(codexToml, "[mcp_servers.memloom]"),
       configPath: codexToml,
-      capabilities: ["TOML MCP", "AGENTS.md", "Session Importer"],
+      capabilities: ["TOML MCP", "AGENTS.md", "Hooks", "Session Importer"],
     },
     {
       id: "zcode",
@@ -598,8 +747,8 @@ export function detectInstalledAgents(homeDir = os.homedir()): DetectedAgent[] {
     {
       id: "workbuddy",
       name: "WorkBuddy",
-      detected: fs.existsSync(workbuddyDir),
-      installed: fileContains(workbuddyMcp, '"memloom"'),
+      detected: workbuddyDetected,
+      installed: workbuddyInstalled,
       configPath: workbuddyMcp,
       capabilities: ["MCP", "Hooks"],
     },
@@ -981,6 +1130,8 @@ export function configureAgent(
       const agentsMd = path.join(homeDir, ".codex", "AGENTS.md");
       const bak = backupOnce(cfg);
       if (action === "connect") {
+        removeFencedBlock(cfg, HASH_FENCE_START, HASH_FENCE_END);
+        stripUnfencedCodexMemloomBlock(cfg);
         const block = [
           HASH_FENCE_START,
           "[mcp_servers.memloom]",
@@ -992,16 +1143,20 @@ export function configureAgent(
         upsertFencedBlock(agentsMd, MD_FENCE_START, MD_FENCE_END, SHARED_RULE_SNIPPET);
       } else {
         removeFencedBlock(cfg, HASH_FENCE_START, HASH_FENCE_END);
+        stripUnfencedCodexMemloomBlock(cfg);
         removeFencedBlock(agentsMd, MD_FENCE_START, MD_FENCE_END);
       }
+      const hookCfg = attachHooks || action === "disconnect" ? patchCodexHooks(homeDir, action, nodeBin, hookScript) : undefined;
       return {
         agentId,
         action,
         ok: true,
         configPath: cfg,
+        hookConfigPath: hookCfg,
+        hooksConnected: action === "connect" && attachHooks,
         backupPath: bak,
         restartRequired: true,
-        message: `Codex ${action === "connect" ? "connected" : "disconnected"} (${cfg})`,
+        message: `Codex ${action === "connect" ? (hookCfg ? "connected (MCP + Hooks)" : "connected") : "disconnected"} (${cfg})`,
       };
     }
 
@@ -1208,13 +1363,26 @@ export function configureAgent(
             hookScript,
           );
         } else if (agentId === "workbuddy") {
-          hookCfg = patchClaudeStyleHooks(
-            path.join(homeDir, ".workbuddy", "settings.json"),
-            "workbuddy",
-            action,
-            nodeBin,
-            hookScript,
-          );
+          const wbDirs = resolveWorkBuddyDirs(homeDir);
+          for (const dir of wbDirs) {
+            if (dir !== path.dirname(cfg)) {
+              patchStandardMcpServersJson(path.join(dir, "mcp.json"), action, nodeBin, mcpScript, undefined, "workbuddy");
+            }
+            const h = patchClaudeStyleHooks(
+              path.join(dir, "settings.json"),
+              "workbuddy",
+              action,
+              nodeBin,
+              hookScript,
+            );
+            if (!hookCfg) hookCfg = h;
+          }
+        }
+      } else if (agentId === "workbuddy") {
+        for (const dir of resolveWorkBuddyDirs(homeDir)) {
+          if (dir !== path.dirname(cfg)) {
+            patchStandardMcpServersJson(path.join(dir, "mcp.json"), action, nodeBin, mcpScript, undefined, "workbuddy");
+          }
         }
       }
       return {
@@ -1293,6 +1461,219 @@ export function configureAgent(
   }
 }
 
+interface ConfiguredMcpInspection {
+  found: boolean;
+  command?: string;
+  scriptPath?: string;
+  attributed: boolean;
+  issues: string[];
+}
+
+function expandPluginRoot(rawPath: string, pluginDir: string): string {
+  return rawPath.replace(/\$\{PLUGIN_ROOT\}/g, pluginDir).replace(/\$PLUGIN_ROOT\b/g, pluginDir);
+}
+
+function inspectMcpCommandAndArgs(
+  agentId: SupportedAgentId,
+  command: string | undefined,
+  args: string[],
+  env: Record<string, unknown> | undefined,
+  pluginDir?: string,
+  homeDir?: string,
+): ConfiguredMcpInspection {
+  const issues: string[] = [];
+  if (command) {
+    const isAbs = path.isAbsolute(command);
+    if (isAbs && !fs.existsSync(command)) {
+      issues.push(`Configured Node binary missing: ${command}`);
+    } else if (isEphemeralNodeBinary(command)) {
+      issues.push(`Ephemeral Node binary configured (${command}); reconnect to switch to system Node`);
+    }
+  }
+
+  let scriptPath: string | undefined;
+  const scriptCandidate = args.find((a) => /memloom-mcp\.mjs|mcp[\\/]server\.js/i.test(a));
+  if (scriptCandidate) {
+    scriptPath = pluginDir ? expandPluginRoot(scriptCandidate, pluginDir) : scriptCandidate;
+    const isTestHome = Boolean(homeDir && isPathInsideTmpdir(homeDir));
+    if (isPathInsideTmpdir(scriptPath) && !isTestHome) {
+      issues.push(`Configured MCP script points to temporary directory: ${scriptPath}`);
+    } else if (path.isAbsolute(scriptPath) && !fs.existsSync(scriptPath)) {
+      issues.push(`Configured MCP script missing: ${scriptPath}`);
+    }
+  }
+
+  const hasAgentArg = args.some((a, i) => a === "--agent" && typeof args[i + 1] === "string" && args[i + 1].trim().length > 0)
+    || args.some((a) => a.startsWith("--agent=") && a.length > "--agent=".length);
+  const hasAgentEnv = Boolean(env && typeof env.MEMLOOM_SOURCE_AGENT === "string" && env.MEMLOOM_SOURCE_AGENT.trim());
+  const attributed = hasAgentArg || hasAgentEnv;
+  if (!attributed && agentId !== "antigravity") {
+    issues.push(`Missing --agent attribution in MCP config (reconnect to enable per-platform telemetry)`);
+  }
+
+  return { found: true, command, scriptPath, attributed, issues };
+}
+
+function inspectConfiguredMcpEntry(
+  agentId: SupportedAgentId,
+  configPath: string,
+  homeDir?: string,
+): ConfiguredMcpInspection {
+  const empty: ConfiguredMcpInspection = { found: false, attributed: false, issues: [] };
+  if (agentId === "antigravity") {
+    const mcpCfg = path.join(configPath, "mcp_config.json");
+    if (!fs.existsSync(mcpCfg)) return empty;
+    try {
+      const root = readJsonOrJsonc(mcpCfg);
+      const entry = (root.mcpServers as Record<string, Record<string, unknown>> | undefined)?.memloom;
+      if (!entry) return empty;
+      const command = typeof entry.command === "string" ? entry.command : undefined;
+      const args = Array.isArray(entry.args) ? entry.args.map(String) : [];
+      const env = entry.env && typeof entry.env === "object" ? (entry.env as Record<string, unknown>) : undefined;
+      return inspectMcpCommandAndArgs(agentId, command, args, env, configPath, homeDir);
+    } catch {
+      return empty;
+    }
+  }
+
+  if (!fs.existsSync(configPath)) return empty;
+
+  if (agentId === "codex") {
+    try {
+      const raw = fs.readFileSync(configPath, "utf8");
+      const allMatches = raw.match(/^\s*\[mcp_servers\.memloom\]\s*$/gm) ?? [];
+      const secMatch = raw.match(/\[mcp_servers\.memloom\]([\s\S]*?)(?=\n\[|$)/);
+      if (!secMatch) return empty;
+      const sec = secMatch[1];
+      const cmdMatch = sec.match(/^\s*command\s*=\s*"([^"]+)"/m);
+      const argsMatch = sec.match(/^\s*args\s*=\s*\[([^\]]*)\]/m);
+      const command = cmdMatch ? cmdMatch[1].replace(/\\\\/g, "\\") : undefined;
+      const args = argsMatch
+        ? Array.from(argsMatch[1].matchAll(/"([^"]+)"/g)).map((m) => m[1].replace(/\\\\/g, "\\"))
+        : [];
+      const res = inspectMcpCommandAndArgs(agentId, command, args, undefined, undefined, homeDir);
+      if (allMatches.length > 1) {
+        res.issues.push("Duplicate [mcp_servers.memloom] section in config.toml (reconnect to deduplicate)");
+      }
+      return res;
+    } catch {
+      return empty;
+    }
+  }
+
+  if (agentId === "deepseek-harness") {
+    try {
+      const raw = fs.readFileSync(configPath, "utf8");
+      const fenced = raw.match(/# >>> memloom >>>([\s\S]*?)# <<< memloom <<</);
+      const seg = fenced ? fenced[1] : raw;
+      if (!seg.includes("mcp-memloom")) return empty;
+      const cmdMatch = seg.match(/command:\s*"([^"]+)"/);
+      const command = cmdMatch ? cmdMatch[1].replace(/\\\\/g, "\\") : undefined;
+      const argMatches = Array.from(seg.matchAll(/^\s*-\s*"([^"]+)"/gm)).map((m) => m[1].replace(/\\\\/g, "\\"));
+      const hasEnv = /MEMLOOM_SOURCE_AGENT:\s*"deepseek-harness"/.test(seg);
+      return inspectMcpCommandAndArgs(
+        agentId,
+        command,
+        argMatches,
+        hasEnv ? { MEMLOOM_SOURCE_AGENT: "deepseek-harness" } : undefined,
+        undefined,
+        homeDir,
+      );
+    } catch {
+      return empty;
+    }
+  }
+
+  try {
+    const root = readJsonOrJsonc(configPath);
+    if (agentId === "opencode") {
+      const entry = (root.mcp as Record<string, Record<string, unknown>> | undefined)?.memloom;
+      if (!entry) return empty;
+      const cmdArr = Array.isArray(entry.command) ? entry.command.map(String) : [];
+      const env = entry.environment && typeof entry.environment === "object"
+        ? (entry.environment as Record<string, unknown>)
+        : undefined;
+      return inspectMcpCommandAndArgs(agentId, cmdArr[0], cmdArr.slice(1), env, undefined, homeDir);
+    }
+    if (agentId === "magpie") {
+      const list = Array.isArray(root.mcp) ? (root.mcp as Array<Record<string, unknown>>) : [];
+      const entry = list.find((m) => m && m.name === "memloom");
+      if (!entry) return empty;
+      const command = typeof entry.command === "string" ? entry.command : undefined;
+      const args = Array.isArray(entry.args) ? entry.args.map(String) : [];
+      const env = entry.env && typeof entry.env === "object" ? (entry.env as Record<string, unknown>) : undefined;
+      return inspectMcpCommandAndArgs(agentId, command, args, env, undefined, homeDir);
+    }
+    if (agentId === "orca") {
+      const contributes = root.contributes as Record<string, unknown> | undefined;
+      const list = Array.isArray(contributes?.mcpServers)
+        ? (contributes!.mcpServers as Array<Record<string, unknown>>)
+        : [];
+      const entry = list.find((m) => m && m.name === "memloom");
+      if (!entry) return empty;
+      const command = typeof entry.command === "string" ? entry.command : undefined;
+      const args = Array.isArray(entry.args) ? entry.args.map(String) : [];
+      const env = entry.env && typeof entry.env === "object" ? (entry.env as Record<string, unknown>) : undefined;
+      return inspectMcpCommandAndArgs(agentId, command, args, env, path.dirname(configPath), homeDir);
+    }
+
+    const entry = (root.mcpServers as Record<string, Record<string, unknown>> | undefined)?.memloom;
+    if (!entry) return empty;
+    const command = typeof entry.command === "string" ? entry.command : undefined;
+    const args = Array.isArray(entry.args) ? entry.args.map(String) : [];
+    const env = entry.env && typeof entry.env === "object" ? (entry.env as Record<string, unknown>) : undefined;
+    return inspectMcpCommandAndArgs(agentId, command, args, env, undefined, homeDir);
+  } catch {
+    return empty;
+  }
+}
+
+function inspectConfiguredHookCommands(hookConfigPath: string, pluginDir?: string, homeDir?: string): string[] {
+  const issues: string[] = [];
+  if (!fs.existsSync(hookConfigPath)) return issues;
+  const isTestHome = Boolean(homeDir && isPathInsideTmpdir(homeDir));
+  try {
+    const raw = fs.readFileSync(hookConfigPath, "utf8");
+    const cmdMatches = Array.from(raw.matchAll(/"command"\s*:\s*"((?:\\.|[^"\\])*)"/g)).map((m) => {
+      try {
+        return JSON.parse(`"${m[1]}"`) as string;
+      } catch {
+        return m[1];
+      }
+    });
+    for (const cmd of cmdMatches) {
+      const lc = cmd.toLowerCase();
+      if (!lc.includes("memloom-hook") && !lc.includes("antigravity.js")) continue;
+      const nodeExeMatch = cmd.match(/^\s*(?:"([^"]+)"|(\S+))/);
+      const nodeExe = nodeExeMatch ? (nodeExeMatch[1] || nodeExeMatch[2]) : "";
+      if (nodeExe && isEphemeralNodeBinary(nodeExe)) {
+        issues.push(`Hook uses ephemeral Node binary (${nodeExe}); reconnect to switch to system Node`);
+        break;
+      }
+      const scriptMatch = cmd.match(/(?:"([^"]*memloom-hook\.mjs)"|(\.?[\\/][^\s"]*memloom-hook\.mjs))/i);
+      const rawScript = scriptMatch ? (scriptMatch[1] || scriptMatch[2]) : undefined;
+      if (rawScript) {
+        const resolved = path.isAbsolute(rawScript)
+          ? rawScript
+          : pluginDir
+            ? path.resolve(pluginDir, rawScript)
+            : rawScript;
+        if (isPathInsideTmpdir(resolved) && !isTestHome) {
+          issues.push(`Hook script points to temporary directory: ${resolved}`);
+          break;
+        }
+        if (path.isAbsolute(resolved) && !fs.existsSync(resolved)) {
+          issues.push(`Hook script missing: ${resolved}`);
+          break;
+        }
+      }
+    }
+  } catch {
+    // JSON parse error handled separately
+  }
+  return issues;
+}
+
 export function doctorAgents(options?: { homeDir?: string; vaultHome?: string }): AgentDoctorCheck[] {
   const homeDir = options?.homeDir ?? os.homedir();
   const { mcpScript } = resolveSharedMcpBinary(options?.vaultHome, { sync: false });
@@ -1301,13 +1682,21 @@ export function doctorAgents(options?: { homeDir?: string; vaultHome?: string })
   const hookBinaryOk = fs.existsSync(hookScript);
   const detected = detectInstalledAgents(homeDir);
 
+  const workbuddyClassicDir = path.join(homeDir, ".workbuddy");
+  const workbuddyAiDir = path.join(homeDir, ".workbuddy-ai");
+  const workbuddyPrimaryHook =
+    fs.existsSync(workbuddyAiDir) && fs.existsSync(path.join(workbuddyAiDir, "mcp.json"))
+      ? path.join(workbuddyAiDir, "settings.json")
+      : path.join(workbuddyClassicDir, "settings.json");
+
   const hookCfgMap: Partial<Record<SupportedAgentId, string>> = {
     antigravity: path.join(homeDir, ".gemini", "config", "plugins", "memloom", "hooks.json"),
     "claude-code": path.join(homeDir, ".claude", "settings.json"),
+    codex: path.join(homeDir, ".codex", "hooks.json"),
     cursor: path.join(homeDir, ".cursor", "hooks.json"),
     "gemini-cli": path.join(homeDir, ".gemini", "settings.json"),
     codebuddy: path.join(homeDir, ".codebuddy", "settings.json"),
-    workbuddy: path.join(homeDir, ".workbuddy", "settings.json"),
+    workbuddy: workbuddyPrimaryHook,
   };
 
   return detected.map((ag) => {
@@ -1345,6 +1734,35 @@ export function doctorAgents(options?: { homeDir?: string; vaultHome?: string })
         issues.push(`Malformed Hook JSON config: ${String(err)}`);
       }
     }
+
+    let attributed: boolean | undefined;
+    if (ag.installed) {
+      const mcpCheck = inspectConfiguredMcpEntry(agentId, ag.configPath, homeDir);
+      if (mcpCheck.found) {
+        attributed = mcpCheck.attributed;
+        issues.push(...mcpCheck.issues);
+      }
+      if (hooksConnected && hookConfigPath) {
+        issues.push(
+          ...inspectConfiguredHookCommands(
+            hookConfigPath,
+            agentId === "antigravity" ? ag.configPath : undefined,
+            homeDir,
+          ),
+        );
+      }
+      if (agentId === "workbuddy" && fs.existsSync(workbuddyClassicDir) && fs.existsSync(workbuddyAiDir)) {
+        const aiMcp = path.join(workbuddyAiDir, "mcp.json");
+        const aiSettings = path.join(workbuddyAiDir, "settings.json");
+        if (!fileContains(aiMcp, '"memloom"')) {
+          issues.push("Active ~/.workbuddy-ai/mcp.json is missing Memloom MCP (reconnect to sync both WorkBuddy dirs)");
+        }
+        if (!fileContains(aiSettings, "memloom-hook")) {
+          issues.push("Active ~/.workbuddy-ai/settings.json is missing Memloom hooks (reconnect to sync both WorkBuddy dirs)");
+        }
+      }
+    }
+
     const capability = getAgentCapability(agentId);
     return {
       agentId,
@@ -1361,6 +1779,54 @@ export function doctorAgents(options?: { homeDir?: string; vaultHome?: string })
       pluginKind: capability.pluginKind,
       nativePanelSupported: capability.nativePanelSupported,
       issues,
+      ...(attributed !== undefined ? { attributed } : {}),
     };
   });
+}
+
+export function probeAgentPlatform(
+  agentId: SupportedAgentId,
+  options?: { homeDir?: string; vaultHome?: string },
+): AgentProbeResult {
+  const homeDir = options?.homeDir ?? os.homedir();
+  const checks = doctorAgents({ homeDir, vaultHome: options?.vaultHome });
+  const check = checks.find((c) => c.agentId === agentId);
+  if (!check) {
+    return {
+      agentId,
+      name: agentId,
+      ok: false,
+      mcpReady: false,
+      hookReady: false,
+      attributed: false,
+      issues: [`Unknown agent id: ${agentId}`],
+      detail: `Unknown agent: ${agentId}`,
+    };
+  }
+  const mcpCheck = check.connected
+    ? inspectConfiguredMcpEntry(agentId, check.configPath, homeDir)
+    : { found: false, attributed: false, issues: [] };
+  const mcpReady = check.connected && mcpCheck.found && !mcpCheck.issues.some((i) => i.includes("missing") || i.includes("temporary"));
+  const hookReady = !check.hooksSupported || check.hooksConnected;
+  const attributed = Boolean(mcpCheck.attributed);
+  const ok = check.connected && check.healthy && mcpReady && (!check.hooksSupported || hookReady);
+  const parts: string[] = [];
+  if (!check.detected) parts.push("not detected");
+  else if (!check.connected) parts.push("not connected");
+  else {
+    parts.push(mcpReady ? "MCP ready" : "MCP broken");
+    if (check.hooksSupported) parts.push(check.hooksConnected ? "Hooks ready" : "Hooks missing");
+    parts.push(attributed ? "attributed" : "missing --agent");
+    if (check.issues.length > 0) parts.push(`${check.issues.length} issue(s)`);
+  }
+  return {
+    agentId,
+    name: check.name,
+    ok,
+    mcpReady,
+    hookReady,
+    attributed,
+    issues: check.issues,
+    detail: `${check.name}: ${parts.join(" · ")}`,
+  };
 }

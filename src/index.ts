@@ -4,13 +4,19 @@ import {
   detectInstalledAgents,
   doctorAgents,
   getAgentCapability,
+  isEphemeralNodeBinary,
+  probeAgentPlatform,
   resolveSharedHookBinary,
   resolveSharedMcpBinary,
+  resolveStableNodeBinary,
+  resolveWorkBuddyDirs,
   type AgentCapabilityProfile,
   type AgentConnectionResult,
   type AgentDoctorCheck,
   type AgentPluginKind,
+  type AgentProbeResult,
   type AgentUiSurfaceMode,
+  type EffectivenessState,
   type SupportedAgentId,
 } from "./agents/connector.js";
 import { atomicWriteFileSync, ensureVaultLayout, getVaultPaths, normalizeProjectKey, nowIso } from "./config.js";
@@ -18,12 +24,12 @@ import { AntiRotEngine, type AntiRotAlert, type AntiRotScanReport } from "./engi
 import { BackgroundWorkerQueue, type BackgroundQueueStatus } from "./engine/background-queue.js";
 import { BackupManager } from "./engine/backup.js";
 import { runRecallBenchmark, type BenchmarkMetrics, type RecallBenchmarkReport } from "./engine/benchmark.js";
-import { WorkspaceBootstrapper, type BootstrapOptions, type BootstrapReport } from "./engine/bootstrap.js";
+import { WorkspaceBootstrapper, isInternalOrEphemeralWorkspace, type BootstrapOptions, type BootstrapReport } from "./engine/bootstrap.js";
 import { ContextCompiler, type CompileViewOptions } from "./engine/compiler.js";
 import { buildShinglesHelper, jaccardSimilarity, MemoryConsolidator, type ConsolidateOptions, type ConsolidateReport } from "./engine/consolidator.js";
 import { DenseEmbeddingEngine } from "./engine/embedding-provider.js";
 import { extractEntities, type EntitySummary } from "./engine/entities.js";
-import { distillTextToInbox, extractByLocalRules, type ExtractionReport } from "./engine/extractor.js";
+import { distillTextToInbox, extractByLocalRules, isNoisyMemoryText, type ExtractionReport } from "./engine/extractor.js";
 import { detectGitBranch } from "./engine/git-branch.js";
 import { buildKnowledgeGraph, getFactLineage, type KnowledgeGraphPayload, type LineageNode } from "./engine/graph.js";
 import {
@@ -281,7 +287,8 @@ export {
 };
 export { embedTextLocal, cosineSimilarity } from "./engine/vectors.js";
 export { buildKnowledgeGraph, getFactLineage } from "./engine/graph.js";
-export { distillTextToInbox, extractByLocalRules } from "./engine/extractor.js";
+export { distillTextToInbox, extractByLocalRules, isNoisyMemoryText } from "./engine/extractor.js";
+export { isInternalOrEphemeralWorkspace } from "./engine/bootstrap.js";
 export { redactText, scanSecrets } from "./security/redactor.js";
 export {
   AGENT_CAPABILITIES,
@@ -289,15 +296,21 @@ export {
   configureAgent,
   doctorAgents,
   getAgentCapability,
+  isEphemeralNodeBinary,
   patchOrcaPluginMcp,
+  probeAgentPlatform,
   resolveSharedMcpBinary,
   resolveSharedHookBinary,
+  resolveStableNodeBinary,
+  resolveWorkBuddyDirs,
   type SupportedAgentId,
   type AgentCapabilityProfile,
   type AgentPluginKind,
   type AgentUiSurfaceMode,
   type AgentConnectionResult,
   type AgentDoctorCheck,
+  type AgentProbeResult,
+  type EffectivenessState,
 } from "./agents/connector.js";
 export {
   CloudSyncEngine,
@@ -1095,6 +1108,45 @@ export class MemloomEngine {
 
   doctorAgents(homeDir?: string): AgentDoctorCheck[] {
     return doctorAgents({ homeDir, vaultHome: this.paths.home });
+  }
+
+  /**
+   * Merges doctor health checks with live turn-audit telemetry so every platform reports
+   * real-world effectiveness state (`verified_active`, `needs_repair`, `configured_idle`, `disconnected`).
+   */
+  getAgentEffectiveness(homeDir?: string): AgentDoctorCheck[] {
+    const checks = this.doctorAgents(homeDir);
+    const summary = this.audit.summarize();
+    const byHost = new Map(summary.byHost.map((h) => [h.sourceAgent.toLowerCase(), h]));
+
+    return checks.map((c) => {
+      const host = byHost.get(c.agentId.toLowerCase());
+      const totalCalls = host?.totalCalls ?? 0;
+      const effectivenessState: EffectivenessState = !c.detected
+        ? "not_detected"
+        : !c.connected
+          ? "disconnected"
+          : !c.healthy
+            ? "needs_repair"
+            : totalCalls > 0
+              ? "verified_active"
+              : "configured_idle";
+      return {
+        ...c,
+        totalCalls,
+        readCalls: host?.readCalls ?? 0,
+        writeCalls: host?.writeCalls ?? 0,
+        errorCalls: host?.errorCalls ?? 0,
+        lastActiveAt: host?.lastActiveAt,
+        channels: host?.channels ?? [],
+        lastOperation: host?.lastOperation,
+        effectivenessState,
+      };
+    });
+  }
+
+  probeAgent(agentId: SupportedAgentId, homeDir?: string): AgentProbeResult {
+    return probeAgentPlatform(agentId, { homeDir, vaultHome: this.paths.home });
   }
 
   consolidate(options?: ConsolidateOptions): ConsolidateReport {

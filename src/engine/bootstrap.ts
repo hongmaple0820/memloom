@@ -55,6 +55,28 @@ function safeReadCap(filePath: string, maxChars = 3600): string {
   }
 }
 
+const INTERNAL_WORKSPACE_MARKERS = [
+  "/.orca/bots/",
+  "/.claude/worktrees/",
+  "/.codex/worktrees/",
+  "/.gemini/",
+  "/.mnemon/",
+  "/.memloom/",
+  "/node_modules/",
+  "/.git/",
+];
+
+/**
+ * Returns true for internal agent bot/worktree/config directories that must not be
+ * auto-seeded into project memory spaces.
+ */
+export function isInternalOrEphemeralWorkspace(workspacePath?: string): boolean {
+  if (!workspacePath) return false;
+  const norm = workspacePath.replace(/\\/g, "/").toLowerCase();
+  const padded = norm.endsWith("/") ? norm : `${norm}/`;
+  return INTERNAL_WORKSPACE_MARKERS.some((marker) => padded.includes(marker));
+}
+
 /**
  * Cold-Start Workspace Auto-Seeder:
  * Scans a local repository (manifests, README, agent rules, and module topology)
@@ -72,6 +94,7 @@ export class WorkspaceBootstrapper {
 
   hasRecognizableProject(workspacePath: string): boolean {
     if (!workspacePath || !fs.existsSync(workspacePath)) return false;
+    if (isInternalOrEphemeralWorkspace(workspacePath)) return false;
     const markers = ["package.json", "pyproject.toml", "Cargo.toml", "go.mod", "pom.xml", "README.md", "AGENTS.md"];
     return markers.some((m) => fs.existsSync(path.join(workspacePath, m)));
   }
