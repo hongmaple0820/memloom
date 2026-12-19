@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [ -n "${ORCA_SSH_PUBLIC_KEY:-}" ]; then
+  install -d -m 0700 -o orca -g orca /home/orca/.ssh
+  printf '%s\n' "$ORCA_SSH_PUBLIC_KEY" > /home/orca/.ssh/authorized_keys
+  chown orca:orca /home/orca/.ssh/authorized_keys
+  chmod 0600 /home/orca/.ssh/authorized_keys
+fi
+
+# Runtime-only credential wiring for SSH sessions. The GitHub token arrives from
+# `docker run -e` at container start and is never baked into an image: the auth
+# snapshot removes this file before committing.
+install -d -m 0700 -o orca -g orca /home/orca/.ssh
+ENV_FILE=/home/orca/.ssh/environment
+{
+  printf '%s\n' 'GIT_ASKPASS=/usr/local/bin/orca-git-askpass'
+  printf '%s\n' 'GIT_TERMINAL_PROMPT=0'
+  if [ -n "${GH_TOKEN:-}" ]; then printf 'GH_TOKEN=%s\n' "$GH_TOKEN"; fi
+  if [ -n "${GITHUB_TOKEN:-}" ]; then printf 'GITHUB_TOKEN=%s\n' "$GITHUB_TOKEN"; fi
+} > "$ENV_FILE"
+chown orca:orca "$ENV_FILE"
+chmod 0600 "$ENV_FILE"
+
+# Fresh host keys per container on first start; they persist for its lifetime.
+if ! compgen -G '/etc/ssh/ssh_host_*_key' >/dev/null; then
+  ssh-keygen -A
+fi
+
+mkdir -p /run/sshd
+chmod 0755 /run/sshd
+exec /usr/sbin/sshd -D -e
