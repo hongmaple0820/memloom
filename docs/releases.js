@@ -1,8 +1,8 @@
 /* Memloom release data — single source for the Roadmap & Changelog sections.
    Mirrors ROADMAP.md and CHANGELOG.md in the repository root. Update both together. */
 window.MEMLOOM_RELEASES = {
-  current: "5.0.15",
-  updated: "2026-12-17",
+  current: "5.1.0",
+  updated: "2026-12-19",
   delivered: [
     {
       titleZh: "交互式 CLI 2.0",
@@ -101,9 +101,25 @@ window.MEMLOOM_RELEASES = {
   ],
   changelog: [
     {
+      version: "5.1.0",
+      date: "2026-12-19",
+      current: true,
+      itemsZh: [
+        "13 平台跨端实效闭环与真实冒烟探针：稳定 Node 解析防临时路径污染、Codex Hooks 接入与 config.toml 自动去重、WorkBuddy 双目录同步、MEMLOOM_DISABLE_AUTO_SYNC 测试隔离；新增真实 Hook + MCP stdio 冒烟探针（memloom doctor --smoke），递归兼容 Antigravity 与 Cursor 嵌套 Hook 键名（7/7 hook+mcp 与 13/13 MCP 全部通过）。Studio SyncView 升级为 13 大 Agent 实效矩阵，新增 KPI 条、筛选胶囊、一键修复与实时冒烟回执。",
+        "Smart Gate 2.0 噪声拦截诊断与审计轨迹：新增 diagnoseNoiseText() / extractByLocalRulesWithTrace() 7 类噪声拦截原因、合并式 noise_blocked 审计回执（不污染错误与写入计数）、临时/Bot 工作区隔离与跨项目防串味；InspectorView 新增覆盖横幅、可点击噪声筛选项、双语原因标签与历史表格噪声徽章。",
+        "幂等引擎、同空间去重与 Studio 治理打磨：WorkspaceBootstrapper 幂等更新与清单级锚点（自动清理历史重复记录、消除 Anti-Rot 误报），MemoryConsolidator 补齐同空间去重守卫，AntiRotEngine 新增 acknowledgeAllFresh() / ack_all；顶栏新增宿主生效胶囊，SpacesView 新增状态筛选、搜索与一键重同步；文档构建统一 LF 换行归一化。",
+        "双托管部署、自定义域名与 CI-First 发版防线：Cloudflare Pages 主站绑定 https://memloom.hongmaple.top/（保留 GitHub Pages 镜像），新增快速顶/底跳转与窄屏横向滚动导航、R12 双托管部署脚本、Cloudflare Secrets 一键初始化、CI-First waitCi + 15 项 Release 资产 SHA-256 核验与 docs:health 门禁。"
+      ],
+      itemsEn: [
+        "13-platform effectiveness loop & live smoke probe: stable Node resolution, Codex Hooks with TOML deduplication, WorkBuddy dual-dir sync, and MEMLOOM_DISABLE_AUTO_SYNC test isolation; added live Hook + MCP stdio smoke testing (memloom doctor --smoke) recursively supporting Antigravity and Cursor hook schemas (7/7 hook+mcp and 13/13 MCP verified). Upgraded Studio SyncView into a 13-agent effectiveness matrix with KPIs, filters, 1-click repair, and inline smoke receipts.",
+        "Smart Gate 2.0 noise diagnostics & audit trace: added diagnoseNoiseText() / extractByLocalRulesWithTrace() with 7 rejection reasons, consolidated noise_blocked receipts (excluded from errorCount and writeCalls), ephemeral/bot workspace isolation, and cross-project decision guards; added coverage banner, clickable noise filter, bilingual tags, and legacy table-noise hints in InspectorView.",
+        "Idempotent engine, same-space dedup & Studio polish: made WorkspaceBootstrapper idempotent with manifest-scoped anchors and duplicate cleanup, guarded MemoryConsolidator runtime dedup to same-space pairs, added AntiRotEngine.acknowledgeAllFresh() / ack_all, added a governance-bar host status pill, added filters/search/Resync in SpacesView, and normalized docs build EOL to LF.",
+        "Dual-host deployment, custom domain & CI-first release guard: bound Cloudflare Pages primary site to https://memloom.hongmaple.top/ alongside the GitHub Pages mirror, added quick jump top/bottom and scrollable mobile nav, R12 dual-host deploy scripts, one-step Cloudflare Secrets setup, CI-first waitCi + 15-asset SHA-256 verification, and expanded docs:health gates."
+      ]
+    },
+    {
       version: "5.0.15",
       date: "2026-12-17",
-      current: true,
       itemsZh: [
         "安全扫描误报治理（技能静态审计重构）：将 runStaticSecurityAudit 中远程管道执行检测重构为基于词元拆分的 hasRemotePipeToShell（src/skills/market.ts），移除源码与压缩产物中触发插件市场扫描器「下载并运行代码」误报的字面量正则与告警文案，同时保持对 curl/wget | sh/bash/pwsh/iex 的完整拦截能力。",
         "UI 构建产物不可见字符转义：在 scripts/build-ui.mjs 保留 UTF-8 中文界面的同时，将第三方库（如 Zod v4 波斯语本地化串）带入的零宽/双向控制字符（如 U+200C）转义为标准 \\uXXXX，彻底消除 workbench.html 与 page/app.js 被误报「隐藏文字」的问题，并新增构建产物回归断言测试。"

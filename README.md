@@ -1,4 +1,4 @@
-# Memloom v5.0.15 (Studio v5.8)
+# Memloom v5.1.0 (Studio v5.8)
 
 [English](.github/README.md) | 简体中文
 
@@ -42,7 +42,7 @@
 
 ---
 
-## 核心架构特性（v5.0.15 / Studio v5.8）
+## 核心架构特性（v5.1.0 / Studio v5.8）
 
 1. **零 SQLite 纯文件存储与一键作用域切换（`Node >= 20`）**：
    - **自动探测与无损切换（`~/.memloom-root.json`）**：优先自动挂载已存在的 `~/.mnemon`（否则使用 `~/.memloom`），支持在 `auto`、`global-mnemon`、`global-memloom`、`workspace`（`.mnemon`）、`workspaces`（`workspaces/<hash>`）与 `custom` 之间无损切换。
@@ -143,16 +143,16 @@ memloom version --remote
 # Windows (PowerShell) —— 交互选择菜单 / 静默模式 / 指定单个 ZIP：
 .\scripts\install.ps1 -OfflineDir .\release
 .\scripts\install.ps1 -OfflineDir .\release -Yes
-.\scripts\install.ps1 -Platform antigravity -ZipPath .\memloom-antigravity-v5.0.15.zip
+.\scripts\install.ps1 -Platform antigravity -ZipPath .\memloom-antigravity-v5.1.0.zip
 ```
 ```bash
 # macOS / Linux (Bash) —— 交互选择菜单 / 静默模式 / 指定单个 ZIP：
 bash ./scripts/install.sh --offline-dir ./release
 bash ./scripts/install.sh --offline-dir ./release --yes
-bash ./scripts/install.sh antigravity --zip ./memloom-antigravity-v5.0.15.zip
+bash ./scripts/install.sh antigravity --zip ./memloom-antigravity-v5.1.0.zip
 
 # 或直接使用 Memloom CLI 离线安装：
-memloom install-plugin antigravity --from-zip ./memloom-antigravity-v5.0.15.zip
+memloom install-plugin antigravity --from-zip ./memloom-antigravity-v5.1.0.zip
 memloom install-plugin all --offline-dir ./release
 ```
 
