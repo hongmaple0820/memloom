@@ -88,6 +88,25 @@ const MODE_ALIAS = {
   check: "check",
 };
 
+/** R12：GitHub Release 必需资产，SHA256SUMS.txt 先核验通过后才允许发 npm。 */
+export const REQUIRED_RELEASE_ASSETS = [
+  "memloom-antigravity-v{version}.zip",
+  "memloom-zcode-v{version}.zip",
+  "memloom-dsh-v{version}.zip",
+  "memloom-claude-code-v{version}.zip",
+  "memloom-codex-v{version}.zip",
+  "memloom-codebuddy-v{version}.zip",
+  "memloom-opencode-v{version}.zip",
+  "memloom-magpie-v{version}.zip",
+  "memloom-orca-v{version}.zip",
+  "SHA256SUMS.txt",
+  "manifest.json",
+  "hongmaple0820-memloom-{version}.tgz",
+  "hongmaple0820-dsh-memloom-{version}.tgz",
+  "hongmaple0820-opencode-memloom-{version}.tgz",
+  "hongmaple0820-magpie-memloom-{version}.tgz",
+];
+
 const CORE_TEST_FILES = [
   "dist-test/test/v52-multi-plugins-dsh-shell.test.js",
   "dist-test/test/v53-opencode-magpie.test.js",
@@ -153,6 +172,7 @@ const REQUIRED_TARBALL_ENTRIES = [
 const MAX_TARBALL_BYTES = 25 * 1024 * 1024;
 
 export function parseArgs(argv = []) {
+  let explicitWaitCi = false;
   const opts = {
     mode: "split",
     version: "",
@@ -161,6 +181,7 @@ export function parseArgs(argv = []) {
     skipTests: false,
     skipGit: false,
     waitCi: false,
+    skipReleaseVerify: false,
     directGh: false,
     retag: false,
     allowDirty: false,
@@ -189,7 +210,13 @@ export function parseArgs(argv = []) {
       opts.skipTests = true;
       opts.testScope = "none";
     } else if (a === "--skip-git") opts.skipGit = true;
-    else if (a === "--wait-ci") opts.waitCi = true;
+    else if (a === "--wait-ci") {
+      opts.waitCi = true;
+      explicitWaitCi = true;
+    } else if (a === "--no-wait-ci") {
+      opts.waitCi = false;
+      explicitWaitCi = true;
+    } else if (a === "--skip-release-verify") opts.skipReleaseVerify = true;
     else if (a === "--direct-gh") opts.directGh = true;
     else if (a === "--retag") opts.retag = true;
     else if (a === "--allow-dirty") opts.allowDirty = true;
@@ -208,6 +235,8 @@ export function parseArgs(argv = []) {
     throw new Error(`--mode 仅支持 split | github | npm-only | pack | check（兼容 ci | local | github-only），收到: ${opts.mode}`);
   }
   opts.mode = canonicalMode;
+  // R12：split / github 默认等待 CI；仅显式 --no-wait-ci 允许应急跳过。
+  if (!explicitWaitCi) opts.waitCi = opts.mode === "split" || opts.mode === "github";
 
   if (!["core", "full", "none"].includes(opts.testScope)) {
     throw new Error(`--test-scope 仅支持 core | full | none，收到: ${opts.testScope}`);
@@ -1022,25 +1051,73 @@ async function triggerGithubRelease(tag, opts, releaseAssets = [], root = REPO_R
 
   if (opts.waitCi) {
     const ghCheck = runCmd("gh", ["--version"], { env: netEnv, inherit: false, allowFail: true });
-    if (ghCheck.status === 0) {
-      await sleep(3000);
-      const listRes = runCmd(
-        "gh",
-        ["run", "list", "--workflow=release.yml", "--limit=5", "--json", "databaseId,headBranch,url"],
-        { cwd: root, env: netEnv, inherit: false, allowFail: true },
+    if (ghCheck.status !== 0) {
+      throw new Error(
+        "R12 防线：split/github 发版默认等待 CI，但未检测到可用的 gh CLI。请先安装并 `gh auth login`，或显式使用 `--no-wait-ci` 应急跳过。",
       );
-      if (listRes.status === 0 && listRes.stdout) {
-        const runs = JSON.parse(listRes.stdout);
-        const match = runs.find((r) => r.headBranch === tag) || runs[0];
-        if (match?.databaseId) {
-          console.log(`==> [CI] 等待 Release 工作流完成 (#${match.databaseId}): ${match.url}`);
-          runCmd("gh", ["run", "watch", String(match.databaseId), "--exit-status"], { cwd: root, env: netEnv });
-        }
+    }
+    await sleep(3000);
+    const listRes = runCmd(
+      "gh",
+      ["run", "list", "--workflow=release.yml", "--limit=5", "--json", "databaseId,headBranch,url"],
+      { cwd: root, env: netEnv, inherit: false, allowFail: true },
+    );
+    if (listRes.status === 0 && listRes.stdout) {
+      const runs = JSON.parse(listRes.stdout);
+      const match = runs.find((r) => r.headBranch === tag) || runs[0];
+      if (match?.databaseId) {
+        console.log(`==> [CI] 等待 Release 工作流完成 (#${match.databaseId}): ${match.url}`);
+        runCmd("gh", ["run", "watch", String(match.databaseId), "--exit-status"], { cwd: root, env: netEnv });
+      } else {
+        throw new Error("R12 防线：未找到 Release 工作流运行记录，拒绝继续发布。");
       }
     } else {
-      console.log("  未安装 gh CLI，跳过 CI 等待。");
+      throw new Error("R12 防线：无法读取 Release 工作流运行状态，拒绝盲发。");
     }
   }
+}
+
+/**
+ * R12 发布资产核验：从 GitHub Release 拉取 SHA256SUMS.txt，逐项确认全部必需资产存在且摘要格式合法。
+ * 缺项或 HTTP 404 立即阻断 npm 发布；仅 --skip-release-verify 可应急跳过。
+ */
+export async function verifyGithubReleaseAssets({
+  version,
+  tag = `v${version}`,
+  fetchImpl = globalThis.fetch,
+} = {}) {
+  if (!version) throw new Error("verifyGithubReleaseAssets 需要 version");
+  const api = `https://api.github.com/repos/${GITHUB_REPO}/releases/tags/${encodeURIComponent(tag)}`;
+  const res = await fetchImpl(api, {
+    headers: {
+      Accept: "application/vnd.github+json",
+      "User-Agent": "memloom-release-verify",
+      "X-GitHub-Api-Version": "2022-11-28",
+    },
+  });
+  if (res.status === 404) throw new Error(`GitHub Release ${tag} 尚不存在（HTTP 404），阻断 npm 发布`);
+  if (!res.ok) throw new Error(`查询 GitHub Release ${tag} 失败: HTTP ${res.status}`);
+  const data = await res.json();
+  const assets = Array.isArray(data?.assets) ? data.assets : [];
+  const names = new Set(assets.map((a) => String(a?.name || "")));
+  const expected = REQUIRED_RELEASE_ASSETS.map((n) => n.replaceAll("{version}", version));
+  const missing = expected.filter((n) => !names.has(n));
+  if (missing.length) throw new Error(`GitHub Release ${tag} 缺少必需资产: ${missing.join(", ")}`);
+
+  const sumsAsset = assets.find((a) => a?.name === "SHA256SUMS.txt");
+  const sumsRes = await fetchImpl(sumsAsset.browser_download_url, {
+    headers: { Accept: "application/octet-stream", "User-Agent": "memloom-release-verify" },
+  });
+  if (!sumsRes.ok) throw new Error(`拉取 SHA256SUMS.txt 失败: HTTP ${sumsRes.status}`);
+  const sumsText = await sumsRes.text();
+  const checksums = new Map(
+    [...String(sumsText).matchAll(/^([0-9a-f]{64})\s+\*?(\S+)$/gim)].map((m) => [m[2], m[1].toLowerCase()]),
+  );
+  const badSums = expected
+    .filter((n) => n.endsWith(".zip"))
+    .filter((n) => !/^[0-9a-f]{64}$/.test(checksums.get(n) || ""));
+  if (badSums.length) throw new Error(`SHA256SUMS.txt 缺少合法摘要: ${badSums.join(", ")}`);
+  return { ok: true, tag, assets: names.size, required: expected.length, checksums: checksums.size };
 }
 
 async function runCheckMode(root = REPO_ROOT, opts) {
@@ -1113,7 +1190,9 @@ Memloom 双轨发版与多平台离线分发工具（支持任意路径 / 绝对
   --skip-tests                       等价于 --test-scope none
   --direct-gh                        本地直接通过 gh release 创建/更新 Release 并上传离线包
   --retag                            若 v<ver> 已指向旧提交，强制移动到当前 HEAD
-  --wait-ci                          推送标签后等待 GitHub Actions release.yml 完成
+  --wait-ci                          等待 GitHub Actions release.yml 完成（split/github 默认开启）
+  --no-wait-ci                       应急跳过 CI 等待（不推荐；缺 gh CLI 时默认拒绝盲发 npm）
+  --skip-release-verify              应急跳过 SHA256SUMS.txt 全资产核验（不推荐）
   --dry-run                          全流程演练（不提交、不推 Git、不打标签、不发 npm）
   --skip-git                         跳过 git push / 打标签
   --allow-dirty                      允许工作区存在未提交改动
@@ -1208,16 +1287,25 @@ export async function runRelease(argv = process.argv.slice(2), root = REPO_ROOT)
   const needsNetwork = opts.mode === "split" || opts.mode === "npm-only" || (opts.mode === "github" && !opts.skipGit);
   const netEnv = needsNetwork ? resolveNetworkEnv(process.env, opts.proxy) : process.env;
 
+  // R12：先推 Tag 触发 CI，核验 Release 资产齐备，最后才发 npm。
+  if ((opts.mode === "split" || opts.mode === "github") && !opts.skipGit) {
+    await triggerGithubRelease(tag, opts, releaseAssets, root, netEnv);
+    if (!opts.dryRun && !opts.skipReleaseVerify) {
+      const verified = await verifyGithubReleaseAssets({ version, tag });
+      console.log(
+        `✓ Release 资产核验通过: ${verified.required} 项必需资产 + ${verified.checksums} 条 SHA-256 摘要`,
+      );
+    } else if (opts.skipReleaseVerify) {
+      console.log("⚠ 已显式 --skip-release-verify，跳过 Release 资产核验（应急通道）");
+    }
+  }
+
   if (opts.mode === "split" || opts.mode === "npm-only") {
     if (!opts.dryRun) ensureNpmAuth(opts.registry, netEnv);
     else console.log(`\n[dry-run] 将校验 ${opts.registry} 授权状态（未登录时自动打开浏览器登录）`);
     for (const tb of allTarballs) {
       await publishTarball(tb.name, version, tb.path, opts, netEnv);
     }
-  }
-
-  if ((opts.mode === "split" || opts.mode === "github") && !opts.skipGit) {
-    await triggerGithubRelease(tag, opts, releaseAssets, root, netEnv);
   }
 
   if (opts.mode !== "pack" && !opts.keepDist && !opts.dryRun) {

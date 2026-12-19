@@ -4,7 +4,7 @@ English | [简体中文](../README.md)
 
 > **Author:** 鸿枫 / [hongmaple](https://scale-os.hongmaple.top/) · **Upstream:** [github.com/hongmaple0820/memloom](https://github.com/hongmaple0820/memloom)
 > **License:** [Memloom Community License v2.0](../LICENSE) (artifacts are free to use, including commercially; commercial use of the source requires a paid license)
-> **Website / Docs:** <https://hongmaple0820.github.io/memloom/> · **Issues:** <https://github.com/hongmaple0820/memloom/issues> · **Commercial licensing:** 2496155694@qq.com
+> **Website / Docs:** <https://memloom.hongmaple.top/> (Cloudflare primary) · Mirror <https://hongmaple0820.github.io/memloom/> · **Issues:** <https://github.com/hongmaple0820/memloom/issues> · **Commercial licensing:** 2496155694@qq.com
 > **Changelog:** [CHANGELOG.md](../CHANGELOG.md) · [site #changelog](https://hongmaple0820.github.io/memloom/#changelog) · **Roadmap:** [ROADMAP.md](../ROADMAP.md) · [site #roadmap](https://hongmaple0820.github.io/memloom/#roadmap)
 > **Tutorials:** [TUTORIALS.md](../TUTORIALS.md) · [site #learn](https://hongmaple0820.github.io/memloom/#learn) · **FAQ:** [FAQ.md](../FAQ.md) · [site #faq](https://hongmaple0820.github.io/memloom/#faq) · **Docs & guestbook:** [site #guestbook](https://hongmaple0820.github.io/memloom/#guestbook)
 

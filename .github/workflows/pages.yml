@@ -19,11 +19,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -46,6 +43,29 @@ jobs:
             exit 1
           fi
           echo "Uploaded github-pages artifact: ${{ steps.upload.outputs.artifact_id }}"
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Wait for artifact metadata
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for attempt in $(seq 1 10); do
+            count=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?name=github-pages" --jq '.total_count' 2>/dev/null || echo 0)
+            if [ "${count:-0}" -ge 1 ]; then
+              echo "github-pages artifact metadata visible (count=${count}, attempt=${attempt})"
+              exit 0
+            fi
+            echo "Waiting for github-pages artifact metadata (attempt=${attempt}/10)..."
+            sleep 3
+          done
+          echo "::error::github-pages artifact metadata did not become visible in time"
+          exit 1
 
       - name: Deploy to GitHub Pages
         id: deployment

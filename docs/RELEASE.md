@@ -94,3 +94,36 @@ E:\project\maple\memloom\release.ps1 -Retag -DirectGh
 | 报错「工作区有未提交改动」 | 脚本会列出前 12 个脏文件；确认后提交或清理即可，临时演练可加 `-AllowDirty` |
 | 报错「标签已存在且指向旧提交」 | 按提示加 `-Version patch` 递增版本，或加 `-Retag` 显式移动 tag |
 | 非交互终端无法弹出浏览器 2FA | 在本机 PowerShell 运行 `release.ps1` / 双击 `release.cmd`，或传入 `-Otp 123456` |
+
+---
+
+## 6. 双托管部署（GitHub Pages + Cloudflare / 自定义域名）
+
+遵循开源规范 R12：静态官网同时支持 **GitHub Pages 托管** 与 **Cloudflare 直接部署 + 自定义域名**，并由同一脚本联动两端。
+
+本项目 Cloudflare 主站域名为 `memloom.hongmaple.top`（根域 `hongmaple.top` 已是「鸿枫官网」，故使用独立子域）；GitHub Pages 镜像保持 `https://hongmaple0820.github.io/memloom/`，同一域名不可同时绑到两端。
+
+```powershell
+# 先初始化 Cloudflare Secrets（仅一次；终端隐藏输入 API Token）
+pwsh -File <项目根>\scripts\setup-secrets.cmd --dry-run
+pwsh -File <项目根>\scripts\setup-secrets.cmd
+
+# 预演双端部署（不执行外部命令）
+node <项目根>\scripts\deploy-site.mjs --target both --domain memloom.hongmaple.top --dry-run
+
+# 正式双端部署：Cloudflare 绑定自定义域名，GitHub Pages 触发 pages.yml
+node <项目根>\scripts\deploy-site.mjs --target both --domain memloom.hongmaple.top
+
+# 一键完成「发版 + 双托管部署」（失败即中止，不会带病上线）
+powershell -File <项目根>\release-and-deploy.ps1 -Mode split -Version patch -Domain memloom.hongmaple.top
+```
+
+本机实测命令对照（工具链版本差异）：`wrangler` v4 已移除 `pages domain add`，静态目录直传用 `wrangler pages deploy docs --project-name=memloom --branch=main`；绑定域名用 `cf pages projects domains create memloom --name memloom.hongmaple.top`；DNS 用 `cf dns records create --zone hongmaple.top --body '{"type":"CNAME","name":"memloom.hongmaple.top","content":"memloom.pages.dev","proxied":true,"ttl":1}'`。部署脚本已据此兼容处理。
+
+- `--target github-pages|cloudflare|both`：通道选择；只部署 GitHub Pages 时可用 `--domain` 直接写 `docs/CNAME`，双端时 `--domain` 专指 Cloudflare 主站，GitHub Pages 镜像可用 `--pages-domain` 单独指定。
+- Cloudflare 工具红线：项目根无 `wrangler.toml` / `wrangler.jsonc` 时脚本使用 `cf` CLI；仅有 Wrangler 配置时才使用 `wrangler`。
+- 自定义域名 DNS：CNAME 指向 Cloudflare Pages 项目，Proxy On，SSL `Full (strict)`；CI 中可通过仓库变量 `CLOUDFLARE_PAGES_DOMAIN` 自动执行 `pages domain add`。
+- 部署后脚本会核验目标 HTTPS URL 返回 200；失败立即报错，不使用静默跳过。
+- Secrets 初始化脚本需本机已登录 GitHub（GCM / `gh auth login`）并对仓库有 admin 权限；Cloudflare API Token 最小权限为 `Account → Cloudflare Pages → Edit` + `Account → Account Settings → Read`，若要脚本管理 DNS 再勾选 `Zone → DNS → Edit` + `Zone → Zone → Read`。
+- GitHub Actions：推送 `main` 且 `docs/**` 有变更时同时触发 `.github/workflows/pages.yml` 与 `.github/workflows/deploy-cloudflare-pages.yml`；后者缺少 Secrets 会直接失败，避免「显示跳过但实际没发」。
+- CI-First：发版先本地轻量预检 → 推 `main` 与 `v<ver>` Tag 触发 Actions → `split` / `github` 模式默认等待 CI → 拉取 `SHA256SUMS.txt` 核验 15 项必需资产 → 全部绿灯后才发布 npm；应急可显式传 `--no-wait-ci` / `--skip-release-verify`（PowerShell 为 `-NoWaitCi` / `-SkipReleaseVerify`）。

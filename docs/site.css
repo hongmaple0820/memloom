@@ -1497,7 +1497,7 @@ button.contact { width: 100%; font: inherit; }
 .guest-form { border-top: 1px solid var(--ink); padding: 18px 0 22px; }
 .guest-field { display: block; margin-bottom: 14px; }
 .guest-field > span { display: block; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; margin-bottom: 6px; }
-.guest-field input, .guest-field textarea {
+.guest-field input, .guest-field textarea, .guest-field select {
   width: 100%;
   max-width: 100%;
   border: 1px solid var(--rule);
@@ -1507,8 +1507,10 @@ button.contact { width: 100%; font: inherit; }
   font: 14px/1.55 var(--sans);
   padding: 9px 10px;
 }
+.guest-field select { appearance: none; cursor: pointer; }
 .guest-field textarea { resize: vertical; min-height: 96px; }
-.guest-field input:focus, .guest-field textarea:focus { outline: 1px solid var(--thread); }
+.guest-field input:focus, .guest-field textarea:focus, .guest-field select:focus { outline: 1px solid var(--thread); }
+.doc-viewer { min-width: 0; }
 .guest-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
 .guest-list { border-top: 1px solid var(--rule); padding-top: 14px; min-height: 72px; }
 .guest-item { border-bottom: 1px solid var(--rule); padding: 14px 0; }

@@ -303,6 +303,66 @@ export function checkQuickJump(html, siteJs, css) {
   return issues;
 }
 
+/** R12 双托管部署：GitHub Pages + Cloudflare/自定义域名 + Secrets + CI-First 发版防线。 */
+export function validateDualDeployTexts({ deploySite, setupSecrets, cfWorkflow, releaseScript, releasePs1, pkg, pagesWorkflow }) {
+  const issues = [];
+  for (const [name, text] of Object.entries({ deploySite, setupSecrets, cfWorkflow, releaseScript, releasePs1, pagesWorkflow })) {
+    if (!text) issues.push(`dual-deploy missing: ${name}`);
+  }
+  if (deploySite) {
+    for (const needle of ['"github-pages"', '"cloudflare"', '"both"', "--dry-run", "--domain", "--pages-domain", "CNAME", "detectCloudflareTool", "cf", "wrangler", "verifyHttps200"]) {
+      if (!deploySite.includes(needle)) issues.push(`deploy-site.mjs missing: ${needle}`);
+    }
+  }
+  if (setupSecrets) {
+    for (const needle of ["--dry-run", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "admin", "SealedBox"]) {
+      if (!setupSecrets.includes(needle)) issues.push(`setup-secrets.mjs missing: ${needle}`);
+    }
+  }
+  if (cfWorkflow) {
+    if (!/wrangler-action@v3/.test(cfWorkflow)) issues.push("Cloudflare workflow missing wrangler-action");
+    if (!cfWorkflow.includes("CLOUDFLARE_API_TOKEN") || !cfWorkflow.includes("CLOUDFLARE_ACCOUNT_ID")) {
+      issues.push("Cloudflare workflow missing secrets");
+    }
+    if (!cfWorkflow.includes("pages deploy docs --project-name=memloom")) issues.push("Cloudflare workflow must deploy docs/");
+    if (!cfWorkflow.includes("pages domain add")) issues.push("Cloudflare workflow missing custom domain binding");
+    if (!cfWorkflow.includes("exit 1")) issues.push("Cloudflare workflow must fail loudly without secrets");
+  }
+  if (releaseScript) {
+    for (const needle of ["waitCi", "verifyGithubReleaseAssets", "SHA256SUMS.txt", "--no-wait-ci", "--skip-release-verify", "REQUIRED_RELEASE_ASSETS"]) {
+      if (!releaseScript.includes(needle)) issues.push(`release.mjs missing R12 guard: ${needle}`);
+    }
+  }
+  if (releasePs1) {
+    for (const needle of ["NoWaitCi", "SkipReleaseVerify"]) {
+      if (!releasePs1.includes(needle)) issues.push(`release.ps1 missing switch: ${needle}`);
+    }
+  }
+  if (pkg) {
+    for (const script of ["deploy:github", "deploy:cloudflare", "deploy:both", "deploy:dry", "secrets:dry"]) {
+      if (!Object.prototype.hasOwnProperty.call(pkg.scripts || {}, script)) issues.push(`package.json missing script: ${script}`);
+    }
+  }
+  return issues;
+}
+
+export function checkDualDeploy(root = REPO_ROOT) {
+  const pkg = JSON.parse(read(root, "package.json"));
+  const issues = validateDualDeployTexts({
+    deploySite: read(root, "scripts/deploy-site.mjs"),
+    setupSecrets: read(root, "scripts/setup-secrets.mjs"),
+    cfWorkflow: read(root, ".github/workflows/deploy-cloudflare-pages.yml"),
+    releaseScript: read(root, "scripts/release.mjs"),
+    releasePs1: read(root, "release.ps1"),
+    pagesWorkflow: read(root, ".github/workflows/pages.yml"),
+    pkg,
+  });
+  for (const rel of ["deploy-site.ps1", "deploy-site.sh", "release-and-deploy.ps1", "release-and-deploy.cmd", "scripts/release-both.cmd", "scripts/setup-secrets.cmd", "scripts/setup-secrets.test.mjs", "scripts/deploy-site.test.mjs"]) {
+    if (!exists(root, rel)) issues.push(`dual-deploy missing file: ${rel}`);
+  }
+  return issues;
+}
+
 /** 平台插件包说明文档：双语齐全、图片可解析、作者/Star 引导完整，且与生成器逐字节同步。 */
 export function checkPluginReadmes(root, pkg = JSON.parse(read(root, "package.json"))) {
   const issues = validatePluginReadmeDefinitions();
@@ -399,6 +459,7 @@ export function runDocsHealth(root = REPO_ROOT) {
     ["docs-search-index", checkSearchIndex(root, manifest, searchIndex, html, siteJs)],
     ["guestbook-stats-contract", checkGuestbookAndStats(html, siteJs, guides)],
     ["quick-jump", checkQuickJump(html, siteJs, siteCss)],
+    ["dual-deploy", checkDualDeploy(root)],
     ["plugin-readmes", checkPluginReadmes(root, pkg)],
   ];
   const checks = groups.map(([name, issues]) => ({ name, ok: issues.length === 0, issues }));

@@ -8,6 +8,8 @@
 #   E:\project\maple\memloom\release.ps1 -Mode pack                        # 仅本地校验并输出 dist\release\*.zip 与 dist\release-npm\*.tgz
 #   E:\project\maple\memloom\release.ps1 -Mode check                       # 发版前只读体检
 #   E:\project\maple\memloom\release.ps1 -DryRun                           # 全流程演练
+# R12 防线：split/github 默认等待 CI；缺 gh CLI 拒绝盲发 npm；Release SHA256SUMS.txt 全资产核验后才发 npm。
+# 应急开关：-NoWaitCi / -SkipReleaseVerify（不建议日常使用）。
 param(
     [ValidateSet("split", "github", "github-only", "npm-only", "pack", "check", "ci", "local")]
     [string]$Mode = "split",
@@ -18,6 +20,8 @@ param(
     [switch]$SkipTests,
     [switch]$SkipGit,
     [switch]$WaitCi,
+    [switch]$NoWaitCi,
+    [switch]$SkipReleaseVerify,
     [switch]$DirectGh,
     [switch]$Retag,
     [switch]$AllowDirty,
@@ -33,6 +37,8 @@ if ($DryRun)     { $argsList += "--dry-run" }
 if ($SkipTests)  { $argsList += "--skip-tests" }
 if ($SkipGit)    { $argsList += "--skip-git" }
 if ($WaitCi)     { $argsList += "--wait-ci" }
+if ($NoWaitCi)   { $argsList += "--no-wait-ci" }
+if ($SkipReleaseVerify) { $argsList += "--skip-release-verify" }
 if ($DirectGh)   { $argsList += "--direct-gh" }
 if ($Retag)      { $argsList += "--retag" }
 if ($AllowDirty) { $argsList += "--allow-dirty" }

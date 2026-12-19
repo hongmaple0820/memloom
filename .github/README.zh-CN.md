@@ -1,3 +1,7 @@
+> **作者**：[鸿枫 / hongmaple](https://scale-os.hongmaple.top/) · **上游仓库**：[github.com/hongmaple0820/memloom](https://github.com/hongmaple0820/memloom)
+> **许可证**：[Memloom 社区许可协议 v2.0](../LICENSE)（制品免费，源码商用需授权）
+> **作者官网**：[https://scale-os.hongmaple.top/](https://scale-os.hongmaple.top/) · **项目官网**：[https://memloom.hongmaple.top/](https://memloom.hongmaple.top/)（Cloudflare 主站）· 镜像：[https://hongmaple0820.github.io/memloom/](https://hongmaple0820.github.io/memloom/) · **商业授权**：2496155694@qq.com
+
 # 简体中文说明已迁移
 
 中文 README 现在只保留一份，位于仓库根目录，避免两份副本各自漂移：

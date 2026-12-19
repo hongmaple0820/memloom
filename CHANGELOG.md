@@ -1,16 +1,28 @@
 # 更新日志 / Changelog
 
 > 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 的组织方式与语义化版本。
-> 官网同步展示：[hongmaple0820.github.io/memloom/#changelog](https://hongmaple0820.github.io/memloom/#changelog)
+> 官网同步展示：[memloom.hongmaple.top/#changelog](https://memloom.hongmaple.top/#changelog) · 镜像：[hongmaple0820.github.io/memloom/#changelog](https://hongmaple0820.github.io/memloom/#changelog)
 > 规划中的版本见 [ROADMAP.md](./ROADMAP.md)。
 
 ## [Unreleased]
 
 ### 中文
+- **官网启用自定义域名**：Cloudflare Pages 主站绑定 `https://memloom.hongmaple.top/`（根域已是鸿枫官网，故用独立子域），DNS CNAME 代理开启、SSL Full Strict，HTTPS 200 核验通过；GitHub Pages 镜像保留 `github.io`。README、RELEASE 文档与部署命令同步。
 - **官网快速上到顶 / 快速下到底**：页面右下角新增固定悬浮的「顶部 / 底部」按钮（`#quickJump` / `#jumpTop` / `#jumpBottom`），点击平滑滚动直达页面首尾；到达边界自动弱化，尊重 `prefers-reduced-motion`，支持键盘聚焦与中英双语 `aria-label` / `title`，移动端仅显图标、打印时隐藏；`docs:health` 新增 `quick-jump` 门禁。
 
+- **R12 双托管部署与 CI-First 发版防线**：新增 `deploy-site.mjs` / `deploy-site.ps1` / `deploy-site.sh` / `scripts/release-both.cmd`，支持 GitHub Pages 与 Cloudflare 直接部署 + 自定义域名、`--dry-run` 预演与 HTTPS 200 核验；无 Wrangler 配置时使用 `cf` CLI，有配置时才用 `wrangler`。
+- **Cloudflare Secrets 一键初始化**：新增 `scripts/setup-secrets.mjs` / `.cmd` 与单测，本机 GCM 校验 repo admin、隐藏输入 Token、校验并获取 Account ID，用 PyNaCl `SealedBox` 加密写入两项 Secrets 并触发部署工作流；`--dry-run` 实测无远端写入。
+- **CI-First 发版顺序反转**：`split` / `github` 模式默认 `waitCi`（缺 `gh` CLI 拒绝盲发 npm），推 Tag 后先核验 GitHub Release 的 `SHA256SUMS.txt` 与 15 项必需资产，再发布 npm；`release.ps1` 暴露 `-NoWaitCi` / `-SkipReleaseVerify` 应急开关。
+- **发布面门禁升级**：`docs:health` 新增 `dual-deploy` 检查与负向自测；`docs/RELEASE.md`、README 与 npm scripts 同步双托管部署命令。
+
 ### English
+- **Custom domain for the site**: Cloudflare Pages primary site bound to `https://memloom.hongmaple.top/` (the apex already serves the author's homepage, so a dedicated subdomain is used), DNS CNAME proxied with Full Strict SSL, HTTPS 200 verified; the GitHub Pages mirror stays on `github.io`. README, RELEASE docs and deploy commands updated.
 - **Site quick jump top / bottom**: added fixed floating "Top / Bottom" buttons (`#quickJump` / `#jumpTop` / `#jumpBottom`) at the bottom-right; smooth-scrolls to either end of the page, dims at the boundary, honors `prefers-reduced-motion`, is keyboard-focusable with bilingual `aria-label` / `title`, collapses to icons on mobile and hides when printing; added a `quick-jump` gate to `docs:health`.
+
+- **R12 dual-host deployment & CI-first release guard**: added `deploy-site.mjs` / `deploy-site.ps1` / `deploy-site.sh` / `scripts/release-both.cmd` for GitHub Pages plus direct Cloudflare Pages deployment with custom domains, `--dry-run` and HTTPS 200 verification; uses `cf` CLI unless a Wrangler config exists.
+- **One-step Cloudflare Secrets setup**: added `scripts/setup-secrets.mjs` / `.cmd` with unit tests: GCM repo-admin check, hidden token input, token/account verification, PyNaCl `SealedBox` encryption into two GitHub Secrets, workflow dispatch and a no-remote-write `--dry-run`.
+- **CI-first release order**: `split` / `github` modes now wait for CI by default (no `gh` CLI means no blind npm publish) and verify `SHA256SUMS.txt` plus all 15 required GitHub Release assets before npm publish; `release.ps1` exposes `-NoWaitCi` / `-SkipReleaseVerify` emergency switches.
+- **Release-surface gates**: added a `dual-deploy` check with negative tests to `docs:health`; synced dual-host commands into `docs/RELEASE.md`, README and npm scripts.
 
 ## 5.0.15 - 2026-12-17
 

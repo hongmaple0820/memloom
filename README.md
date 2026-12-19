@@ -4,7 +4,7 @@
 
 > **作者：** 鸿枫 / [hongmaple](https://scale-os.hongmaple.top/) · **上游仓库：** [github.com/hongmaple0820/memloom](https://github.com/hongmaple0820/memloom)
 > **许可证：** [Memloom 社区许可协议 v2.0](LICENSE)（使用发布的制品免费，含商业使用；源码商用需付费授权）
-> **官网 / 文档：** <https://hongmaple0820.github.io/memloom/> · **问题反馈：** <https://github.com/hongmaple0820/memloom/issues> · **商业授权：** 2496155694@qq.com
+> **官网 / 文档：** <https://memloom.hongmaple.top/>（Cloudflare 主站）· 镜像 <https://hongmaple0820.github.io/memloom/> · **问题反馈：** <https://github.com/hongmaple0820/memloom/issues> · **商业授权：** 2496155694@qq.com
 > **更新日志：** [CHANGELOG.md](CHANGELOG.md) · [官网 #changelog](https://hongmaple0820.github.io/memloom/#changelog) · **更新路线图：** [ROADMAP.md](ROADMAP.md) · [官网 #roadmap](https://hongmaple0820.github.io/memloom/#roadmap)
 > **教程：** [TUTORIALS.md](TUTORIALS.md) · [官网 #learn](https://hongmaple0820.github.io/memloom/#learn) · **常见问题：** [FAQ.md](FAQ.md) · [官网 #faq](https://hongmaple0820.github.io/memloom/#faq) · **站内文档 / 留言：** [官网 #guestbook](https://hongmaple0820.github.io/memloom/#guestbook)
 
@@ -221,6 +221,11 @@ node dist/cli.js bench
 - `docs/` — Studio 界面截图、零构建中英双语静态官网（GitHub Pages）与文档资源。
 - `scripts/` — 单文件 UI 打包脚本（`build-ui.mjs`）与 9 平台插件打包脚本（`build-plugin.mjs`）。
 - `test/` — 覆盖 v1–v5.8 全链路能力的 Node 自动化测试套件。
+
+## 发版与部署
+
+- 完整发版、GitHub Pages / Cloudflare Pages 双托管部署与自定义域名配置见 [docs/RELEASE.md](docs/RELEASE.md)。
+- 站点脚本：`deploy-site.ps1` / `deploy-site.sh` / `scripts/deploy-site.mjs`；Secrets 初始化：`scripts/setup-secrets.cmd`；双端联动：`scripts/release-both.cmd`。
 
 ## 开源协议
 

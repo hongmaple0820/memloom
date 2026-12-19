@@ -48,7 +48,7 @@
         <a href="#roadmap" data-i18n="navRoadmap">Roadmap</a>
         <a href="#changelog" data-i18n="navChangelog">Changelog</a>
         <a href="#license" data-i18n="navLicense">License</a>
-        <a href="#support" data-i18n="navSupport">Support</a>
+        <a href="#community" data-i18n="navSupport">Community</a>
         <a href="#faq" data-i18n="navFaq">FAQ</a>
         <a href="#guestbook" data-i18n="navGuestbook">Guestbook</a>
       </nav>
@@ -737,7 +737,7 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
     </section>
 
     <!-- 12 SUPPORT -->
-    <section class="sec" id="support">
+    <section class="sec" id="community">
       <div class="band">
         <div class="wrap">
           <div class="sec-head">
@@ -882,6 +882,13 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
           <div class="body">
             <form class="guest-form" id="guestbookForm">
               <label class="guest-field">
+                <span data-i18n="guestTarget">Source</span>
+                <select id="guestbookTarget" name="gbTarget" data-i18n-aria-label="guestTargetAria" aria-label="Message source">
+                  <option value="github">GitHub Issues</option>
+                  <option value="gitee">Gitee Issues</option>
+                </select>
+              </label>
+              <label class="guest-field">
                 <span data-i18n="guestNick">Nickname (optional)</span>
                 <input id="guestbookNick" name="nick" type="text" maxlength="60" autocomplete="nickname"
                   data-i18n-placeholder="guestNickPlaceholder" placeholder="Anonymous"
@@ -976,7 +983,9 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
             <button class="ctl" id="docReaderClose" type="button" data-i18n-aria-label="docCloseAria" aria-label="Close reader">&#215;</button>
           </div>
         </div>
-        <article class="doc-body" id="docReaderBody"></article>
+        <div id="docViewer" class="doc-viewer">
+          <article class="doc-body" id="docReaderBody"></article>
+        </div>
       </div>
     </div>
   </div>

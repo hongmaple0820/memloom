@@ -6,6 +6,7 @@ import { test } from "node:test";
 import {
   checkCliCommands,
   checkDom,
+  checkDualDeploy,
   checkGuestbookAndStats,
   checkManifestSync,
   checkPluginReadmes,
@@ -13,6 +14,7 @@ import {
   checkReleaseSync,
   checkSearchIndex,
   runDocsHealth,
+  validateDualDeployTexts,
 } from "./docs-health.mjs";
 import { DOC_SOURCES, indexMarkdown, sha256 } from "./docs-pages.mjs";
 import { PLUGIN_README_PLATFORMS, renderPluginReadme } from "./plugin-readme.mjs";
@@ -29,6 +31,26 @@ function evalWindow(script) {
 test("docs:health passes every contract against the current worktree", () => {
   const result = runDocsHealth(ROOT);
   assert.deepEqual(result.checks.filter((c) => !c.ok), [], "all docs health checks must pass");
+});
+
+test("dual-deploy gate requires GitHub Pages, Cloudflare custom domain, secrets and CI-first guards", () => {
+  assert.deepEqual(checkDualDeploy(ROOT), []);
+  const pkg = JSON.parse(read("package.json"));
+  const base = {
+    deploySite: read("scripts/deploy-site.mjs"),
+    setupSecrets: read("scripts/setup-secrets.mjs"),
+    cfWorkflow: read(".github/workflows/deploy-cloudflare-pages.yml"),
+    releaseScript: read("scripts/release.mjs"),
+    releasePs1: read("release.ps1"),
+    pagesWorkflow: read(".github/workflows/pages.yml"),
+    pkg,
+  };
+  assert.deepEqual(validateDualDeployTexts(base), []);
+  assert.ok(validateDualDeployTexts({ ...base, cfWorkflow: "" }).some((i) => i.includes("dual-deploy missing: cfWorkflow")));
+  assert.ok(validateDualDeployTexts({ ...base, deploySite: base.deploySite.replaceAll("--pages-domain", "") })
+    .some((i) => i.includes("--pages-domain")));
+  assert.ok(validateDualDeployTexts({ ...base, releaseScript: base.releaseScript.replaceAll("verifyGithubReleaseAssets", "") })
+    .some((i) => i.includes("verifyGithubReleaseAssets")));
 });
 
 test("bilingual tutorials / FAQ have one source and point at real documents", () => {

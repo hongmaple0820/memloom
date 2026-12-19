@@ -306,14 +306,14 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "readme",
-      "hash": "60775e8b61df2705ace7b207d4d9be9cc7b544d9e131bc7696f93536d2ccb522",
+      "hash": "bd808499619ef20e0720e55325cec5fa9dc0604504f8e28ae09800dc9f7da918",
       "titleZh": "项目说明",
       "titleEn": "README",
       "sections": [
         {
           "heading": "Memloom v5.0.15 (Studio v5.8)",
           "headingIndex": 0,
-          "text": "English 简体中文 作者： 鸿枫 / hongmaple · 上游仓库： github.com/hongmaple0820/memloom 许可证： Memloom 社区许可协议 v2.0（使用发布的制品免费，含商业使用；源码商用需付费授权） 官网 / 文档： https://hongmaple0820.github.io/memloom/ · 问题反馈： https://github.com/hongmaple0820/memloom/issues · 商业授权： 2496155694@qq.com 更新日志： CHANGELOG.md · 官网 #changelog · 更新路线图： ROADMAP.md · 官网 #roadmap 教程： TUTORIALS.md · 官网 #learn · 常见问题： FAQ.md · 官网 #faq · 站内文档 / 留言： 官网 #guestbook",
+          "text": "English 简体中文 作者： 鸿枫 / hongmaple · 上游仓库： github.com/hongmaple0820/memloom 许可证： Memloom 社区许可协议 v2.0（使用发布的制品免费，含商业使用；源码商用需付费授权） 官网 / 文档： https://memloom.hongmaple.top/（Cloudflare 主站）· 镜像 https://hongmaple0820.github.io/memloom/ · 问题反馈： https://github.com/hongmaple0820/memloom/issues · 商业授权： 2496155694@qq.com 更新日志： CHANGELOG.md · 官网 #changelog · 更新路线图： ROADMAP.md · 官网 #roadmap 教程： TUTORIALS.md · 官网 #learn · 常见问题： FAQ.md · 官网 #faq · 站内文档 / 留言： 官网 #guestbook",
           "platforms": [],
           "versions": [
             "5.0.15",
@@ -483,78 +483,85 @@ window.MEMLOOM_DOC_SEARCH = {
           ]
         },
         {
-          "heading": "开源协议",
+          "heading": "发版与部署",
           "headingIndex": 16,
+          "text": "完整发版、GitHub Pages / Cloudflare Pages 双托管部署与自定义域名配置见 docs/RELEASE.md。 站点脚本：deploy-site.ps1 / deploy-site.sh / scripts/deploy-site.mjs；Secrets 初始化：scripts/setup-secrets.cmd；双端联动：scripts/release-both.cmd。",
+          "platforms": [],
+          "versions": []
+        },
+        {
+          "heading": "开源协议",
+          "headingIndex": 17,
           "text": "本项目依据 Memloom 社区许可协议 v2.0 授权。核心是一句话： 用我们发布的制品是免费的，改我们的源码去赚钱才需要付费授权。",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "✅ 免费 —— 使用制品，无需任何授权",
-          "headingIndex": 17,
+          "headingIndex": 18,
           "text": "npm 包（@hongmaple0820/memloom）、GitHub Release 离线包、插件包， 拿去做任何事都免费 ，包括： 公司内部使用 —— 开发与生产环境、任意规模、任意席位，无需申请； 部署进你自有的商业产品或服务 —— 销售、订阅、按量计费、广告变现都可以； 交付收费客户项目 —— 为付费客户安装与配置 Memloom 并收取服务费； 付费培训、课程与技术支持 ； 个人、教学、科研与非营利组织的任何使用 。 没有传染性、不要求开源、不收版税。你的产品、你的代码、你的数据完全属于你。",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "💼 付费 —— 使用源码进行商业活动",
-          "headingIndex": 18,
+          "headingIndex": 19,
           "text": "以下情形需事先取得作者书面签署的商业授权： 为商业目的 fork 或改造源码 （含私有内部定制版）； 再分发改造后的源码 ，或把闭源改造版当作自有产品发布（换皮、改名、重打包）； 基于源码提供 收费托管、代管、打包或白标服务 ； 把源码的实质性部分 并进另一款产品 。",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "📌 两种情形都适用",
-          "headingIndex": 19,
+          "headingIndex": 20,
           "text": "强制署名 —— 保留 LICENSE 与 THIRD-PARTY-NOTICES.md，并在至少两处显著位置注明原作者与上游仓库。 不得售卖以「替代 Memloom」为主要目的的竞品。 商业源码授权请联系 2496155694@qq.com ，说明主体、用途、部署形态、预期营收与期限。 版权所有 (c) 2026 鸿枫 (hongmaple)。第三方组件见 THIRD-PARTY-NOTICES.md。 ---",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "更新日志与路线图",
-          "headingIndex": 20,
+          "headingIndex": 21,
           "text": "更新日志 ：CHANGELOG.md · 官网 hongmaple0820.github.io/memloom/#changelog 更新路线图 ：ROADMAP.md · 官网 hongmaple0820.github.io/memloom/#roadmap 教程 ：TUTORIALS.md · 官网 hongmaple0820.github.io/memloom/#learn（四要素：前置条件 / 命令 / 预期结果 / 注意事项） 常见问题 ：FAQ.md · 官网 hongmaple0820.github.io/memloom/#faq 站内文档与留言 ：官网 阅读器 · 留言板 · 访问统计 ---",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "参与共建",
-          "headingIndex": 21,
+          "headingIndex": 22,
           "text": "欢迎参与贡献。提交 Issue 或 Pull Request 前，请先阅读 CONTRIBUTING.zh-CN.md（中文）与 CONTRIBUTING.md（English）。参与即表示你同意本项目许可证中的署名条款。 ---",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "🪐 知识星球（¥99/年）",
-          "headingIndex": 23,
+          "headingIndex": 24,
           "text": "加入知识星球，和认真的 AI 编码开发者一起成长： 专属技能包和配置模板 深度实战案例拆解 社区专家 1v1 答疑 新功能优先体验权 📌 加入知识星球：https://t.zsxq.com/6T5Eq",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "📚 知识库（公开）",
-          "headingIndex": 24,
+          "headingIndex": 25,
           "text": "Agent OS 知识与工程化治理 —— 一份持续更新的公开知识库：Agent OS 蓝图、落地实践、记忆与上下文策略、评测方法、开源项目推荐与模型排行。 📌 打开知识库：https://my.feishu.cn/wiki/CtlXw9ZXQiDWf6kg8oVcBocfnWb",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "☕ 自愿赞赏",
-          "headingIndex": 25,
+          "headingIndex": 26,
           "text": "赞赏 完全自愿 ，且 不影响 你在本协议下享有的任何权利。 微信赞赏 支付宝赞赏",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "联系方式",
-          "headingIndex": 26,
+          "headingIndex": 27,
           "text": "✉️ 商业授权与合作： 2496155694@qq.com 💚 作者微信： mapleCx330 🐧 作者 QQ： 2496155694 🌐 作者官网：https://scale-os.hongmaple.top/ 💬 QQ 群： 628043364 （仅限技术交流；商业授权请走邮箱、官网或联系作者微信/QQ） 🪐 知识星球：https://t.zsxq.com/6T5Eq 📚 知识库（公开）：https://my.feishu.cn/wiki/CtlXw9ZXQiDWf6kg8oVcBocfnWb 🐦 X (Twitter)：https://x.com/hongmaple0820 📺 B 站（Bilibili）：https://space.bilibili.com/435181713 📰 微信公众号： 鸿枫技术栈 微信公众号：鸿枫技术栈 ---",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "⭐ Star History",
-          "headingIndex": 27,
+          "headingIndex": 28,
           "text": "--- Memloom · 由 鸿枫 (hongmaple) 构建 · GitHub · 官网 · 知识星球",
           "platforms": [],
           "versions": []
@@ -662,28 +669,28 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "changelog",
-      "hash": "d2b936e9199ba51f7c37c0b0040e50e6539cb8e13b3a94639ca7660006232b81",
+      "hash": "f80b466a5a2796a0f20c484a61755d40d1403b18e6f068a68f94eb4c16e922db",
       "titleZh": "版本更新说明",
       "titleEn": "Changelog",
       "sections": [
         {
           "heading": "更新日志 / Changelog",
           "headingIndex": 0,
-          "text": "本项目遵循 Keep a Changelog 的组织方式与语义化版本。 官网同步展示：hongmaple0820.github.io/memloom/#changelog 规划中的版本见 ROADMAP.md。",
+          "text": "本项目遵循 Keep a Changelog 的组织方式与语义化版本。 官网同步展示：memloom.hongmaple.top/#changelog · 镜像：hongmaple0820.github.io/memloom/#changelog 规划中的版本见 ROADMAP.md。",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "中文",
           "headingIndex": 2,
-          "text": "官网快速上到顶 / 快速下到底 ：页面右下角新增固定悬浮的「顶部 / 底部」按钮（#quickJump / #jumpTop / #jumpBottom），点击平滑滚动直达页面首尾；到达边界自动弱化，尊重 prefers-reduced-motion，支持键盘聚焦与中英双语 aria-label / title，移动端仅显图标、打印时隐藏；docs:health 新增 quick-jump 门禁。",
+          "text": "官网启用自定义域名 ：Cloudflare Pages 主站绑定 https://memloom.hongmaple.top/（根域已是鸿枫官网，故用独立子域），DNS CNAME 代理开启、SSL Full Strict，HTTPS 200 核验通过；GitHub Pages 镜像保留 github.io。README、RELEASE 文档与部署命令同步。 官网快速上到顶 / 快速下到底 ：页面右下角新增固定悬浮的「顶部 / 底部」按钮（#quickJump / #jumpTop / #jumpBottom），点击平滑滚动直达页面首尾；到达边界自动弱化，尊重 prefers-reduced-motion，支持键盘聚焦与中英双语 aria-label / title，移动端仅显图标、打印时隐藏；docs:health 新增 quick-jump 门禁。 R12 双托管部署与 CI-First 发版防线 ：新增 deploy-site.mjs / deploy-site.ps1 / deploy-site.sh / scripts/release-both.cmd，支持 GitHub Pages 与 Cloudflare 直接部署 + 自定义域名、--dry-run 预演与 HTTPS 200 核验；无 Wrangler 配置时使用 cf CLI，有配置时才用 wrangler。 Cloudflare Secrets 一键初始化 ：新增 scripts/setup-secrets.mjs / .cmd 与单测，本机 GCM 校验 repo admin、隐藏输入 Token、校验并获取 Account ID，用 PyNaCl SealedBox 加密写入两项 Secrets 并触发部署工作流；--dry-run 实测无远端写入。 CI-First 发版顺序反转 ：split / github 模式默认 waitCi（缺 gh CLI 拒绝盲发 npm），推 Tag 后先核验 GitHub Release 的 SHA256SUMS.txt 与 15 项必需资产，再发布 npm；release.ps1 暴露 -NoWaitCi / -SkipReleaseVerify 应急开关。 发布面门禁升级 ：docs:health 新增 dual-deploy 检查与负向自测；docs/RELEASE.md、README 与 npm scripts 同步双托管部署命令。",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "English",
           "headingIndex": 3,
-          "text": "Site quick jump top / bottom : added fixed floating \"Top / Bottom\" buttons (#quickJump / #jumpTop / #jumpBottom) at the bottom-right; smooth-scrolls to either end of the page, dims at the boundary, honors prefers-reduced-motion, is keyboard-focusable with bilingual aria-label / title, collapses to icons on mobile and hides when printing; added a quick-jump gate to docs:health.",
+          "text": "Custom domain for the site : Cloudflare Pages primary site bound to https://memloom.hongmaple.top/ (the apex already serves the author's homepage, so a dedicated subdomain is used), DNS CNAME proxied with Full Strict SSL, HTTPS 200 verified; the GitHub Pages mirror stays on github.io. README, RELEASE docs and deploy commands updated. Site quick jump top / bottom : added fixed floating \"Top / Bottom\" buttons (#quickJump / #jumpTop / #jumpBottom) at the bottom-right; smooth-scrolls to either end of the page, dims at the boundary, honors prefers-reduced-motion, is keyboard-focusable with bilingual aria-label / title, collapses to icons on mobile and hides when printing; added a quick-jump gate to docs:health. R12 dual-host deployment & CI-first release guard : added deploy-site.mjs / deploy-site.ps1 / deploy-site.sh / scripts/release-both.cmd for GitHub Pages plus direct Cloudflare Pages deployment with custom domains, --dry-run and HTTPS 200 verification; uses cf CLI unless a Wrangler config exists. One-step Cloudflare Secrets setup : added scripts/setup-secrets.mjs / .cmd with unit tests: GCM repo-admin check, hidden token input, token/account verification, PyNaCl SealedBox encryption into two GitHub Secrets, workflow dispatch and a no-remote-write --dry-run. CI-first release order : split / github modes now wait for CI by default (no gh CLI means no blind npm publish) and verify SHA256SUMS.txt plus all 15 required GitHub Release assets before npm publish; release.ps1 exposes -NoWaitCi / -SkipReleaseVerify emergency switches. Release-surface gates : added a dual-deploy check",
           "platforms": [],
           "versions": []
         },
@@ -887,7 +894,7 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "release",
-      "hash": "e293afd4d70f3e2f8ff033bd02d5cb9415dc079a6615710125f1964a8714ab03",
+      "hash": "ddcc695defac2a1b2ab99ec115f1434dc7f4d903310b728fa1d5dac063b2dd23",
       "titleZh": "发版指南",
       "titleEn": "Release guide",
       "sections": [
@@ -944,7 +951,14 @@ window.MEMLOOM_DOC_SEARCH = {
         {
           "heading": "常用排错",
           "headingIndex": 6,
-          "text": "现象 原因与处理 本机配了 npmmirror 镜像导致 whoami / publish 报 403/401 脚本已强制传入 --registry=https://registry.npmjs.org/，无需手动切回全局源 报错「工作区有未提交改动」 脚本会列出前 12 个脏文件；确认后提交或清理即可，临时演练可加 -AllowDirty 报错「标签已存在且指向旧提交」 按提示加 -Version patch 递增版本，或加 -Retag 显式移动 tag 非交互终端无法弹出浏览器 2FA 在本机 PowerShell 运行 release.ps1 / 双击 release.cmd，或传入 -Otp 123456",
+          "text": "现象 原因与处理 本机配了 npmmirror 镜像导致 whoami / publish 报 403/401 脚本已强制传入 --registry=https://registry.npmjs.org/，无需手动切回全局源 报错「工作区有未提交改动」 脚本会列出前 12 个脏文件；确认后提交或清理即可，临时演练可加 -AllowDirty 报错「标签已存在且指向旧提交」 按提示加 -Version patch 递增版本，或加 -Retag 显式移动 tag 非交互终端无法弹出浏览器 2FA 在本机 PowerShell 运行 release.ps1 / 双击 release.cmd，或传入 -Otp 123456 ---",
+          "platforms": [],
+          "versions": []
+        },
+        {
+          "heading": "双托管部署（GitHub Pages + Cloudflare / 自定义域名）",
+          "headingIndex": 7,
+          "text": "遵循开源规范 R12：静态官网同时支持 GitHub Pages 托管 与 Cloudflare 直接部署 + 自定义域名 ，并由同一脚本联动两端。 本项目 Cloudflare 主站域名为 memloom.hongmaple.top（根域 hongmaple.top 已是「鸿枫官网」，故使用独立子域）；GitHub Pages 镜像保持 https://hongmaple0820.github.io/memloom/，同一域名不可同时绑到两端。 先初始化 Cloudflare Secrets（仅一次；终端隐藏输入 API Token） pwsh -File <项目根>\\scripts\\setup-secrets.cmd --dry-run pwsh -File <项目根>\\scripts\\setup-secrets.cmd 预演双端部署（不执行外部命令） node <项目根>\\scripts\\deploy-site.mjs --target both --domain memloom.hongmaple.top --dry-run 正式双端部署：Cloudflare 绑定自定义域名，GitHub Pages 触发 pages.yml node <项目根>\\scripts\\deploy-site.mjs --target both --domain memloom.hongmaple.top 一键完成「发版 + 双托管部署」（失败即中止，不会带病上线） powershell -File <项目根>\\release-and-deploy.ps1 -Mode split -Version patch -Domain memloom.hongmaple.top 本机实测命令对照（工具链版本差异）：wrangler v4 已移除 pages domain add，静态目录直传用 wrangler pages deploy docs --project-name=memloom --branch=main；绑定域名用 cf pages projects domains create memloom --name memloom.hongmaple.top；DNS 用 cf dns records create --zone hongmaple.top --body '{\"type\":\"CNAME\",\"name\":\"memloom.hongmaple.top\",\"content\":\"memloom.pages.dev\",\"proxied\":true,\"ttl\":1}'。部署脚本已据此兼容处理。 --target github-pages cloudflare both：通道选择；只部署 GitHub Pages 时可用 --domain 直接写 docs/CNAME，双端时 --domain 专指 Cloudflare 主站，GitHub Pages 镜像可用 --pages-domain 单独指定。 Cloudflare 工具红线：项目根无 wrangler.toml / wrangler.jsonc 时脚本使用 cf CLI；仅有 Wrangler 配置时才使用 wrangler。 自定义域名 DNS：CNAME 指向 Cloudflare Pages 项目，Proxy On，SSL Full (strict)；CI 中可通过仓库变量 CLOUDFLARE PAGES DOMAIN 自动执行 pages domain add。 部署后脚本会核验目标 HTTPS URL 返回 200；失败立即报错，不使用静默跳过。 Secrets 初始化脚本需本机已登录 GitHub（GCM / gh auth login）并对仓库有 admin 权限；Cloudfl",
           "platforms": [],
           "versions": []
         }

@@ -17,9 +17,11 @@ import {
   publishTarball,
   readRepoVersions,
   resolveNetworkEnv,
+  REQUIRED_RELEASE_ASSETS,
   runRelease,
   syncRepoVersions,
   validateVersionSync,
+  verifyGithubReleaseAssets,
 } from "./release.mjs";
 
 test("parseArgs handles release modes, aliases, semver bumps, and rejects invalid flags", () => {
@@ -68,6 +70,54 @@ test("parseArgs handles release modes, aliases, semver bumps, and rejects invali
   assert.throws(() => parseArgs(["--test-scope", "nope"]));
   assert.throws(() => parseArgs(["--version", "not-a-ver"]));
   assert.throws(() => parseArgs(["--unknown-flag"]));
+});
+
+test("R12 defaults: split/github wait for CI, no-wait-ci is explicit emergency switch", () => {
+  assert.equal(parseArgs([]).waitCi, true);
+  assert.equal(parseArgs(["--mode", "github"]).waitCi, true);
+  assert.equal(parseArgs(["--mode", "pack"]).waitCi, false);
+  assert.equal(parseArgs(["--mode", "npm-only"]).waitCi, false);
+  assert.equal(parseArgs(["--no-wait-ci"]).waitCi, false);
+  assert.equal(parseArgs(["--skip-release-verify"]).skipReleaseVerify, true);
+});
+
+function releaseFetch({ names, sumsText, status = 200 }) {
+  return async (url) => {
+    if (url.includes("/releases/tags/")) {
+      return { ok: status >= 200 && status < 300, status, json: async () => ({ assets: names.map((name) => ({ name, browser_download_url: `https://assets.test/${name}` })) }) };
+    }
+    return { ok: true, status: 200, text: async () => sumsText };
+  };
+}
+
+test("verifyGithubReleaseAssets blocks missing assets, HTTP 404 and invalid SHA256SUMS", async () => {
+  const version = "5.0.15";
+  const names = REQUIRED_RELEASE_ASSETS.map((n) => n.replaceAll("{version}", version));
+  const sumsText = names
+    .filter((n) => n.endsWith(".zip"))
+    .map((n, i) => `${"a".repeat(63)}${i}  ${n}`)
+    .join("\n");
+
+  const ok = await verifyGithubReleaseAssets({ version, fetchImpl: releaseFetch({ names, sumsText }) });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.required, names.length);
+
+  await assert.rejects(
+    () => verifyGithubReleaseAssets({ version, fetchImpl: releaseFetch({ names: names.slice(0, -1), sumsText }) }),
+    /缺少必需资产/,
+  );
+  await assert.rejects(
+    () =>
+      verifyGithubReleaseAssets({
+        version,
+        fetchImpl: releaseFetch({ names, sumsText, status: 404 }),
+      }),
+    /HTTP 404/,
+  );
+  await assert.rejects(
+    () => verifyGithubReleaseAssets({ version, fetchImpl: releaseFetch({ names, sumsText: "bad-checksum\n" }) }),
+    /SHA256SUMS\.txt 缺少合法摘要/,
+  );
 });
 
 test("computeNextVersion resolves patch, minor, major and explicit semver", () => {

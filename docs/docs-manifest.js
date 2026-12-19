@@ -20,7 +20,7 @@ window.MEMLOOM_DOCS = {
       "path": "README.md",
       "titleZh": "项目说明",
       "titleEn": "README",
-      "hash": "60775e8b61df2705ace7b207d4d9be9cc7b544d9e131bc7696f93536d2ccb522"
+      "hash": "bd808499619ef20e0720e55325cec5fa9dc0604504f8e28ae09800dc9f7da918"
     },
     {
       "slug": "roadmap",
@@ -34,7 +34,7 @@ window.MEMLOOM_DOCS = {
       "path": "CHANGELOG.md",
       "titleZh": "版本更新说明",
       "titleEn": "Changelog",
-      "hash": "d2b936e9199ba51f7c37c0b0040e50e6539cb8e13b3a94639ca7660006232b81"
+      "hash": "f80b466a5a2796a0f20c484a61755d40d1403b18e6f068a68f94eb4c16e922db"
     },
     {
       "slug": "license",
@@ -48,7 +48,7 @@ window.MEMLOOM_DOCS = {
       "path": "docs/RELEASE.md",
       "titleZh": "发版指南",
       "titleEn": "Release guide",
-      "hash": "e293afd4d70f3e2f8ff033bd02d5cb9415dc079a6615710125f1964a8714ab03"
+      "hash": "ddcc695defac2a1b2ab99ec115f1434dc7f4d903310b728fa1d5dac063b2dd23"
     }
   ]
 };

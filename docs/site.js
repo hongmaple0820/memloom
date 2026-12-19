@@ -293,6 +293,7 @@
       guestbookTitle: "Guestbook",
       guestbookSub: "Real messages from public GitHub Issues — read here, publish there.",
       guestbookRail: "No fake seed data: nothing appears until it is submitted on GitHub.",
+      guestTarget: "Message source", guestTargetAria: "Message source",
       guestNick: "Nickname (optional)", guestNickPlaceholder: "Anonymous", guestNickAria: "Nickname, optional",
       guestMessage: "Message", guestMessagePlaceholder: "What would you like to say?", guestMessageAria: "Guestbook message",
       guestSubmit: "Open prefilled GitHub Issue", guestRefresh: "Refresh messages",
@@ -549,6 +550,7 @@
       guestbookTitle: "留言板",
       guestbookSub: "留言来自公开的 GitHub Issues —— 在这里读，在那里发。",
       guestbookRail: "没有伪造的种子留言：在 GitHub 提交之前，页面不会显示任何内容。",
+      guestTarget: "留言来源", guestTargetAria: "留言来源",
       guestNick: "昵称（可留空）", guestNickPlaceholder: "匿名", guestNickAria: "昵称，可留空",
       guestMessage: "留言内容", guestMessagePlaceholder: "想说点什么？", guestMessageAria: "留言内容",
       guestSubmit: "打开 GitHub 预填页面", guestRefresh: "刷新留言",
@@ -728,7 +730,7 @@
     if (zoomBtn) zoomBtn.addEventListener("click", function () { openLightbox("gallery"); });
     if (stageFrame) stageFrame.addEventListener("click", function () { openLightbox("gallery"); });
 
-    var qrCards = document.querySelectorAll("#support .qr-card");
+    var qrCards = document.querySelectorAll("#community .qr-card");
     for (var q = 0; q < qrCards.length; q++) {
       (function (card) {
         var qrImg = card.querySelector("img[data-zoom-src]");
@@ -1605,6 +1607,10 @@
   /* Guestbook (real GitHub Issues, three explicit states)              */
   /* ------------------------------------------------------------------ */
   var GUESTBOOK_API = "https://api.github.com/repos/hongmaple0820/memloom/issues?state=all&per_page=100&labels=guestbook";
+  // GitHub Search 回退：/issues 端点限流时改用 Search API 聚合同一标签的公开留言。
+  var GUESTBOOK_SEARCH_API = "https://api.github.com/search/issues?q=repo:hongmaple0820/memloom+label:guestbook+is:issue&per_page=100";
+  // Gitee Issues 聚合：GitHub API 限流/失败时的回退端点。
+  var GUESTBOOK_GITEE_API = "https://gitee.com/api/v5/repos/hongmaple/memloom/issues?state=all&per_page=100&labels=guestbook";
   var GUESTBOOK_NEW = "https://github.com/hongmaple0820/memloom/issues/new?labels=guestbook&title=%5BGuestbook%5D%20";
 
   function guestState(kind, text, linkLabel, linkHref) {
@@ -1657,6 +1663,110 @@
           var card = el("article", "guest-item");
           var head = el("div", "guest-head mono");
           var user = el("a", "", (issue.user && issue.user.login) || "anonymous");
+          user.href = (issue.user && issue.user.html_url) || REPO;
+          user.target = "_blank";
+          user.rel = "noopener";
+          head.appendChild(user);
+          head.appendChild(el("span", "", String(issue.created_at || "").slice(0, 10)));
+          card.appendChild(head);
+          card.appendChild(el("h3", "", String(issue.title || "").replace(/^\[Guestbook\]\s*/i, "")));
+          card.appendChild(el("p", "guest-body", String(issue.body || "").slice(0, 600)));
+          var link = el("a", "mono", (isZh ? "查看 Issue" : "View issue") + " \u2192");
+          link.href = issue.html_url || REPO + "/issues";
+          link.target = "_blank";
+          link.rel = "noopener";
+          card.appendChild(link);
+          root.appendChild(card);
+        }
+      })
+      .catch(function () {
+        // GitHub /issues 限流时先用 Search API 回退，仍失败再走 Gitee 聚合。
+        loadGuestbookSearch();
+      });
+  }
+
+  function loadGuestbookSearch() {
+    if (typeof fetch !== "function") {
+      loadGuestbookGitee();
+      return;
+    }
+    fetch(GUESTBOOK_SEARCH_API, { headers: { Accept: "application/vnd.github+json" } })
+      .then(function (res) {
+        if (!res.ok) throw new Error("GitHub Search " + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        var root = document.getElementById("guestbookList");
+        if (!root) return;
+        var issues = data && Array.isArray(data.items) ? data.items : [];
+        if (issues.length === 0) {
+          guestState("empty", dictValue("guestEmpty"), dictValue("guestGithub"), GUESTBOOK_NEW);
+          return;
+        }
+        renderGuestIssues(issues.slice(0, 12));
+      })
+      .catch(function () {
+        loadGuestbookGitee();
+      });
+  }
+
+  function renderGuestIssues(items) {
+    var isZh = state.lang === "zh";
+    var root = document.getElementById("guestbookList");
+    if (!root) return;
+    root.textContent = "";
+    root.setAttribute("data-state", items.length ? "ready" : "empty");
+    for (var i = 0; i < items.length; i++) {
+      var issue = items[i];
+      var card = el("article", "guest-item");
+      var head = el("div", "guest-head mono");
+      var user = el("a", "", (issue.user && (issue.user.login || issue.user.name)) || "anonymous");
+      user.href = (issue.user && issue.user.html_url) || REPO;
+      user.target = "_blank";
+      user.rel = "noopener";
+      head.appendChild(user);
+      head.appendChild(el("span", "", String(issue.created_at || "").slice(0, 10)));
+      card.appendChild(head);
+      card.appendChild(el("h3", "", String(issue.title || "").replace(/^\[Guestbook\]\s*/i, "")));
+      card.appendChild(el("p", "guest-body", String(issue.body || "").slice(0, 600)));
+      var link = el("a", "mono", (isZh ? "查看 Issue" : "View issue") + " \u2192");
+      link.href = issue.html_url || REPO + "/issues";
+      link.target = "_blank";
+      link.rel = "noopener";
+      card.appendChild(link);
+      root.appendChild(card);
+    }
+  }
+
+  function loadGuestbookGitee() {
+    guestState("loading", dictValue("guestLoading"), dictValue("guestGithub"), GUESTBOOK_NEW);
+    if (typeof fetch !== "function") {
+      guestState("error", dictValue("guestError"), dictValue("guestGithub"), GUESTBOOK_NEW);
+      return;
+    }
+    fetch(GUESTBOOK_GITEE_API, { headers: { Accept: "application/json;charset=UTF-8" } })
+      .then(function (res) {
+        if (!res.ok) throw new Error("Gitee API " + res.status);
+        return res.json();
+      })
+      .then(function (issues) {
+        var isZh = state.lang === "zh";
+        var items = (Array.isArray(issues) ? issues : []).filter(function (issue) {
+          return !issue.pull_request && String(issue.title || "").indexOf("[Guestbook]") === 0;
+        }).slice(0, 12);
+        var root = document.getElementById("guestbookList");
+        if (!root) return;
+        root.textContent = "";
+        root.setAttribute("data-state", items.length ? "ready" : "empty");
+        if (items.length === 0) {
+          guestState("empty", dictValue("guestEmpty"), dictValue("guestGithub"), GUESTBOOK_NEW);
+          return;
+        }
+        for (var i = 0; i < items.length; i++) {
+          var issue = items[i];
+          var card = el("article", "guest-item");
+          var head = el("div", "guest-head mono");
+          var user = el("a", "", (issue.user && (issue.user.login || issue.user.name)) || "anonymous");
           user.href = (issue.user && issue.user.html_url) || REPO;
           user.target = "_blank";
           user.rel = "noopener";
