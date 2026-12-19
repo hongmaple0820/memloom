@@ -306,7 +306,7 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "readme",
-      "hash": "bd808499619ef20e0720e55325cec5fa9dc0604504f8e28ae09800dc9f7da918",
+      "hash": "2a7d724d5184a5ad795a5e500e7871ebf2ad329e137cc94864c980cd34f055bc",
       "titleZh": "项目说明",
       "titleEn": "README",
       "sections": [

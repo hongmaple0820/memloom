@@ -565,4 +565,17 @@ export class AntiRotEngine {
     const updated = this.docs.updateRotStatus(id, "healthy", undefined, { touchUpdatedAt: true });
     return { acknowledged: Boolean(updated) };
   }
+
+  /**
+   * 1-Click Batch Acknowledge Fresh: clears all `suspect_stale` git churn alerts in the optional space scope.
+   */
+  acknowledgeAllFresh(projectFilter?: string): { acknowledgedCount: number; acknowledgedIds: string[] } {
+    const staleAlerts = this.listAlerts(projectFilter).filter((a) => a.rotStatus === "suspect_stale");
+    const acknowledgedIds: string[] = [];
+    for (const alert of staleAlerts) {
+      const res = this.acknowledgeFresh(alert.recordKind, alert.id);
+      if (res.acknowledged) acknowledgedIds.push(alert.id);
+    }
+    return { acknowledgedCount: acknowledgedIds.length, acknowledgedIds };
+  }
 }

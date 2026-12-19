@@ -20,7 +20,7 @@ window.MEMLOOM_DOCS = {
       "path": "README.md",
       "titleZh": "项目说明",
       "titleEn": "README",
-      "hash": "bd808499619ef20e0720e55325cec5fa9dc0604504f8e28ae09800dc9f7da918"
+      "hash": "2a7d724d5184a5ad795a5e500e7871ebf2ad329e137cc94864c980cd34f055bc"
     },
     {
       "slug": "roadmap",
@@ -41,7 +41,7 @@ window.MEMLOOM_DOCS = {
       "path": "LICENSE",
       "titleZh": "开源协议",
       "titleEn": "License",
-      "hash": "2098886562842bf562de70ca6e2a7a9358ec52513a0d2e774b2fb9475e516857"
+      "hash": "774f3041804686fa08941302f5b00e343c158af7be595aeca67ef957bdffd913"
     },
     {
       "slug": "release",

@@ -16,8 +16,12 @@ export const DOC_SOURCES = [
   { slug: "release", path: "docs/RELEASE.md", titleZh: "发版指南", titleEn: "Release guide" },
 ];
 
+export function normalizeEol(text) {
+  return String(text || "").replace(/\r\n/g, "\n");
+}
+
 export function sha256(text) {
-  return createHash("sha256").update(text, "utf8").digest("hex");
+  return createHash("sha256").update(normalizeEol(text), "utf8").digest("hex");
 }
 
 export function readPackageVersion(root = REPO_ROOT) {
@@ -172,7 +176,7 @@ export function generateDocsPages(root = REPO_ROOT) {
   const pages = DOC_SOURCES.map((item) => {
     const absolute = join(root, item.path);
     if (!existsSync(absolute)) throw new Error(`文档源文件不存在: ${item.path}`);
-    const content = readFileSync(absolute, "utf8");
+    const content = normalizeEol(readFileSync(absolute, "utf8"));
     const hash = sha256(content);
     writeFileSync(
       join(pagesDir, `${item.slug}.js`),

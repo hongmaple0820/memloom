@@ -748,6 +748,42 @@ export function App() {
                 >
                   <Icon name="folder" size={12} /> <span>{scopeName}</span>
                 </button>
+                {(() => {
+                  const connectedDocs = (data.doctor ?? []).filter((doc) => Boolean(doc.connected));
+                  if (connectedDocs.length === 0) return null;
+                  const hostMap = new Map(
+                    (data.auditStats?.byHost ?? []).map((h) => [String(h.sourceAgent || "").toLowerCase(), h]),
+                  );
+                  const activeCount = connectedDocs.filter((doc) => {
+                    const id = String(doc.agentId || "").toLowerCase();
+                    const calls =
+                      typeof doc.totalCalls === "number" ? doc.totalCalls : (hostMap.get(id)?.totalCalls ?? 0);
+                    return calls > 0;
+                  }).length;
+                  const repairCount = connectedDocs.filter(
+                    (doc) => Array.isArray(doc.issues) && (doc.issues as unknown[]).length > 0,
+                  ).length;
+                  const cls = repairCount > 0 ? "chip-danger" : activeCount === connectedDocs.length ? "chip-ok" : "chip-warn";
+                  const label =
+                    repairCount > 0
+                      ? t("govAgentsRepairPill", { active: activeCount, total: connectedDocs.length, repair: repairCount })
+                      : t("govAgentsActivePill", { active: activeCount, total: connectedDocs.length });
+                  return (
+                    <button
+                      type="button"
+                      class={`chip num ${cls}`}
+                      style={{ cursor: "pointer" }}
+                      title={t("auditCoverageSummary", {
+                        active: activeCount,
+                        connected: connectedDocs.length,
+                        repair: repairCount,
+                      })}
+                      onClick={() => navigateTab("sync")}
+                    >
+                      <Icon name="radar" size={11} /> <span>{label}</span>
+                    </button>
+                  );
+                })()}
                 {activeSpace && (
                   <span class={`chip ${activeSpace.recallEnabled ? "chip-brand" : ""}`}>
                     {activeSpace.name}: {activeSpace.recallEnabled ? t("recallSwitchOn") : t("recallSwitchOff")}
@@ -817,6 +853,7 @@ export function App() {
         {data && (data.antiRotAlerts?.length ?? 0) > 0 && (() => {
           const alerts = data.antiRotAlerts!;
           const healableCount = alerts.filter((a) => Object.keys(a.suggestedAnchors || {}).length > 0).length;
+          const staleCount = alerts.filter((a) => a.rotStatus === "suspect_stale").length;
           return (
             <div class="antirot-bar-wrap">
               {alertsCollapsed ? (
@@ -848,6 +885,30 @@ export function App() {
                       >
                         <Icon name="sparkles" size={12} />
                         <span>{t("btnHealAll", { count: healableCount })}</span>
+                      </button>
+                    )}
+                    {staleCount > 0 && (
+                      <button
+                        type="button"
+                        class={`btn btn-sm ${govBusy === "ack_all" ? "is-loading" : ""}`}
+                        onClick={async () => {
+                          setGovBusy("ack_all");
+                          try {
+                            const rep = await callServer("memloom_anti_rot", {
+                              op: "ack_all",
+                              spaceId: spaceFilter || undefined,
+                            });
+                            showToast(t("toastAckedAll", { count: String(rep.acknowledgedCount ?? staleCount) }));
+                            await refreshDashboard(undefined, true);
+                          } catch (err) {
+                            showToast(String(err), true);
+                          } finally {
+                            setGovBusy("");
+                          }
+                        }}
+                      >
+                        <Icon name="check" size={12} />
+                        <span>{t("btnAckAll", { count: staleCount })}</span>
                       </button>
                     )}
                     <button type="button" class="btn btn-sm" onClick={() => setAlertsCollapsed(false)}>
@@ -885,6 +946,30 @@ export function App() {
                         >
                           <Icon name="sparkles" size={12} />
                           <span>{t("btnHealAll", { count: healableCount })}</span>
+                        </button>
+                      )}
+                      {staleCount > 0 && (
+                        <button
+                          type="button"
+                          class={`btn btn-sm ${govBusy === "ack_all" ? "is-loading" : ""}`}
+                          onClick={async () => {
+                            setGovBusy("ack_all");
+                            try {
+                              const rep = await callServer("memloom_anti_rot", {
+                                op: "ack_all",
+                                spaceId: spaceFilter || undefined,
+                              });
+                              showToast(t("toastAckedAll", { count: String(rep.acknowledgedCount ?? staleCount) }));
+                              await refreshDashboard(undefined, true);
+                            } catch (err) {
+                              showToast(String(err), true);
+                            } finally {
+                              setGovBusy("");
+                            }
+                          }}
+                        >
+                          <Icon name="check" size={12} />
+                          <span>{t("btnAckAll", { count: staleCount })}</span>
                         </button>
                       )}
                       <button type="button" class="btn btn-sm" onClick={() => setAlertsCollapsed(true)}>
@@ -940,6 +1025,11 @@ export function App() {
                         </div>
                       </div>
                     ))}
+                    {alerts.length > 6 && (
+                      <div class="mono" style={{ fontSize: "11px", color: "var(--ink-3)", padding: "2px 4px" }}>
+                        {t("antiRotMoreAlerts", { count: alerts.length - 6 })}
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

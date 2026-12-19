@@ -223,14 +223,21 @@ export class MemoryConsolidator {
     for (let i = 0; i < rtShingles.length; i++) {
       const a = rtShingles[i];
       if (removeRuntimeIdsSet.has(a.entry.id)) continue;
+      const spaceA = (a.entry.spaceId || a.entry.domain || a.entry.project || "personal").toLowerCase();
       for (let j = i + 1; j < rtShingles.length; j++) {
         const b = rtShingles[j];
         if (removeRuntimeIdsSet.has(b.entry.id)) continue;
+        const spaceB = (b.entry.spaceId || b.entry.domain || b.entry.project || "personal").toLowerCase();
+        // Never deduplicate facts across distinct memory spaces
+        if (spaceA !== spaceB) continue;
         const sim = jaccardSimilarity(a.shingles, b.shingles);
         if (sim >= runtimeThreshold) {
           const keepA =
             a.entry.importance > b.entry.importance ||
-            (a.entry.importance === b.entry.importance && a.entry.content.length >= b.entry.content.length);
+            (a.entry.importance === b.entry.importance && a.entry.updatedAt > b.entry.updatedAt) ||
+            (a.entry.importance === b.entry.importance &&
+              a.entry.updatedAt === b.entry.updatedAt &&
+              a.entry.content.length >= b.entry.content.length);
           const keep = keepA ? a.entry : b.entry;
           const drop = keepA ? b.entry : a.entry;
           removeRuntimeIdsSet.add(drop.id);

@@ -26,6 +26,9 @@ export function SpacesView(props: {
   const [spaceName, setSpaceName] = useState("");
   const [spaceDesc, setSpaceDesc] = useState("");
   const [selectedNode, setSelectedNode] = useState<StarNode | null>(null);
+  const [spaceFilterMode, setSpaceFilterMode] = useState<"all" | "active" | "muted">("all");
+  const [spaceQuery, setSpaceQuery] = useState("");
+  const [reseedingId, setReseedingId] = useState("");
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const graphCtrlRef = useRef<StarGraphController | null>(null);
@@ -169,68 +172,160 @@ export function SpacesView(props: {
           )}
         </div>
 
-        {subTab === "dir" && (
-          <div class="domain-grid">
-            {d.spaces.map((sp) => (
-              <div key={sp.id} class="domain-card" style={{ opacity: sp.recallEnabled ? 1 : 0.74 }}>
-                <div class="row" style={{ justifyContent: "space-between" }}>
-                  <span class="domain-name">{sp.name}</span>
-                  <Switch
-                    checked={sp.recallEnabled}
-                    label={sp.recallEnabled ? t("recallSwitchOn") : t("recallSwitchOff")}
-                    onChange={async () => {
-                      try {
-                        await callServer("memloom_app_space_action", {
-                          op: "toggle_recall",
-                          id: sp.id,
-                          recallEnabled: !sp.recallEnabled,
-                        });
-                        await props.onRefresh();
-                      } catch (err) {
-                        props.onToast(String(err), true);
-                      }
-                    }}
+        {subTab === "dir" && (() => {
+          const activeSpacesCount = d.spaces.filter((sp) => sp.recallEnabled).length;
+          const mutedSpacesCount = d.spaces.length - activeSpacesCount;
+          const q = spaceQuery.trim().toLowerCase();
+          const filteredSpaces = d.spaces.filter((sp) => {
+            if (spaceFilterMode === "active" && !sp.recallEnabled) return false;
+            if (spaceFilterMode === "muted" && sp.recallEnabled) return false;
+            if (!q) return true;
+            return (
+              sp.name.toLowerCase().includes(q) ||
+              sp.id.toLowerCase().includes(q) ||
+              sp.description.toLowerCase().includes(q) ||
+              (sp.workspacePath || "").toLowerCase().includes(q)
+            );
+          });
+          return (
+            <>
+              <div class="agent-toolbar">
+                <div class="agent-filter-pills">
+                  {(
+                    [
+                      ["all", t("filterSpacesAll"), d.spaces.length],
+                      ["active", t("filterSpacesActive"), activeSpacesCount],
+                      ["muted", t("filterSpacesMuted"), mutedSpacesCount],
+                    ] as const
+                  ).map(([val, label, count]) => (
+                    <button
+                      type="button"
+                      key={val}
+                      class={`btn btn-sm ${spaceFilterMode === val ? "btn-primary" : ""}`}
+                      onClick={() => setSpaceFilterMode(val)}
+                    >
+                      <span>{label}</span>
+                      <span class="num" style={{ opacity: 0.78 }}>{count}</span>
+                    </button>
+                  ))}
+                </div>
+                <div class="search-box" style={{ minWidth: "200px", maxWidth: "300px", flex: 1 }}>
+                  <span class="search-box-ico"><Icon name="search" size={13} /></span>
+                  <input
+                    class="input"
+                    value={spaceQuery}
+                    placeholder={t("phSearchSpaces")}
+                    onInput={(e) => setSpaceQuery((e.currentTarget as HTMLInputElement).value)}
                   />
-                </div>
-                <div style={{ fontSize: "12px", color: "var(--ink-2)", minHeight: "34px", lineHeight: 1.5 }}>{sp.description}</div>
-                <div class="row">
-                  <span class="tier-pill L0 num">L0:{sp.stats.l0Facts}</span>
-                  <span class="tier-pill L1 num">L1:{sp.stats.l1Facts}</span>
-                  <span class="tier-pill L2 num">L2:{sp.stats.l2Notes + sp.stats.l2Facts}</span>
-                  {sp.stats.l3Archived > 0 && <span class="tier-pill L3 num">L3:{sp.stats.l3Archived}</span>}
-                  <span class="mono num">{fmtBytes(sp.stats.totalBytes)}</span>
-                </div>
-                <div class="row" style={{ justifyContent: "space-between", marginTop: "6px" }}>
-                  <select
-                    class="rail-select compact"
-                    style={{ width: "auto" }}
-                    value={sp.writePolicy}
-                    onChange={async (e) => {
-                      try {
-                        await callServer("memloom_app_space_action", {
-                          op: "set_policy",
-                          id: sp.id,
-                          writePolicy: (e.currentTarget as HTMLSelectElement).value,
-                        });
-                        await props.onRefresh();
-                      } catch (err) {
-                        props.onToast(String(err), true);
-                      }
-                    }}
-                  >
-                    <option value="smart_gate">{t("policySmartGate")}</option>
-                    <option value="confirm_all">{t("policyConfirmAll")}</option>
-                    <option value="auto">{t("policyAuto")}</option>
-                    <option value="readonly">{t("policyReadonly")}</option>
-                  </select>
-                  <button type="button" class="btn btn-soft btn-sm" onClick={() => props.onInspectSpace(sp.id)}>
-                    {t("btnInspectSpace")}
-                  </button>
+                  {spaceQuery && (
+                    <button type="button" class="search-box-clear" title={t("btnClear")} onClick={() => setSpaceQuery("")}>
+                      <Icon name="x" size={12} />
+                    </button>
+                  )}
                 </div>
               </div>
-            ))}
-          </div>
-        )}
+              <div class="domain-grid">
+                {filteredSpaces.map((sp) => (
+                  <div key={sp.id} class="domain-card" style={{ opacity: sp.recallEnabled ? 1 : 0.74 }}>
+                    <div class="row" style={{ justifyContent: "space-between", gap: "6px" }}>
+                      <div class="row" style={{ gap: "6px", minWidth: 0 }}>
+                        <span class="domain-name">{sp.name}</span>
+                        {!sp.recallEnabled && <span class="chip">{t("badgeMutedSpace")}</span>}
+                      </div>
+                      <Switch
+                        checked={sp.recallEnabled}
+                        label={sp.recallEnabled ? t("recallSwitchOn") : t("recallSwitchOff")}
+                        onChange={async () => {
+                          try {
+                            await callServer("memloom_app_space_action", {
+                              op: "toggle_recall",
+                              id: sp.id,
+                              recallEnabled: !sp.recallEnabled,
+                            });
+                            await props.onRefresh();
+                          } catch (err) {
+                            props.onToast(String(err), true);
+                          }
+                        }}
+                      />
+                    </div>
+                    <div style={{ fontSize: "12px", color: "var(--ink-2)", minHeight: "34px", lineHeight: 1.5 }}>{sp.description}</div>
+                    {sp.workspacePath && <div class="mono space-ws-path" title={sp.workspacePath}>{sp.workspacePath}</div>}
+                    <div class="row">
+                      <span class="tier-pill L0 num">L0:{sp.stats.l0Facts}</span>
+                      <span class="tier-pill L1 num">L1:{sp.stats.l1Facts}</span>
+                      <span class="tier-pill L2 num">L2:{sp.stats.l2Notes + sp.stats.l2Facts}</span>
+                      {sp.stats.l3Archived > 0 && <span class="tier-pill L3 num">L3:{sp.stats.l3Archived}</span>}
+                      <span class="mono num">{fmtBytes(sp.stats.totalBytes)}</span>
+                    </div>
+                    <div class="row" style={{ justifyContent: "space-between", marginTop: "6px", gap: "6px", flexWrap: "wrap" }}>
+                      <select
+                        class="rail-select compact"
+                        style={{ width: "auto" }}
+                        value={sp.writePolicy}
+                        onChange={async (e) => {
+                          try {
+                            await callServer("memloom_app_space_action", {
+                              op: "set_policy",
+                              id: sp.id,
+                              writePolicy: (e.currentTarget as HTMLSelectElement).value,
+                            });
+                            await props.onRefresh();
+                          } catch (err) {
+                            props.onToast(String(err), true);
+                          }
+                        }}
+                      >
+                        <option value="smart_gate">{t("policySmartGate")}</option>
+                        <option value="confirm_all">{t("policyConfirmAll")}</option>
+                        <option value="auto">{t("policyAuto")}</option>
+                        <option value="readonly">{t("policyReadonly")}</option>
+                      </select>
+                      <div class="row" style={{ gap: "6px" }}>
+                        {sp.workspacePath && (
+                          <button
+                            type="button"
+                            class={`btn btn-sm ${reseedingId === sp.id ? "is-loading" : ""}`}
+                            disabled={Boolean(reseedingId)}
+                            onClick={async () => {
+                              setReseedingId(sp.id);
+                              try {
+                                const rep = await callServer("memloom_app_space_action", {
+                                  op: "bootstrap",
+                                  workspacePath: sp.workspacePath,
+                                  spaceId: sp.id,
+                                  force: true,
+                                });
+                                props.onToast(
+                                  t("toastReseeded", {
+                                    space: String(rep.spaceId || sp.id),
+                                    updated: String((Number(rep.factsUpdated ?? 0) + Number(rep.notesUpdated ?? 0))),
+                                    cleaned: String(rep.duplicatesCleaned ?? 0),
+                                  }),
+                                );
+                                await props.onRefresh();
+                              } catch (err) {
+                                props.onToast(String(err), true);
+                              } finally {
+                                setReseedingId("");
+                              }
+                            }}
+                          >
+                            <Icon name="refresh" size={12} />
+                            <span>{t("btnReseedSpace")}</span>
+                          </button>
+                        )}
+                        <button type="button" class="btn btn-soft btn-sm" onClick={() => props.onInspectSpace(sp.id)}>
+                          {t("btnInspectSpace")}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          );
+        })()}
 
         {subTab === "entities" &&
           (d.entities.length === 0 ? (

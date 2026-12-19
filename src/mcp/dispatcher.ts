@@ -768,7 +768,7 @@ export const TOOLS: Tool[] = [
       type: "object",
       required: ["op"],
       properties: {
-        op: { type: "string", enum: ["scan", "list", "heal", "heal_all", "ack", "feedback"] },
+        op: { type: "string", enum: ["scan", "list", "heal", "heal_all", "ack", "ack_all", "feedback"] },
         workspacePath: { type: "string" },
         spaceId: { type: "string" },
         recordKind: { type: "string", enum: ["fact", "note"] },
@@ -2919,6 +2919,24 @@ export function createMemloomDispatcher(options?: {
               );
               dashCache.invalidate(["consolidate"]);
               return asStructured("Acknowledged memory freshness", res as unknown as Record<string, unknown>);
+            }
+            if (op === "ack_all") {
+              const spaceScope = typeof args.spaceId === "string" && args.spaceId.trim() ? args.spaceId.trim() : undefined;
+              const res = engine.antiRot.acknowledgeAllFresh(spaceScope);
+              dashCache.invalidate(["consolidate"]);
+              const remainingCount = engine.antiRot.listAlerts(spaceScope).length;
+              recordToolAudit({
+                operation: "anti_rot",
+                targetSpace: spaceScope,
+                summary: `Anti-Rot ack_all: acknowledged ${res.acknowledgedCount}, remaining ${remainingCount}`,
+                sourceAgent,
+                toolName: name,
+                startedAt,
+              });
+              return asStructured(
+                `Acknowledged ${res.acknowledgedCount} stale churn alert(s)`,
+                { ...res, remainingCount },
+              );
             }
             if (op === "feedback") {
               const res = engine.recordMemoryFeedback(

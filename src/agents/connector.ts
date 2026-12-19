@@ -1912,33 +1912,36 @@ function extractSessionStartHookLaunch(
   if (!fs.existsSync(hookConfigPath)) return null;
   try {
     const root = readJsonOrJsonc(hookConfigPath);
-    const hooksObj = (root.hooks && typeof root.hooks === "object" ? root.hooks : root) as Record<string, unknown>;
-    const commands: string[] = [];
-    const collectCommands = (node: unknown) => {
+    const sessionStartCommands: string[] = [];
+    const allCommands: string[] = [];
+    const walk = (node: unknown, inSessionStart: boolean) => {
       if (!node || typeof node !== "object") return;
       if (Array.isArray(node)) {
-        for (const item of node) collectCommands(item);
+        for (const item of node) walk(item, inSessionStart);
         return;
       }
       const rec = node as Record<string, unknown>;
-      if (typeof rec.command === "string") commands.push(rec.command);
-      if (Array.isArray(rec.hooks)) collectCommands(rec.hooks);
+      if (typeof rec.command === "string") {
+        allCommands.push(rec.command);
+        if (inSessionStart) sessionStartCommands.push(rec.command);
+      }
+      for (const [key, value] of Object.entries(rec)) {
+        if (key === "command") continue;
+        walk(value, inSessionStart || /^session[-_]?start$/i.test(key));
+      }
     };
 
-    if (hooksObj.SessionStart) {
-      collectCommands(hooksObj.SessionStart);
-    }
-    if (commands.length === 0) {
-      collectCommands(hooksObj);
-    }
+    walk(root, false);
 
-    const match = commands.find((c) => {
-      const lc = c.toLowerCase();
-      return (lc.includes("memloom-hook") || lc.includes("antigravity.js")) && lc.includes("sessionstart");
-    }) ?? commands.find((c) => {
+    const isMemloomHookCmd = (c: string) => {
       const lc = c.toLowerCase();
       return lc.includes("memloom-hook") || lc.includes("antigravity.js");
-    });
+    };
+
+    const match =
+      sessionStartCommands.find(isMemloomHookCmd) ??
+      allCommands.find((c) => isMemloomHookCmd(c) && c.toLowerCase().includes("sessionstart")) ??
+      allCommands.find(isMemloomHookCmd);
 
     if (!match) return null;
     const parts = splitCommandLine(match);

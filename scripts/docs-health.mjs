@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { DOC_SOURCES, REPO_ROOT, SEARCH_EXCLUDED_SLUGS, SEARCH_PLATFORMS, indexMarkdown, sha256 } from "./docs-pages.mjs";
+import { DOC_SOURCES, REPO_ROOT, SEARCH_EXCLUDED_SLUGS, SEARCH_PLATFORMS, indexMarkdown, normalizeEol, sha256 } from "./docs-pages.mjs";
 import { PLUGIN_ASSETS, PLUGIN_README_PLATFORMS, renderPluginReadme, validatePluginReadmeDefinitions } from "./plugin-readme.mjs";
 
 const read = (root, rel) => readFileSync(join(root, rel), "utf8");
@@ -171,7 +171,7 @@ export function checkManifestSync(root, manifest) {
       issues.push(`manifest ${doc.slug}: source missing`);
       continue;
     }
-    const content = read(root, rel);
+    const content = normalizeEol(read(root, rel));
     if (sha256(content) !== doc.hash) issues.push(`manifest ${doc.slug}: content hash stale`);
     const pageRel = join("docs", "pages", `${doc.slug}.js`);
     if (!exists(root, pageRel)) {

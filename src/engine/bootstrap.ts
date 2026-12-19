@@ -24,6 +24,9 @@ export interface BootstrapReport {
   modulesDiscovered: string[];
   factsCreated: number;
   notesCreated: number;
+  factsUpdated?: number;
+  notesUpdated?: number;
+  duplicatesCleaned?: number;
 }
 
 const IGNORED_DIRS = new Set([
@@ -169,6 +172,7 @@ export class WorkspaceBootstrapper {
     // 2. Scan top-level and src/ module structure
     const topDirs: string[] = [];
     const modulesDiscovered: string[] = [];
+    const manifestAnchors: string[] = [];
     const anchorPaths: string[] = [];
 
     for (const entry of fs.readdirSync(workspacePath, { withFileTypes: true })) {
@@ -182,6 +186,7 @@ export class WorkspaceBootstrapper {
           entry.name,
         )
       ) {
+        manifestAnchors.push(entry.name);
         anchorPaths.push(entry.name);
       }
     }
@@ -217,6 +222,9 @@ export class WorkspaceBootstrapper {
 
     let factsCreated = 0;
     let notesCreated = 0;
+    let factsUpdated = 0;
+    let notesUpdated = 0;
+    let duplicatesCleaned = 0;
 
     // 4. Upsert active Project Memory Space
     this.spaces.upsert({
@@ -231,40 +239,136 @@ export class WorkspaceBootstrapper {
       autoSeededAt: nowIso(),
     });
 
-    // 5. Seed L1 Working Memory Facts
+    const upsertAutoSeedFact = (
+      roleTag: string,
+      prefixMatch: string,
+      input: {
+        content: string;
+        kind: "decision" | "fact" | "guardrail";
+        importance: number;
+        pinned?: boolean;
+        anchors: string[];
+        tags: string[];
+      },
+    ) => {
+      const matches = this.runtime
+        .list({ spaceId, validity: "active" })
+        .filter(
+          (f) =>
+            (f.tags.includes("auto-seed") && f.tags.includes(roleTag)) ||
+            (f.sourceAgent === "memloom-bootstrap" && f.content.startsWith(prefixMatch)),
+        )
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+
+      if (matches.length === 0) {
+        const res = this.runtime.add({
+          content: input.content,
+          domain: spaceId,
+          spaceId,
+          tier: "L1",
+          kind: input.kind,
+          importance: input.importance,
+          pinned: input.pinned,
+          anchors: input.anchors,
+          tags: input.tags,
+          sourceAgent: "memloom-bootstrap",
+        });
+        if (res.created) factsCreated++;
+        return;
+      }
+
+      const primary = matches[0];
+      if (primary.content.trim() === input.content.trim()) {
+        this.runtime.update(primary.id, {
+          anchors: input.anchors,
+          tags: input.tags,
+          pinned: input.pinned,
+          rotStatus: "healthy",
+          touchUpdatedAt: true,
+        });
+      } else {
+        const sup = this.runtime.supersede(primary.id, input.content, {
+          sourceAgent: "memloom-bootstrap",
+          reason: "bootstrap-refresh",
+        });
+        if (sup) {
+          this.runtime.update(sup.current.id, {
+            anchors: input.anchors,
+            tags: input.tags,
+            pinned: input.pinned,
+            rotStatus: "healthy",
+            touchUpdatedAt: true,
+          });
+          factsUpdated++;
+        }
+      }
+
+      for (const dup of matches.slice(1)) {
+        this.runtime.update(dup.id, { validity: "superseded", pinned: false });
+        duplicatesCleaned++;
+      }
+    };
+
+    const upsertAutoSeedNote = (
+      title: string,
+      input: {
+        description: string;
+        body: string;
+        sourcePaths: string[];
+        tags: string[];
+      },
+    ) => {
+      const matches = this.docs
+        .list({ spaceId, status: "active" })
+        .filter((n) => n.title === title)
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+
+      const primary = matches[0];
+      const res = this.docs.upsert({
+        id: primary?.id,
+        title,
+        description: input.description,
+        body: input.body,
+        project: spaceId,
+        spaceId,
+        sourcePaths: input.sourcePaths,
+        tags: input.tags,
+        sourceAgent: "memloom-bootstrap",
+      });
+      this.docs.updateRotStatus(res.document.id, "healthy", undefined, { touchUpdatedAt: true });
+      if (res.created) notesCreated++;
+      else if (primary) notesUpdated++;
+
+      for (const dup of matches.slice(1)) {
+        this.docs.archive(dup.id);
+        duplicatesCleaned++;
+      }
+    };
+
+    // 5. Seed L1 Working Memory Facts (idempotent; manifest-scoped anchors prevent volatile churn alerts)
     if (stack.length > 0 || scriptsSummary.length > 0) {
       const stackFact = `[${pkgName}] Tech stack: ${stack.join(", ") || "General"}${
         nodeEngine ? ` (Node ${nodeEngine})` : ""
       }. Key commands: ${scriptsSummary.slice(0, 4).join("; ") || "see project manifest"}.`;
-      const r1 = this.runtime.add({
+      upsertAutoSeedFact("toolchain", `[${pkgName}] Tech stack:`, {
         content: stackFact,
-        domain: spaceId,
-        spaceId,
-        tier: "L1",
         kind: "decision",
         importance: 0.88,
         pinned: true,
-        anchors: anchorPaths.slice(0, 6),
+        anchors: manifestAnchors.length > 0 ? manifestAnchors.slice(0, 4) : ["package.json"],
         tags: ["auto-seed", "toolchain"],
-        sourceAgent: "memloom-bootstrap",
       });
-      if (r1.created) factsCreated++;
     }
 
     if (depsList.length > 0) {
       const depFact = `[${pkgName}] Core dependencies (${depsList.length}): ${depsList.join(", ")}. Workspace path: ${workspacePath.replace(/\\/g, "/")}.`;
-      const r2 = this.runtime.add({
+      upsertAutoSeedFact("dependencies", `[${pkgName}] Core dependencies`, {
         content: depFact,
-        domain: spaceId,
-        spaceId,
-        tier: "L1",
         kind: "fact",
         importance: 0.78,
         anchors: ["package.json"],
         tags: ["auto-seed", "dependencies"],
-        sourceAgent: "memloom-bootstrap",
       });
-      if (r2.created) factsCreated++;
     }
 
     if (agentsRuleRaw.trim()) {
@@ -275,18 +379,13 @@ export class WorkspaceBootstrapper {
         .slice(0, 4)
         .join(" ");
       if (compactRule.length >= 16) {
-        const r3 = this.runtime.add({
+        upsertAutoSeedFact("guardrail", `[${pkgName} Guardrails]`, {
           content: `[${pkgName} Guardrails] ${compactRule.slice(0, 320)}`,
-          domain: spaceId,
-          spaceId,
-          tier: "L1",
           kind: "guardrail",
           importance: 0.9,
           anchors: ["AGENTS.md"],
           tags: ["auto-seed", "guardrail"],
-          sourceAgent: "memloom-bootstrap",
         });
-        if (r3.created) factsCreated++;
       }
     }
 
@@ -313,17 +412,12 @@ export class WorkspaceBootstrapper {
       .filter(Boolean)
       .join("\n");
 
-    const n1 = this.docs.upsert({
-      title: archTitle,
+    upsertAutoSeedNote(archTitle, {
       description: `Module topology, entrypoints, and architecture map for ${pkgName}.`,
       body: archBody,
-      project: spaceId,
-      spaceId,
       sourcePaths: anchorPaths.slice(0, 15),
       tags: ["auto-seed", "architecture", ...stack.map((s) => s.toLowerCase())],
-      sourceAgent: "memloom-bootstrap",
     });
-    if (n1.created) notesCreated++;
 
     const playbookBody = [
       `# ${playbookTitle}`,
@@ -341,17 +435,12 @@ export class WorkspaceBootstrapper {
       .filter(Boolean)
       .join("\n");
 
-    const n2 = this.docs.upsert({
-      title: playbookTitle,
+    upsertAutoSeedNote(playbookTitle, {
       description: `Build, test, runtime constraints, and repository conventions for ${pkgName}.`,
       body: playbookBody,
-      project: spaceId,
-      spaceId,
       sourcePaths: anchorPaths.slice(0, 8),
       tags: ["auto-seed", "playbook"],
-      sourceAgent: "memloom-bootstrap",
     });
-    if (n2.created) notesCreated++;
 
     this.sleep.governTiers(false);
     this.search.rebuildIndex();
@@ -365,6 +454,9 @@ export class WorkspaceBootstrapper {
       modulesDiscovered,
       factsCreated,
       notesCreated,
+      factsUpdated,
+      notesUpdated,
+      duplicatesCleaned,
     };
   }
 }
