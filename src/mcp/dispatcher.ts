@@ -585,13 +585,29 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "memloom_app_agent_action",
-    description: "Connect, disconnect, doctor, or import history for an agent from the UI.",
+    description: "Connect, disconnect, batch-repair, probe, smoke-test, doctor, or import history for an agent from the UI.",
     inputSchema: {
       type: "object",
       required: ["op"],
       properties: {
-        op: { type: "string", enum: ["connect", "disconnect", "doctor", "import-claude", "import-codex", "import-dsh", "import-mnemon"] },
+        op: {
+          type: "string",
+          enum: [
+            "connect",
+            "disconnect",
+            "connect-all",
+            "repair-all",
+            "probe",
+            "smoke",
+            "doctor",
+            "import-claude",
+            "import-codex",
+            "import-dsh",
+            "import-mnemon",
+          ],
+        },
         agentId: { type: "string", enum: AGENT_ENUM },
+        mode: { type: "string", enum: ["auto", "hook", "mcp"] },
       },
     },
     _meta: APP_ONLY_META,
@@ -1979,6 +1995,27 @@ export function createMemloomDispatcher(options?: {
                 probes,
               });
             }
+            if (op === "smoke") {
+              const targetId = typeof args.agentId === "string" && args.agentId.trim()
+                ? (args.agentId.trim() as SupportedAgentId)
+                : undefined;
+              const mode = args.mode === "hook" || args.mode === "mcp" ? args.mode : "auto";
+              const targets = targetId
+                ? [targetId]
+                : engine.doctorAgents().filter((c) => c.connected).map((c) => c.agentId);
+              const results = [];
+              for (const id of targets) {
+                results.push(await engine.smokeTestAgent(id, { workspacePath: options?.workspacePath, mode }));
+              }
+              const okCount = results.filter((r) => r.ok).length;
+              dashCache.invalidate(["agents", "composition"]);
+              return asStructured(`Smoke tested ${results.length} agent(s): ${okCount} passed`, {
+                smokedCount: results.length,
+                okCount,
+                results,
+                checks: engine.getAgentEffectiveness(),
+              });
+            }
             if (op === "doctor") {
               dashCache.invalidate(["agents"]);
               return asStructured("Doctor complete", { checks: engine.getAgentEffectiveness() });
@@ -2188,15 +2225,23 @@ export function createMemloomDispatcher(options?: {
               domain: typeof args.domain === "string" ? args.domain : undefined,
               sourceAgent,
             });
+            const blockedCount = rep.blockedCount ?? 0;
             recordToolAudit({
               operation: "inbox_add",
               targetSpace: typeof args.domain === "string" ? args.domain : undefined,
-              summary: `Distilled ${rep.queuedCount} candidate(s) (${rep.modeUsed})`,
+              summary: `Distilled ${rep.queuedCount} candidate(s)${blockedCount > 0 ? `, blocked ${blockedCount} noisy` : ""} (${rep.modeUsed})`,
               sourceAgent,
               toolName: name,
               startedAt,
             });
-            return asStructured(`Distilled ${rep.queuedCount} candidates (${rep.modeUsed})`, rep as unknown as Record<string, unknown>);
+            return asStructured(
+              `Distilled ${rep.queuedCount} candidates${blockedCount > 0 ? `, blocked ${blockedCount} noisy` : ""} (${rep.modeUsed})`,
+              {
+                ...(rep as unknown as Record<string, unknown>),
+                blockedCount,
+                blocked: rep.blocked ?? [],
+              },
+            );
           }
 
           case "memloom_agent_connect": {

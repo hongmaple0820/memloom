@@ -2,7 +2,11 @@ import fs from "node:fs";
 import type { MemloomEngine } from "../index.js";
 import { normalizeProjectKey } from "../config.js";
 import { isInternalOrEphemeralWorkspace } from "../engine/bootstrap.js";
-import { extractByLocalRules, isNoisyMemoryText } from "../engine/extractor.js";
+import {
+  diagnoseNoiseText,
+  extractByLocalRulesWithTrace,
+  type BlockedMemoryCandidate,
+} from "../engine/extractor.js";
 import { lexicalSearchTokens } from "../store/search.js";
 
 export type HookAgentId = "antigravity" | "claude-code" | "codex" | "cursor" | "gemini-cli" | "codebuddy" | "workbuddy";
@@ -302,45 +306,84 @@ export function runSessionStop(
 
   if (isInternalOrEphemeralWorkspace(workspace)) return {};
 
-  const userCandidates = lastUser
-    ? extractByLocalRules(lastUser, project, agent, { role: "user" })
-    : [];
+  const userTrace = lastUser
+    ? extractByLocalRulesWithTrace(lastUser, project, agent, { role: "user" })
+    : { candidates: [], blocked: [] };
   const assistantCorpus = digest.assistantSnippets.filter(Boolean).join("\n");
-  const assistantCandidates = assistantCorpus
-    ? extractByLocalRules(assistantCorpus, project, agent, { role: "assistant" })
-    : [];
+  const assistantTrace = assistantCorpus
+    ? extractByLocalRulesWithTrace(assistantCorpus, project, agent, { role: "assistant" })
+    : { candidates: [], blocked: [] };
   const seenCand = new Set<string>();
-  const candidates = [...userCandidates, ...assistantCandidates].filter((c) => {
+  const candidates = [...userTrace.candidates, ...assistantTrace.candidates].filter((c) => {
     const key = c.content.toLowerCase();
     if (seenCand.has(key)) return false;
     seenCand.add(key);
     return true;
   });
+  const seenBlocked = new Set<string>();
+  const blockedItems: BlockedMemoryCandidate[] = [];
+  const pushBlocked = (item: BlockedMemoryCandidate) => {
+    const key = item.text.toLowerCase();
+    if (seenBlocked.has(key)) return;
+    seenBlocked.add(key);
+    blockedItems.push(item);
+  };
+  for (const b of [...userTrace.blocked, ...assistantTrace.blocked]) {
+    pushBlocked(b);
+  }
 
   // Detect explicit user guardrails / negative-memory corrections (high confidence -> L0/L1 via Smart Gate)
   let capturedExplicitLastUser = false;
-  if (
+  const hasExplicitTrigger =
     lastUser.length >= 10 &&
     lastUser.length <= 420 &&
-    !isNoisyMemoryText(lastUser, { role: "user", forPreferenceOrGuardrail: true }) &&
     /(?:记住|以后都|始终|千万不要|不要再|严禁|约定|偏好|remember that|always prefer|never use|do not ever|my preference)/i.test(
       lastUser,
-    )
-  ) {
-    capturedExplicitLastUser = true;
-    const isGuardrail = /(?:千万不要|不要再|严禁|禁止|never use|do not ever)/i.test(lastUser);
-    const isPref = /(?:记住|以后|始终|偏好|习惯|喜欢|remember that|always|preference|prefer)/i.test(lastUser);
-    engine.smartWriteFact({
-      content: lastUser,
-      domain: isGuardrail || isPref ? "personal" : project,
-      spaceId: isGuardrail || isPref ? "personal" : project,
-      tier: isGuardrail || isPref ? "L0" : "L1",
-      kind: isGuardrail ? "guardrail" : isPref ? "preference" : "decision",
-      confidence: 0.88,
-      anchors: digest.touchedFiles,
+    );
+  if (hasExplicitTrigger) {
+    const explicitNoise = diagnoseNoiseText(lastUser, { role: "user", forPreferenceOrGuardrail: true });
+    if (explicitNoise.noisy) {
+      pushBlocked({
+        text: lastUser.slice(0, 120),
+        reason: explicitNoise.reason!,
+        detail: explicitNoise.detail!,
+        matchedRule: "explicit_guardrail",
+      });
+    } else {
+      capturedExplicitLastUser = true;
+      const isGuardrail = /(?:千万不要|不要再|严禁|禁止|never use|do not ever)/i.test(lastUser);
+      const isPref = /(?:记住|以后|始终|偏好|习惯|喜欢|remember that|always|preference|prefer)/i.test(lastUser);
+      engine.smartWriteFact({
+        content: lastUser,
+        domain: isGuardrail || isPref ? "personal" : project,
+        spaceId: isGuardrail || isPref ? "personal" : project,
+        tier: isGuardrail || isPref ? "L0" : "L1",
+        kind: isGuardrail ? "guardrail" : isPref ? "preference" : "decision",
+        confidence: 0.88,
+        anchors: digest.touchedFiles,
+        sourceAgent: agent,
+        sourceSessionId: convId,
+        channel: "hook",
+      });
+    }
+  }
+
+  if (blockedItems.length > 0) {
+    const uniqueReasons = Array.from(new Set(blockedItems.map((b) => b.reason)));
+    engine.audit.record({
+      operation: "noise_blocked",
+      targetSpace: project,
+      blockedCount: blockedItems.length,
+      blockedReason: uniqueReasons.join(", "),
+      blockedSamples: blockedItems.slice(0, 4).map((b) => ({
+        reason: b.reason,
+        preview: b.text.slice(0, 90),
+      })),
+      summary: `Smart Gate 2.0 blocked ${blockedItems.length} noisy candidate(s) (${uniqueReasons.join(", ")})`,
       sourceAgent: agent,
-      sourceSessionId: convId,
+      sessionId: convId,
       channel: "hook",
+      ok: true,
     });
   }
 

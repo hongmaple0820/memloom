@@ -6,6 +6,7 @@ import {
   getAgentCapability,
   isEphemeralNodeBinary,
   probeAgentPlatform,
+  smokeTestAgentPlatform,
   resolveSharedHookBinary,
   resolveSharedMcpBinary,
   resolveStableNodeBinary,
@@ -15,6 +16,7 @@ import {
   type AgentDoctorCheck,
   type AgentPluginKind,
   type AgentProbeResult,
+  type AgentSmokeResult,
   type AgentUiSurfaceMode,
   type EffectivenessState,
   type SupportedAgentId,
@@ -29,7 +31,17 @@ import { ContextCompiler, type CompileViewOptions } from "./engine/compiler.js";
 import { buildShinglesHelper, jaccardSimilarity, MemoryConsolidator, type ConsolidateOptions, type ConsolidateReport } from "./engine/consolidator.js";
 import { DenseEmbeddingEngine } from "./engine/embedding-provider.js";
 import { extractEntities, type EntitySummary } from "./engine/entities.js";
-import { distillTextToInbox, extractByLocalRules, isNoisyMemoryText, type ExtractionReport } from "./engine/extractor.js";
+import {
+  diagnoseNoiseText,
+  distillTextToInbox,
+  extractByLocalRules,
+  extractByLocalRulesWithTrace,
+  isNoisyMemoryText,
+  type BlockedMemoryCandidate,
+  type ExtractionReport,
+  type NoiseCheckResult,
+  type NoiseRejectionReason,
+} from "./engine/extractor.js";
 import { detectGitBranch } from "./engine/git-branch.js";
 import { buildKnowledgeGraph, getFactLineage, type KnowledgeGraphPayload, type LineageNode } from "./engine/graph.js";
 import {
@@ -287,7 +299,16 @@ export {
 };
 export { embedTextLocal, cosineSimilarity } from "./engine/vectors.js";
 export { buildKnowledgeGraph, getFactLineage } from "./engine/graph.js";
-export { distillTextToInbox, extractByLocalRules, isNoisyMemoryText } from "./engine/extractor.js";
+export {
+  diagnoseNoiseText,
+  distillTextToInbox,
+  extractByLocalRules,
+  extractByLocalRulesWithTrace,
+  isNoisyMemoryText,
+  type BlockedMemoryCandidate,
+  type NoiseCheckResult,
+  type NoiseRejectionReason,
+} from "./engine/extractor.js";
 export { isInternalOrEphemeralWorkspace } from "./engine/bootstrap.js";
 export { redactText, scanSecrets } from "./security/redactor.js";
 export {
@@ -299,6 +320,7 @@ export {
   isEphemeralNodeBinary,
   patchOrcaPluginMcp,
   probeAgentPlatform,
+  smokeTestAgentPlatform,
   resolveSharedMcpBinary,
   resolveSharedHookBinary,
   resolveStableNodeBinary,
@@ -310,6 +332,7 @@ export {
   type AgentConnectionResult,
   type AgentDoctorCheck,
   type AgentProbeResult,
+  type AgentSmokeResult,
   type EffectivenessState,
 } from "./agents/connector.js";
 export {
@@ -1084,10 +1107,28 @@ export class MemloomEngine {
     text: string,
     options?: { domain?: string; sourceAgent?: string; fetcher?: typeof fetch },
   ): Promise<ExtractionReport> {
-    return await distillTextToInbox(text, this.inbox, this.settings, this.sync.credentials, {
+    const rep = await distillTextToInbox(text, this.inbox, this.settings, this.sync.credentials, {
       ...options,
       llm: this.llm,
     });
+    if (rep.blocked && rep.blocked.length > 0) {
+      const uniqueReasons = Array.from(new Set(rep.blocked.map((b) => b.reason)));
+      this.audit.record({
+        operation: "noise_blocked",
+        targetSpace: normalizeProjectKey(options?.domain),
+        blockedCount: rep.blocked.length,
+        blockedReason: uniqueReasons.join(", "),
+        blockedSamples: rep.blocked.slice(0, 4).map((b) => ({
+          reason: b.reason,
+          preview: b.text.slice(0, 90),
+        })),
+        summary: `Smart Gate 2.0 blocked ${rep.blocked.length} noisy candidate(s) (${uniqueReasons.join(", ")})`,
+        sourceAgent: options?.sourceAgent || "memloom-distiller",
+        channel: "studio",
+        ok: true,
+      });
+    }
+    return rep;
   }
 
   detectAgents(homeDir?: string): DetectedAgent[] {
@@ -1147,6 +1188,19 @@ export class MemloomEngine {
 
   probeAgent(agentId: SupportedAgentId, homeDir?: string): AgentProbeResult {
     return probeAgentPlatform(agentId, { homeDir, vaultHome: this.paths.home });
+  }
+
+  async smokeTestAgent(
+    agentId: SupportedAgentId,
+    options?: { homeDir?: string; workspacePath?: string; timeoutMs?: number; mode?: "auto" | "hook" | "mcp" },
+  ): Promise<AgentSmokeResult> {
+    return await smokeTestAgentPlatform(agentId, {
+      homeDir: options?.homeDir,
+      vaultHome: this.paths.home,
+      workspacePath: options?.workspacePath,
+      timeoutMs: options?.timeoutMs,
+      mode: options?.mode,
+    });
   }
 
   consolidate(options?: ConsolidateOptions): ConsolidateReport {

@@ -1,3 +1,4 @@
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -116,6 +117,24 @@ export interface AgentProbeResult {
   hookReady: boolean;
   attributed: boolean;
   issues: string[];
+  detail: string;
+}
+
+export interface AgentSmokeResult {
+  agentId: SupportedAgentId;
+  name: string;
+  ok: boolean;
+  mode: "hook+mcp" | "mcp" | "hook" | "none";
+  hookOk?: boolean;
+  hookDurationMs?: number;
+  hookContextChars?: number;
+  hookDetail?: string;
+  mcpOk?: boolean;
+  mcpDurationMs?: number;
+  mcpToolsCount?: number;
+  mcpContextChars?: number;
+  mcpDetail?: string;
+  error?: string;
   detail: string;
 }
 
@@ -1461,12 +1480,19 @@ export function configureAgent(
   }
 }
 
+interface ConfiguredMcpLaunch {
+  command: string;
+  args: string[];
+  env?: Record<string, string>;
+}
+
 interface ConfiguredMcpInspection {
   found: boolean;
   command?: string;
   scriptPath?: string;
   attributed: boolean;
   issues: string[];
+  launch?: ConfiguredMcpLaunch;
 }
 
 function expandPluginRoot(rawPath: string, pluginDir: string): string {
@@ -1511,7 +1537,32 @@ function inspectMcpCommandAndArgs(
     issues.push(`Missing --agent attribution in MCP config (reconnect to enable per-platform telemetry)`);
   }
 
-  return { found: true, command, scriptPath, attributed, issues };
+  const resolvedArgs = args.map((a) => {
+    const expanded = pluginDir ? expandPluginRoot(a, pluginDir) : a;
+    if (
+      pluginDir &&
+      /^\.{1,2}[\\/]/.test(expanded) &&
+      /memloom-mcp\.mjs|mcp[\\/]server\.js/i.test(expanded)
+    ) {
+      return path.resolve(pluginDir, expanded);
+    }
+    return expanded;
+  });
+  const launchEnv: Record<string, string> = {};
+  if (env) {
+    for (const [k, v] of Object.entries(env)) {
+      if (typeof v === "string") launchEnv[k] = v;
+    }
+  }
+  const launch: ConfiguredMcpLaunch | undefined = command
+    ? {
+        command,
+        args: resolvedArgs,
+        ...(Object.keys(launchEnv).length > 0 ? { env: launchEnv } : {}),
+      }
+    : undefined;
+
+  return { found: true, command, scriptPath, attributed, issues, launch };
 }
 
 function inspectConfiguredMcpEntry(
@@ -1828,5 +1879,380 @@ export function probeAgentPlatform(
     attributed,
     issues: check.issues,
     detail: `${check.name}: ${parts.join(" · ")}`,
+  };
+}
+
+function splitCommandLine(raw: string): string[] {
+  const tokens: string[] = [];
+  let current = "";
+  let inQuote = false;
+  for (let i = 0; i < raw.length; i += 1) {
+    const ch = raw[i];
+    if (ch === '"') {
+      inQuote = !inQuote;
+      continue;
+    }
+    if (!inQuote && /\s/.test(ch)) {
+      if (current) {
+        tokens.push(current);
+        current = "";
+      }
+      continue;
+    }
+    current += ch;
+  }
+  if (current) tokens.push(current);
+  return tokens;
+}
+
+function extractSessionStartHookLaunch(
+  hookConfigPath: string,
+  pluginDir?: string,
+): { command: string; args: string[] } | null {
+  if (!fs.existsSync(hookConfigPath)) return null;
+  try {
+    const root = readJsonOrJsonc(hookConfigPath);
+    const hooksObj = (root.hooks && typeof root.hooks === "object" ? root.hooks : root) as Record<string, unknown>;
+    const commands: string[] = [];
+    const collectCommands = (node: unknown) => {
+      if (!node || typeof node !== "object") return;
+      if (Array.isArray(node)) {
+        for (const item of node) collectCommands(item);
+        return;
+      }
+      const rec = node as Record<string, unknown>;
+      if (typeof rec.command === "string") commands.push(rec.command);
+      if (Array.isArray(rec.hooks)) collectCommands(rec.hooks);
+    };
+
+    if (hooksObj.SessionStart) {
+      collectCommands(hooksObj.SessionStart);
+    }
+    if (commands.length === 0) {
+      collectCommands(hooksObj);
+    }
+
+    const match = commands.find((c) => {
+      const lc = c.toLowerCase();
+      return (lc.includes("memloom-hook") || lc.includes("antigravity.js")) && lc.includes("sessionstart");
+    }) ?? commands.find((c) => {
+      const lc = c.toLowerCase();
+      return lc.includes("memloom-hook") || lc.includes("antigravity.js");
+    });
+
+    if (!match) return null;
+    const parts = splitCommandLine(match);
+    if (parts.length < 2) return null;
+    const command = parts[0];
+    const args = parts.slice(1).map((a) => {
+      const expanded = pluginDir ? expandPluginRoot(a, pluginDir) : a;
+      if (
+        pluginDir &&
+        /^\.{1,2}[\\/]/.test(expanded) &&
+        /memloom-hook\.mjs|hooks[\\/]antigravity\.js/i.test(expanded)
+      ) {
+        return path.resolve(pluginDir, expanded);
+      }
+      return expanded;
+    });
+    return { command, args };
+  } catch {
+    return null;
+  }
+}
+
+async function runMcpStdioSmoke(
+  launch: ConfiguredMcpLaunch,
+  workspacePath: string,
+  env: NodeJS.ProcessEnv,
+  timeoutMs: number,
+): Promise<{ ok: boolean; durationMs: number; toolsCount: number; contextChars: number; detail: string; error?: string }> {
+  const started = Date.now();
+  return await new Promise((resolve) => {
+    let settled = false;
+    let toolsCount = 0;
+    let contextChars = 0;
+    let stdoutBuf = "";
+    let stderrBuf = "";
+    let child: ReturnType<typeof spawn> | null = null;
+    let timer: NodeJS.Timeout | null = null;
+
+    const finish = (result: { ok: boolean; detail: string; error?: string }) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      if (child) {
+        try {
+          child.stdin?.end();
+        } catch {
+          // ignore
+        }
+        try {
+          child.kill();
+        } catch {
+          // ignore
+        }
+      }
+      resolve({
+        ok: result.ok,
+        durationMs: Date.now() - started,
+        toolsCount,
+        contextChars,
+        detail: result.detail,
+        ...(result.error ? { error: result.error } : {}),
+      });
+    };
+
+    try {
+      child = spawn(launch.command, launch.args, {
+        env,
+        stdio: ["pipe", "pipe", "pipe"],
+        windowsHide: true,
+      });
+    } catch (err) {
+      finish({ ok: false, detail: `MCP spawn failed: ${String(err)}`, error: String(err) });
+      return;
+    }
+
+    timer = setTimeout(() => {
+      finish({
+        ok: false,
+        detail: `MCP smoke timed out after ${timeoutMs}ms`,
+        error: stderrBuf.trim().slice(0, 240) || "timeout",
+      });
+    }, timeoutMs);
+
+    const sendMsg = (payload: Record<string, unknown>) => {
+      if (settled || !child?.stdin) return;
+      try {
+        child.stdin.write(`${JSON.stringify(payload)}\n`);
+      } catch (err) {
+        finish({ ok: false, detail: `MCP stdin write failed: ${String(err)}`, error: String(err) });
+      }
+    };
+
+    child.once("error", (err) => {
+      finish({ ok: false, detail: `MCP process error: ${String(err)}`, error: String(err) });
+    });
+
+    child.once("exit", (code) => {
+      if (!settled) {
+        finish({
+          ok: false,
+          detail: `MCP exited early (code=${String(code)})`,
+          error: stderrBuf.trim().slice(0, 240) || `exit ${String(code)}`,
+        });
+      }
+    });
+
+    child.stderr?.on("data", (chunk: Buffer) => {
+      if (stderrBuf.length < 1024) stderrBuf += chunk.toString("utf8");
+    });
+
+    child.stdout?.on("data", (chunk: Buffer) => {
+      stdoutBuf += chunk.toString("utf8");
+      let nlIdx = stdoutBuf.indexOf("\n");
+      while (nlIdx >= 0) {
+        const line = stdoutBuf.slice(0, nlIdx).trim();
+        stdoutBuf = stdoutBuf.slice(nlIdx + 1);
+        nlIdx = stdoutBuf.indexOf("\n");
+        if (!line) continue;
+        let msg: Record<string, unknown>;
+        try {
+          msg = JSON.parse(line) as Record<string, unknown>;
+        } catch {
+          continue;
+        }
+        const id = msg.id;
+        if (msg.error && (id === 1 || id === 2 || id === 3)) {
+          const errStr = JSON.stringify(msg.error).slice(0, 200);
+          finish({ ok: false, detail: `MCP JSON-RPC error on step ${String(id)}: ${errStr}`, error: errStr });
+          return;
+        }
+        if (id === 1) {
+          sendMsg({ jsonrpc: "2.0", method: "notifications/initialized" });
+          sendMsg({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} });
+        } else if (id === 2) {
+          const result = msg.result as { tools?: unknown[] } | undefined;
+          const tools = Array.isArray(result?.tools) ? result!.tools : [];
+          toolsCount = tools.length;
+          if (toolsCount < 15) {
+            finish({ ok: false, detail: `MCP returned too few tools (${toolsCount})`, error: "insufficient tools" });
+            return;
+          }
+          sendMsg({
+            jsonrpc: "2.0",
+            id: 3,
+            method: "tools/call",
+            params: { name: "memloom_compile_view", arguments: { workspacePath } },
+          });
+        } else if (id === 3) {
+          const result = msg.result as { isError?: boolean; content?: Array<{ type?: string; text?: string }> } | undefined;
+          if (result?.isError) {
+            const errTxt = (result.content ?? []).map((c) => c.text || "").join(" ").trim().slice(0, 200);
+            finish({ ok: false, detail: `MCP memloom_compile_view returned error: ${errTxt}`, error: errTxt });
+            return;
+          }
+          contextChars = (result?.content ?? []).reduce((sum, c) => sum + String(c.text || "").length, 0);
+          finish({
+            ok: true,
+            detail: `MCP OK (${toolsCount} tools · ${contextChars} chars · ${Date.now() - started}ms)`,
+          });
+          return;
+        }
+      }
+    });
+
+    sendMsg({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: {
+        protocolVersion: "2024-11-05",
+        capabilities: {},
+        clientInfo: { name: "memloom-smoke", version: "1.0.0" },
+      },
+    });
+  });
+}
+
+/**
+ * Executes a real end-to-end Hook (SessionStart) and/or MCP stdio handshake (`initialize` ->
+ * `tools/list` -> `tools/call memloom_compile_view`) against the agent's live configured entry.
+ */
+export async function smokeTestAgentPlatform(
+  agentId: SupportedAgentId,
+  options?: {
+    homeDir?: string;
+    vaultHome?: string;
+    workspacePath?: string;
+    timeoutMs?: number;
+    mode?: "auto" | "hook" | "mcp";
+  },
+): Promise<AgentSmokeResult> {
+  const homeDir = options?.homeDir ?? os.homedir();
+  const workspacePath = options?.workspacePath ?? process.cwd();
+  const timeoutMs = options?.timeoutMs ?? 8000;
+  const reqMode = options?.mode ?? "auto";
+
+  const check = doctorAgents({ homeDir, vaultHome: options?.vaultHome }).find((c) => c.agentId === agentId);
+  if (!check) {
+    return {
+      agentId,
+      name: agentId,
+      ok: false,
+      mode: "none",
+      error: `Unknown agent id: ${agentId}`,
+      detail: `Unknown agent: ${agentId}`,
+    };
+  }
+  if (!check.connected) {
+    return {
+      agentId,
+      name: check.name,
+      ok: false,
+      mode: "none",
+      error: check.detected ? "Agent not connected" : "Agent not detected",
+      detail: `${check.name}: ${check.detected ? "not connected" : "not detected"}`,
+    };
+  }
+
+  let hookOk: boolean | undefined;
+  let hookDurationMs: number | undefined;
+  let hookContextChars: number | undefined;
+  let hookDetail: string | undefined;
+
+  let mcpOk: boolean | undefined;
+  let mcpDurationMs: number | undefined;
+  let mcpToolsCount: number | undefined;
+  let mcpContextChars: number | undefined;
+  let mcpDetail: string | undefined;
+
+  const baseEnv: NodeJS.ProcessEnv = {
+    ...process.env,
+    MEMLOOM_DISABLE_AUTO_SYNC: "1",
+    ...(options?.vaultHome ? { MEMLOOM_HOME: options.vaultHome } : {}),
+  };
+
+  // 1. Live Hook SessionStart smoke
+  if (reqMode !== "mcp" && check.hooksSupported && check.hooksConnected && check.hookConfigPath) {
+    const pluginDir = agentId === "antigravity" ? check.configPath : undefined;
+    const hookLaunch = extractSessionStartHookLaunch(check.hookConfigPath, pluginDir);
+    if (hookLaunch) {
+      const started = Date.now();
+      const input = JSON.stringify({
+        workspacePaths: [workspacePath],
+        cwd: workspacePath,
+        hookEventName: "SessionStart",
+      });
+      const res = spawnSync(hookLaunch.command, hookLaunch.args, {
+        input,
+        env: baseEnv,
+        encoding: "utf8",
+        timeout: timeoutMs,
+        windowsHide: true,
+      });
+      hookDurationMs = Date.now() - started;
+      if (res.error) {
+        hookOk = false;
+        hookDetail = `Hook spawn failed: ${res.error.message}`;
+      } else if (res.status !== 0) {
+        hookOk = false;
+        hookDetail = `Hook exit=${String(res.status)} ${(res.stderr || "").trim().slice(0, 140)}`;
+      } else {
+        const outStr = (res.stdout || "").trim();
+        try {
+          const parsed = outStr ? JSON.parse(outStr) : {};
+          const ctxStr = JSON.stringify(parsed);
+          hookOk = typeof parsed === "object" && parsed !== null;
+          hookContextChars = outStr ? ctxStr.length : 0;
+          hookDetail = `Hook OK (${hookContextChars} chars · ${hookDurationMs}ms)`;
+        } catch {
+          hookOk = false;
+          hookDetail = `Hook emitted invalid JSON: ${outStr.slice(0, 120)}`;
+        }
+      }
+    } else if (reqMode === "hook") {
+      hookOk = false;
+      hookDetail = "No runnable SessionStart hook command found";
+    }
+  }
+
+  // 2. Live MCP stdio smoke
+  if (reqMode !== "hook") {
+    const mcpCheck = inspectConfiguredMcpEntry(agentId, check.configPath, homeDir);
+    if (mcpCheck.launch) {
+      const mcpEnv: NodeJS.ProcessEnv = {
+        ...baseEnv,
+        ...(mcpCheck.launch.env ?? {}),
+      };
+      const mcpRes = await runMcpStdioSmoke(mcpCheck.launch, workspacePath, mcpEnv, timeoutMs);
+      mcpOk = mcpRes.ok;
+      mcpDurationMs = mcpRes.durationMs;
+      mcpToolsCount = mcpRes.toolsCount;
+      mcpContextChars = mcpRes.contextChars;
+      mcpDetail = mcpRes.detail;
+    } else if (reqMode === "mcp") {
+      mcpOk = false;
+      mcpDetail = "No runnable MCP server command found";
+    }
+  }
+
+  const ranHook = hookOk !== undefined;
+  const ranMcp = mcpOk !== undefined;
+  const mode: AgentSmokeResult["mode"] = ranHook && ranMcp ? "hook+mcp" : ranMcp ? "mcp" : ranHook ? "hook" : "none";
+  const ok = (ranHook || ranMcp) && (hookOk ?? true) && (mcpOk ?? true);
+  const parts = [hookDetail, mcpDetail].filter(Boolean);
+  const detail = parts.length > 0 ? parts.join(" · ") : `${check.name}: no runnable Hook or MCP command`;
+
+  return {
+    agentId,
+    name: check.name,
+    ok,
+    mode,
+    ...(ranHook ? { hookOk, hookDurationMs, hookContextChars, hookDetail } : {}),
+    ...(ranMcp ? { mcpOk, mcpDurationMs, mcpToolsCount, mcpContextChars, mcpDetail } : {}),
+    ...(!ok ? { error: detail } : {}),
+    detail,
   };
 }

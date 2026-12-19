@@ -20,6 +20,7 @@ export function SyncView(props: {
   const [packZipPath, setPackZipPath] = useState("");
   const [busyKey, setBusyKey] = useState("");
   const [agentFilter, setAgentFilter] = useState<"all" | "verified_active" | "needs_repair" | "configured_idle" | "disconnected">("all");
+  const [smokeResults, setSmokeResults] = useState<Record<string, { ok: boolean; detail: string }>>({});
 
   // Cloud Sync Form State
   const [syncProv, setSyncProv] = useState(String(syncCfg.provider || "none"));
@@ -449,6 +450,37 @@ export function SyncView(props: {
                     <Icon name="radar" size={12} />
                     <span>{t("btnProbeAll")}</span>
                   </button>
+                  <button
+                    type="button"
+                    class={`btn btn-soft btn-sm ${busyKey === "smoke-all" ? "is-loading" : ""}`}
+                    disabled={Boolean(busyKey)}
+                    onClick={() =>
+                      void runBusy("smoke-all", async () => {
+                        const res = await callServer("memloom_app_agent_action", { op: "smoke" });
+                        const list = Array.isArray(res.results)
+                          ? (res.results as Array<{ agentId?: string; ok?: boolean; detail?: string }>)
+                          : [];
+                        setSmokeResults((prev) => {
+                          const next = { ...prev };
+                          for (const r of list) {
+                            if (r.agentId) next[r.agentId] = { ok: Boolean(r.ok), detail: String(r.detail || "") };
+                          }
+                          return next;
+                        });
+                        props.onToast(
+                          t("toastSmokeDone", {
+                            ok: String(res.okCount ?? 0),
+                            total: String(res.smokedCount ?? 0),
+                          }),
+                          Number(res.okCount ?? 0) < Number(res.smokedCount ?? 0),
+                        );
+                        await props.onRefresh();
+                      })
+                    }
+                  >
+                    <Icon name="play" size={12} />
+                    <span>{t("btnSmokeAll")}</span>
+                  </button>
                 </div>
               </div>
 
@@ -520,6 +552,12 @@ export function SyncView(props: {
                           )}
                         </div>
                       )}
+                      {smokeResults[agentId] && (
+                        <div class={`smoke-receipt-row ${smokeResults[agentId].ok ? "" : "is-err"}`}>
+                          <Icon name={smokeResults[agentId].ok ? "check" : "alert"} size={11} />
+                          <span>{smokeResults[agentId].detail}</span>
+                        </div>
+                      )}
                       {issues.length > 0 && (
                         <div style={{ fontSize: "11.5px", color: "var(--danger)", marginTop: "2px" }}>{issues.join(" · ")}</div>
                       )}
@@ -550,10 +588,41 @@ export function SyncView(props: {
                                 const res = await callServer("memloom_app_agent_action", { op: "probe", agentId });
                                 const probes = Array.isArray(res.probes) ? (res.probes as Array<{ detail?: string; ok?: boolean }>) : [];
                                 props.onToast(String(probes[0]?.detail || res.message || t("toastAgentUpdated")), probes[0]?.ok === false);
+                                await props.onRefresh();
                               })
                             }
                           >
                             {t("btnProbe")}
+                          </button>
+                        )}
+                        {connected && (
+                          <button
+                            type="button"
+                            class={`btn btn-soft btn-sm ${busyKey === `smoke-${agentId}` ? "is-loading" : ""}`}
+                            disabled={Boolean(busyKey)}
+                            onClick={() =>
+                              void runBusy(`smoke-${agentId}`, async () => {
+                                const res = await callServer("memloom_app_agent_action", { op: "smoke", agentId });
+                                const list = Array.isArray(res.results)
+                                  ? (res.results as Array<{ ok?: boolean; detail?: string }>)
+                                  : [];
+                                const first = list[0];
+                                if (first) {
+                                  setSmokeResults((prev) => ({
+                                    ...prev,
+                                    [agentId]: { ok: Boolean(first.ok), detail: String(first.detail || "") },
+                                  }));
+                                }
+                                props.onToast(
+                                  String(first?.detail || res.message || t("toastAgentUpdated")),
+                                  first?.ok === false,
+                                );
+                                await props.onRefresh();
+                              })
+                            }
+                          >
+                            <Icon name="play" size={11} />
+                            <span>{t("btnSmoke")}</span>
                           </button>
                         )}
                         <button

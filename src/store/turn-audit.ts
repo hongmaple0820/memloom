@@ -68,13 +68,16 @@ export class TurnAuditStore {
     >();
     const byChannel: Record<string, number> = {};
     let errorCount = 0;
+    let blockedCount = 0;
 
     for (const item of entries) {
       const host = (item.sourceAgent || "unknown").trim() || "unknown";
       const channel: AuditChannel = item.channel ?? "internal";
       const isRead = READ_OPERATIONS.has(item.operation);
-      const isError = item.ok === false;
+      const isGuard = item.operation === "noise_blocked";
+      const isError = !isGuard && item.ok === false;
 
+      if (isGuard) blockedCount += item.blockedCount ?? 1;
       if (isError) errorCount += 1;
       byChannel[channel] = (byChannel[channel] ?? 0) + 1;
 
@@ -84,7 +87,7 @@ export class TurnAuditStore {
           sourceAgent: host,
           totalCalls: 1,
           readCalls: isRead ? 1 : 0,
-          writeCalls: isRead ? 0 : 1,
+          writeCalls: !isRead && !isGuard ? 1 : 0,
           errorCalls: isError ? 1 : 0,
           lastActiveAt: item.timestamp,
           channels: new Set([channel]),
@@ -93,7 +96,7 @@ export class TurnAuditStore {
       } else {
         existing.totalCalls += 1;
         if (isRead) existing.readCalls += 1;
-        else existing.writeCalls += 1;
+        else if (!isGuard) existing.writeCalls += 1;
         if (isError) existing.errorCalls += 1;
         existing.channels.add(channel);
         if (item.timestamp > existing.lastActiveAt) {
@@ -120,6 +123,7 @@ export class TurnAuditStore {
       totalReceipts: entries.length,
       uniqueHosts: byHost.length,
       errorCount,
+      blockedCount,
       byHost,
       byChannel,
     };

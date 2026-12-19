@@ -24,6 +24,7 @@ export function InspectorView(props: {
 
   const [distillText, setDistillText] = useState("");
   const [distillBusy, setDistillBusy] = useState(false);
+  const [distillBlocked, setDistillBlocked] = useState<Array<{ text: string; reason: string; detail?: string }>>([]);
   const [batchBusy, setBatchBusy] = useState("");
 
   const [auditHostFilter, setAuditHostFilter] = useState("all");
@@ -136,6 +137,28 @@ export function InspectorView(props: {
                   <span>{t("btnRunSim")}</span>
                 </button>
               </div>
+              {distillBlocked.length > 0 && (
+                <div class="noise-reason-box">
+                  <div class="row" style={{ justifyContent: "space-between", gap: "8px" }}>
+                    <strong style={{ fontSize: "12px", color: "var(--warn)" }}>
+                      {t("distillBlockedNotice", { count: distillBlocked.length })}
+                    </strong>
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      onClick={() => setDistillBlocked([])}
+                    >
+                      <Icon name="x" size={11} />
+                    </button>
+                  </div>
+                  {distillBlocked.map((b, idx) => (
+                    <div key={`db-${idx}`} class="noise-sample-item">
+                      <span class="chip chip-warn">{tEnum(t, "noiseReason_", b.reason)}</span>
+                      <span class="mono" style={{ wordBreak: "break-all" }}>{b.text}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div class="grid-2">
@@ -252,9 +275,23 @@ export function InspectorView(props: {
                       total: d.auditStats.totalReceipts,
                     })}
                   </h3>
-                  {d.auditStats.errorCount > 0 && (
-                    <span class="chip chip-danger num">{t("auditErrorsCount", { count: d.auditStats.errorCount })}</span>
-                  )}
+                  <div class="row" style={{ gap: "6px", flexWrap: "wrap" }}>
+                    {(d.auditStats.blockedCount ?? 0) > 0 && (
+                      <button
+                        type="button"
+                        class="chip chip-warn num"
+                        style={{ cursor: "pointer" }}
+                        onClick={() =>
+                          setAuditOpFilter(auditOpFilter === "noise_blocked" ? "all" : "noise_blocked")
+                        }
+                      >
+                        {t("auditNoiseBlockedTotal", { count: d.auditStats.blockedCount ?? 0 })}
+                      </button>
+                    )}
+                    {d.auditStats.errorCount > 0 && (
+                      <span class="chip chip-danger num">{t("auditErrorsCount", { count: d.auditStats.errorCount })}</span>
+                    )}
+                  </div>
                 </div>
                 <div class="row" style={{ gap: "8px", flexWrap: "wrap" }}>
                   {d.auditStats.byHost.map((host) => {
@@ -357,7 +394,7 @@ export function InspectorView(props: {
                     <div key={ev.id} class="list-row">
                       <div class="row" style={{ justifyContent: "space-between", gap: "8px", flexWrap: "wrap" }}>
                         <div class="row" style={{ gap: "6px", flexWrap: "wrap" }}>
-                          <span class={`chip ${ev.ok === false ? "chip-danger" : "chip-brand"}`}>{ev.operation}</span>
+                          <span class={`chip ${ev.ok === false ? "chip-danger" : ev.operation === "noise_blocked" ? "chip-warn" : "chip-brand"}`}>{ev.operation}</span>
                           {ev.ok === false && <span class="chip chip-danger">{t("auditErrorBadge")}</span>}
                           {ev.channel && <span class="chip chip-indigo">{ev.channel}</span>}
                           {ev.toolName && <span class="mono" style={{ fontSize: "11px" }}>{ev.toolName}</span>}
@@ -365,6 +402,7 @@ export function InspectorView(props: {
                           {ev.tier && <span class={`tier-pill ${ev.tier}`}>{ev.tier}</span>}
                           {ev.hitCount ? <span class="chip chip-indigo num">{t("badgeHits", { count: ev.hitCount })}</span> : null}
                           {ev.spilledCount ? <span class="chip chip-warn num">{t("badgeSpilled", { count: ev.spilledCount })}</span> : null}
+                          {ev.blockedCount ? <span class="chip chip-warn num">{t("badgeNoiseBlocked", { count: ev.blockedCount })}</span> : null}
                           {ev.redactedCount ? <span class="chip chip-danger num">{t("badgeRedacted", { count: ev.redactedCount })}</span> : null}
                         </div>
                         <span class="mono num">
@@ -373,6 +411,29 @@ export function InspectorView(props: {
                         </span>
                       </div>
                       <div style={{ fontSize: "12.5px", color: "var(--ink-2)", marginTop: "5px" }}>{ev.summary}</div>
+                      {ev.operation === "noise_blocked" && ev.blockedReason && (
+                        <div class="row" style={{ gap: "4px", flexWrap: "wrap", marginTop: "5px" }}>
+                          {ev.blockedReason.split(",").map((r) => {
+                            const key = r.trim();
+                            if (!key) return null;
+                            return (
+                              <span key={key} class="chip chip-warn">
+                                {tEnum(t, "noiseReason_", key)}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      )}
+                      {Array.isArray(ev.blockedSamples) && ev.blockedSamples.length > 0 && (
+                        <div class="noise-reason-box">
+                          {ev.blockedSamples.map((sample, idx) => (
+                            <div key={`${ev.id}-s-${idx}`} class="noise-sample-item">
+                              <span class="chip chip-warn">{tEnum(t, "noiseReason_", sample.reason)}</span>
+                              <span class="mono" style={{ wordBreak: "break-all" }}>{sample.preview}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -402,8 +463,21 @@ export function InspectorView(props: {
                         text: distillText,
                         domain: props.spaceFilter || "personal",
                       });
+                      const blocked = Array.isArray(rep.blocked)
+                        ? (rep.blocked as Array<{ text: string; reason: string; detail?: string }>)
+                        : [];
+                      setDistillBlocked(blocked);
                       setDistillText("");
-                      props.onToast(t("toastDistilled", { count: String(rep.queuedCount ?? 0) }));
+                      if (blocked.length > 0) {
+                        props.onToast(
+                          t("toastDistilledWithBlocked", {
+                            count: String(rep.queuedCount ?? 0),
+                            blocked: String(blocked.length),
+                          }),
+                        );
+                      } else {
+                        props.onToast(t("toastDistilled", { count: String(rep.queuedCount ?? 0) }));
+                      }
                       await props.onRefresh();
                     } catch (err) {
                       props.onToast(String(err), true);
@@ -416,6 +490,28 @@ export function InspectorView(props: {
                   <span>{t("btnDistillNow")}</span>
                 </button>
               </div>
+              {distillBlocked.length > 0 && (
+                <div class="noise-reason-box">
+                  <div class="row" style={{ justifyContent: "space-between", gap: "8px" }}>
+                    <strong style={{ fontSize: "12px", color: "var(--warn)" }}>
+                      {t("distillBlockedNotice", { count: distillBlocked.length })}
+                    </strong>
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      onClick={() => setDistillBlocked([])}
+                    >
+                      <Icon name="x" size={11} />
+                    </button>
+                  </div>
+                  {distillBlocked.map((b, idx) => (
+                    <div key={`db-${idx}`} class="noise-sample-item">
+                      <span class="chip chip-warn">{tEnum(t, "noiseReason_", b.reason)}</span>
+                      <span class="mono" style={{ wordBreak: "break-all" }}>{b.text}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div class="panel">
@@ -476,12 +572,15 @@ export function InspectorView(props: {
                 <div class="empty-box">{t("inboxEmpty")}</div>
               ) : (
                 <div class="list-group">
-                  {d.inbox.map((item) => (
+                  {d.inbox.map((item) => {
+                    const isTableNoise = /^\|.*\|/.test(String(item.content || "").trim());
+                    return (
                     <div key={String(item.id)} class="list-row">
                       <div class="row" style={{ justifyContent: "space-between" }}>
-                        <div class="row">
+                        <div class="row" style={{ flexWrap: "wrap" }}>
                           <span class="chip chip-warn">{tEnum(t, "kind_", String(item.kind || "fact"))}</span>
                           <span class="chip">{String(item.domain || "personal")}</span>
+                          {isTableNoise && <span class="chip chip-warn">{t("badgeLegacyNoiseHint")}</span>}
                           <span class="mono">{String(item.reason || "")}</span>
                         </div>
                         <div class="row">
@@ -518,7 +617,8 @@ export function InspectorView(props: {
                       </div>
                       <div style={{ marginTop: "8px", whiteSpace: "pre-wrap", fontSize: "13px" }}>{String(item.content || "")}</div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

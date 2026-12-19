@@ -5,10 +5,34 @@ import { CredentialsStore } from "../sync/credentials.js";
 import type { FactKind } from "../types.js";
 import type { BackgroundLlmWorker } from "./llm-worker.js";
 
+export type NoiseRejectionReason =
+  | "too_short"
+  | "no_reply"
+  | "code_block"
+  | "markdown_table"
+  | "ai_narration"
+  | "interrogative_question"
+  | "assistant_preference";
+
+export interface NoiseCheckResult {
+  noisy: boolean;
+  reason?: NoiseRejectionReason;
+  detail?: string;
+}
+
+export interface BlockedMemoryCandidate {
+  text: string;
+  reason: NoiseRejectionReason;
+  detail: string;
+  matchedRule?: string;
+}
+
 export interface ExtractionReport {
   modeUsed: "rules" | "llm";
   queuedCount: number;
   candidates: Array<{ id: string; kind: string; title: string }>;
+  blockedCount?: number;
+  blocked?: BlockedMemoryCandidate[];
 }
 
 const RULE_PATTERNS: Array<{ regex: RegExp; kind: "fact" | "task"; factKind?: FactKind; reason: string }> = [
@@ -47,6 +71,52 @@ const EXPLICIT_IMPERATIVE_OVERRIDE_RE =
   /(?:^(?:记住|以后都|始终|严禁|禁止|约定|偏好)[:：]|^(?:remember|always|never)\s*[:：])/i;
 
 /**
+ * Diagnoses whether a candidate memory snippet is noisy under Smart Gate 2.0
+ * and returns a structured rejection reason for Studio observability.
+ */
+export function diagnoseNoiseText(
+  text: string,
+  options?: { role?: "user" | "assistant"; forPreferenceOrGuardrail?: boolean },
+): NoiseCheckResult {
+  const clean = (text || "").trim();
+  if (/^NO_REPLY$/i.test(clean)) {
+    return { noisy: true, reason: "no_reply", detail: "Sentinel NO_REPLY marker ignored" };
+  }
+  if (clean.length < 10) {
+    return { noisy: true, reason: "too_short", detail: "Snippet is shorter than 10 characters" };
+  }
+  if (/^```/.test(clean)) {
+    return { noisy: true, reason: "code_block", detail: "Fenced code block header ignored" };
+  }
+  // Reject Markdown table rows (`| col | col |`)
+  if (/^\|.*\|/.test(clean) || (clean.match(/\|/g)?.length ?? 0) >= 2) {
+    return { noisy: true, reason: "markdown_table", detail: "Markdown table row fragment ignored" };
+  }
+  // Reject AI self-narration / onboarding boilerplate
+  if (AI_NARRATION_RE.test(clean)) {
+    return { noisy: true, reason: "ai_narration", detail: "Assistant greeting or self-narration boilerplate ignored" };
+  }
+  // Reject questions/troubleshooting complaints (especially for L0 preferences/guardrails)
+  if (!EXPLICIT_IMPERATIVE_OVERRIDE_RE.test(clean)) {
+    if (options?.forPreferenceOrGuardrail && QUESTION_NOISE_RE.test(clean)) {
+      return {
+        noisy: true,
+        reason: "interrogative_question",
+        detail: "Question or troubleshooting complaint cannot become a preference/guardrail",
+      };
+    }
+    if (options?.role === "user" && /[?？]\s*$/.test(clean)) {
+      return {
+        noisy: true,
+        reason: "interrogative_question",
+        detail: "Trailing question mark indicates an inquiry rather than a durable fact",
+      };
+    }
+  }
+  return { noisy: false };
+}
+
+/**
  * Smart Gate 2.0 noise filter: blocks AI onboarding greetings, Markdown table fragments,
  * fenced code blocks, and interrogative troubleshooting questions from polluting L0/L1/Inbox.
  */
@@ -54,30 +124,19 @@ export function isNoisyMemoryText(
   text: string,
   options?: { role?: "user" | "assistant"; forPreferenceOrGuardrail?: boolean },
 ): boolean {
-  const clean = (text || "").trim();
-  if (clean.length < 10) return true;
-  if (/^NO_REPLY$/i.test(clean)) return true;
-  if (/^```/.test(clean)) return true;
-  // Reject Markdown table rows (`| col | col |`)
-  if (/^\|.*\|/.test(clean) || (clean.match(/\|/g)?.length ?? 0) >= 2) return true;
-  // Reject AI self-narration / onboarding boilerplate
-  if (AI_NARRATION_RE.test(clean)) return true;
-  // Reject questions/troubleshooting complaints (especially for L0 preferences/guardrails)
-  if (!EXPLICIT_IMPERATIVE_OVERRIDE_RE.test(clean)) {
-    if (options?.forPreferenceOrGuardrail && QUESTION_NOISE_RE.test(clean)) return true;
-    if (options?.role === "user" && /[?？]\s*$/.test(clean)) return true;
-  }
-  return false;
+  return diagnoseNoiseText(text, options).noisy;
 }
 
-export function extractByLocalRules(
+export function extractByLocalRulesWithTrace(
   text: string,
   domain = "personal",
   sourceAgent = "memloom",
   options?: { role?: "user" | "assistant" },
-): AddInboxCandidateInput[] {
+): { candidates: AddInboxCandidateInput[]; blocked: BlockedMemoryCandidate[] } {
   const out: AddInboxCandidateInput[] = [];
+  const blocked: BlockedMemoryCandidate[] = [];
   const seen = new Set<string>();
+  const seenBlocked = new Set<string>();
   const sentences = text
     .split(/\r?\n|(?<=[。！？；])\s*|(?<=[.!?;])\s+/)
     .map((s) => s.trim())
@@ -85,17 +144,37 @@ export function extractByLocalRules(
 
   for (const line of sentences) {
     for (const rule of RULE_PATTERNS) {
-      // Preferences must come strictly from user intent, never assistant chatter
-      if (options?.role === "assistant" && rule.factKind === "preference") continue;
       const m = line.match(rule.regex);
       if (!m) continue;
       const clean = line.replace(/^[-*•\d.)\s]+/, "").trim();
-      if (
-        isNoisyMemoryText(clean, {
-          role: options?.role,
-          forPreferenceOrGuardrail: rule.factKind === "preference",
-        })
-      ) {
+      const blockedKey = clean.toLowerCase();
+      // Preferences must come strictly from user intent, never assistant chatter
+      if (options?.role === "assistant" && rule.factKind === "preference") {
+        if (!seenBlocked.has(blockedKey)) {
+          seenBlocked.add(blockedKey);
+          blocked.push({
+            text: clean.slice(0, 120),
+            reason: "assistant_preference",
+            detail: "Assistant messages cannot author user preferences",
+            matchedRule: rule.factKind,
+          });
+        }
+        continue;
+      }
+      const diag = diagnoseNoiseText(clean, {
+        role: options?.role,
+        forPreferenceOrGuardrail: rule.factKind === "preference",
+      });
+      if (diag.noisy) {
+        if (!seenBlocked.has(blockedKey)) {
+          seenBlocked.add(blockedKey);
+          blocked.push({
+            text: clean.slice(0, 120),
+            reason: diag.reason!,
+            detail: diag.detail!,
+            matchedRule: rule.factKind || rule.kind,
+          });
+        }
         break;
       }
       const normKey = clean.toLowerCase();
@@ -115,7 +194,16 @@ export function extractByLocalRules(
       break;
     }
   }
-  return out.slice(0, 8);
+  return { candidates: out.slice(0, 8), blocked: blocked.slice(0, 12) };
+}
+
+export function extractByLocalRules(
+  text: string,
+  domain = "personal",
+  sourceAgent = "memloom",
+  options?: { role?: "user" | "assistant" },
+): AddInboxCandidateInput[] {
+  return extractByLocalRulesWithTrace(text, domain, sourceAgent, options).candidates;
 }
 
 /**
@@ -203,8 +291,30 @@ export async function distillTextToInbox(
     }
   }
 
+  let blocked: BlockedMemoryCandidate[] = [];
   if (modeUsed === "rules") {
-    extracted = extractByLocalRules(text, domain, sourceAgent);
+    const traced = extractByLocalRulesWithTrace(text, domain, sourceAgent);
+    extracted = traced.candidates;
+    blocked = traced.blocked;
+  } else {
+    const kept: AddInboxCandidateInput[] = [];
+    for (const item of extracted) {
+      const diag = diagnoseNoiseText(item.content, {
+        forPreferenceOrGuardrail: item.factKind === "preference",
+      });
+      if (diag.noisy) {
+        blocked.push({
+          text: item.content.slice(0, 120),
+          reason: diag.reason!,
+          detail: diag.detail!,
+          matchedRule: item.factKind || item.kind,
+        });
+      } else {
+        kept.push(item);
+      }
+    }
+    extracted = kept;
+    blocked = blocked.slice(0, 12);
   }
 
   const saved = extracted.map((c) => {
@@ -216,5 +326,7 @@ export async function distillTextToInbox(
     modeUsed,
     queuedCount: saved.length,
     candidates: saved,
+    blockedCount: blocked.length,
+    blocked,
   };
 }

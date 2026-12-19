@@ -2627,3 +2627,45 @@ body {
 .narrow-only-btn {
   display: none;
 }
+
+/* v6.5 Live Hook/MCP Smoke Receipts & Smart Gate 2.0 Noise Diagnostics */
+.smoke-receipt-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 10%, var(--surface-1));
+  border: 1px solid color-mix(in srgb, var(--ok) 28%, var(--line-1));
+  border-radius: 6px;
+  padding: 4px 8px;
+  margin-top: 2px;
+  word-break: break-word;
+}
+
+.smoke-receipt-row.is-err {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface-1));
+  border-color: color-mix(in srgb, var(--danger) 32%, var(--line-1));
+}
+
+.noise-reason-box {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--warn) 8%, var(--surface-0));
+  border: 1px solid color-mix(in srgb, var(--warn) 28%, var(--line-1));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.noise-sample-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--ink-2);
+}

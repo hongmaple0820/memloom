@@ -483,6 +483,7 @@ export interface MemoryReceipt {
     | "handoff_save"
     | "inbox_add"
     | "open_workbench"
+    | "noise_blocked"
     | "tool_call";
   targetSpace: string;
   tier?: MemoryTier;
@@ -490,6 +491,9 @@ export interface MemoryReceipt {
   summary: string;
   redactedCount?: number;
   spilledCount?: number;
+  blockedCount?: number;
+  blockedReason?: string;
+  blockedSamples?: Array<{ reason: string; preview: string }>;
   hitCount?: number;
   hitIds?: string[];
   sourceAgent: string;
@@ -515,6 +519,7 @@ export interface AuditStatsSummary {
   totalReceipts: number;
   uniqueHosts: number;
   errorCount: number;
+  blockedCount?: number;
   byHost: AuditHostSummary[];
   byChannel: Record<string, number>;
 }

@@ -189,6 +189,9 @@ export interface DashboardPayload {
     summary: string;
     redactedCount?: number;
     spilledCount?: number;
+    blockedCount?: number;
+    blockedReason?: string;
+    blockedSamples?: Array<{ reason: string; preview: string }>;
     hitCount?: number;
     sourceAgent: string;
     toolName?: string;
@@ -200,6 +203,7 @@ export interface DashboardPayload {
     totalReceipts: number;
     uniqueHosts: number;
     errorCount: number;
+    blockedCount?: number;
     byHost: Array<{
       sourceAgent: string;
       totalCalls: number;

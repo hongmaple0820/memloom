@@ -538,6 +538,40 @@ async function main(): Promise<void> {
     }
 
     case "doctor": {
+      if (flags.smoke) {
+        const targetId = strFlag(flags, "agent") as Parameters<typeof engine.smokeTestAgent>[0] | undefined;
+        const modeRaw = strFlag(flags, "mode");
+        const mode = modeRaw === "hook" || modeRaw === "mcp" ? modeRaw : "auto";
+        const workspacePath = strFlag(flags, "workspace") || process.cwd();
+        const targets = targetId
+          ? [targetId]
+          : engine.doctorAgents().filter((c) => c.connected).map((c) => c.agentId);
+        const smokes = [];
+        for (const id of targets) {
+          smokes.push(await engine.smokeTestAgent(id, { workspacePath, mode }));
+        }
+        const checks = engine.getAgentEffectiveness();
+        console.log(
+          JSON.stringify(
+            {
+              summary: {
+                detected: checks.filter((c) => c.detected).length,
+                connected: checks.filter((c) => c.connected).length,
+                healthy: checks.filter((c) => c.connected && c.healthy).length,
+                needsRepair: checks.filter((c) => c.connected && !c.healthy).length,
+                verifiedActive: checks.filter((c) => c.effectivenessState === "verified_active").length,
+                smokePassed: smokes.filter((s) => s.ok).length,
+                smokeTotal: smokes.length,
+              },
+              smokes,
+              checks,
+            },
+            null,
+            2,
+          ),
+        );
+        return;
+      }
       if (flags.repair) {
         const toRepair = engine.getAgentEffectiveness().filter((c) => c.connected && !c.healthy);
         const repaired = toRepair.map((c) => {
