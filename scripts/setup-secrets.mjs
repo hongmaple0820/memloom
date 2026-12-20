@@ -4,7 +4,8 @@
  *
  * 自动完成：
  *   1. 从本机 Git Credential Manager（git credential fill，回退 gh auth token）获取 GitHub 授权并核验 repo admin 权限；
- *   2. 终端隐藏输入用户创建的 Cloudflare Custom API Token（无回显，不经 argv 传参）；
+ *   2. 读取 Cloudflare Custom API Token：优先取进程环境变量 CLOUDFLARE_API_TOKEN（不经 argv），
+ *      未设置时回退终端隐藏输入（无回显，不经 argv 传参）；
  *   3. 校验 Token 并自动获取 Cloudflare Account ID；
  *   4. 拉取仓库 GitHub Actions 公钥 + PyNaCl SealedBox 加密写入：
  *      - CLOUDFLARE_API_TOKEN
@@ -43,11 +44,13 @@ export function parseArgs(argv) {
     accountId: '',
     dryRun: false,
     json: false,
+    prompt: false,
     help: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '-h' || a === '--help') opts.help = true;
+    else if (a === '--prompt') opts.prompt = true;
     else if (a === '--dry-run') opts.dryRun = true;
     else if (a === '--json') opts.json = true;
     else if (a === '--repo' && argv[i + 1]) opts.repo = String(argv[++i]).trim();
@@ -279,6 +282,24 @@ export async function dispatchGithubWorkflow({
   return { workflow, ref, triggered: true };
 }
 
+/**
+ * 解析 Cloudflare API Token 来源：环境变量优先，未设置时回退隐藏输入。
+ * 抽成纯函数以便单测覆盖「环境变量优先」契约，且不触碰真实凭据。
+ */
+export function resolveCfToken(env = process.env, forcePrompt = false) {
+  const token = forcePrompt ? '' : String(env.CLOUDFLARE_API_TOKEN || '').trim();
+  return { token, source: token ? 'env:CLOUDFLARE_API_TOKEN' : 'hidden-input' };
+}
+
+/** Account ID 来源：显式 --account-id > 环境变量 > 自动从 Cloudflare 获取。 */
+export function resolveAccountId(opts = {}, env = process.env) {
+  const explicit = String(opts.accountId || '').trim();
+  if (explicit) return { accountId: explicit, source: 'flag:--account-id' };
+  const fromEnv = String(env.CLOUDFLARE_ACCOUNT_ID || '').trim();
+  if (fromEnv) return { accountId: fromEnv, source: 'env:CLOUDFLARE_ACCOUNT_ID' };
+  return { accountId: '', source: 'auto' };
+}
+
 export async function readHiddenInput(promptText) {
   if (!process.stdin.isTTY) {
     return new Promise((resolve, reject) => {
@@ -351,7 +372,9 @@ export async function runSetupSecrets(argv = process.argv.slice(2)) {
   const opts = parseArgs(argv);
   if (opts.help) {
     console.log(
-      '用法: node scripts/setup-secrets.mjs [--repo owner/name] [--workflow deploy-cloudflare-pages.yml] [--ref main] [--account-id id] [--dry-run] [--json]',
+      '用法: node scripts/setup-secrets.mjs [--repo owner/name] [--workflow deploy-cloudflare-pages.yml] [--ref main] [--account-id id] [--dry-run] [--json] [--prompt]',
+      'Token: 优先读环境变量 CLOUDFLARE_API_TOKEN（零交互）；未设置时隐藏输入。--prompt 强制隐藏输入覆盖环境变量。',
+      'Account ID: 优先 --account-id > 环境变量 CLOUDFLARE_ACCOUNT_ID > 自动获取。',
     );
     return { ok: true, help: true };
   }
@@ -399,9 +422,21 @@ export async function runSetupSecrets(argv = process.argv.slice(2)) {
     return summary;
   }
 
-  printTokenGuide();
-  const cfToken = await readHiddenInput('请粘贴 Cloudflare API Token（隐藏输入，回车确认）: ');
-  const cfInfo = await verifyCloudflareTokenAndAccount({ token: cfToken, accountId: opts.accountId });
+  // Token 来源优先级：环境变量（供本机终端/CI 注入，不经 argv）> 终端隐藏输入；--prompt 强制后者。
+  const { token: envToken, source: tokenSource } = resolveCfToken(process.env, opts.prompt);
+  let cfToken = envToken;
+  if (!cfToken) {
+    printTokenGuide();
+    cfToken = await readHiddenInput('请粘贴 Cloudflare API Token（隐藏输入，回车确认）: ');
+  } else if (opts.json) {
+    console.error(`[setup-secrets] Token 来源: ${tokenSource}`);
+  } else {
+    console.log(`[setup-secrets] Token 来源: ${tokenSource}`);
+  }
+  const { accountId: resolvedAccountId, source: accountSource } = resolveAccountId(opts, process.env);
+  if (resolvedAccountId && opts.json) console.error(`[setup-secrets] Account ID 来源: ${accountSource}`);
+  else if (resolvedAccountId) console.log(`[setup-secrets] Account ID 来源: ${accountSource}`);
+  const cfInfo = await verifyCloudflareTokenAndAccount({ token: cfToken, accountId: resolvedAccountId });
 
   const encToken = encryptSecretWithPyNaCl({ publicKeyBase64: publicKey, secretValue: cfToken, pyCmd });
   const encAccount = encryptSecretWithPyNaCl({
@@ -429,6 +464,8 @@ export async function runSetupSecrets(argv = process.argv.slice(2)) {
     dryRun: false,
     repo,
     accountId: cfInfo.accountId,
+    tokenSource,
+    accountSource,
     secretsStored: ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID'],
     workflow: opts.workflow,
     workflowTriggered,

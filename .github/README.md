@@ -268,6 +268,24 @@ Copyright (c) 2026 鸿枫 (hongmaple). Third-party components are listed in [THI
 
 ---
 
+## Contributors / 贡献者
+
+Thanks to everyone who contributes and gives feedback. Issues and PRs are welcome:
+
+<table>
+  <tr>
+    <td align="center">
+      <a href="https://github.com/hongmaple0820">
+        <img src="https://github.com/hongmaple0820.png?size=96" width="64" height="64" alt="鸿枫 (hongmaple)" /><br />
+        <sub><b>鸿枫 (hongmaple)</b></sub>
+      </a><br />
+      <sub>Core author / Maintainer</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## Contributing
 
 Contributions are welcome. Please read [CONTRIBUTING.md](../CONTRIBUTING.md) and

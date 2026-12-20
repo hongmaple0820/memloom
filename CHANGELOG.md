@@ -6,6 +6,12 @@
 
 ## [Unreleased]
 
+### 中文
+- **Secrets 初始化支持环境变量 Token**：`setup-secrets.mjs` 现在优先读取当前终端环境变量 `CLOUDFLARE_API_TOKEN`（零交互、不回显、不进命令行参数），未设置时才回退隐藏输入；新增 `--prompt` 强制隐藏输入覆盖环境变量，Account ID 按 `--account-id` > `CLOUDFLARE_ACCOUNT_ID` > 自动获取排列。摘要回显 `tokenSource` / `accountSource` 便于审计，但绝不回显 Token 值。解决工具进程与用户终端会话隔离时取不到 Token 的实际问题（对齐开源规范 v2.8）。
+
+### English
+- **Secrets bootstrap reads Token from env**: `setup-secrets.mjs` now prefers the current terminal's `CLOUDFLARE_API_TOKEN` env var (zero-interaction, no echo, never in argv), falling back to hidden input only when unset; added `--prompt` to force hidden input over the env var, and Account ID precedence of `--account-id` > `CLOUDFLARE_ACCOUNT_ID` > auto-detect. The summary echoes `tokenSource` / `accountSource` for audit but never the Token value. This fixes the real-world case where a tool process cannot reach the user's terminal-scoped Token (aligned with open-source spec v2.8).
+
 ## 5.1.0 - 2026-12-19
 
 ### 中文

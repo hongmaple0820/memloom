@@ -340,6 +340,24 @@ npm 包（`@hongmaple0820/memloom`）、GitHub Release 离线包、插件包，*
 
 ---
 
+## 贡献者 / Contributors
+
+感谢所有参与共建与反馈的开发者，欢迎通过 Issue / PR 一起完善 Memloom：
+
+<table>
+  <tr>
+    <td align="center">
+      <a href="https://github.com/hongmaple0820">
+        <img src="https://github.com/hongmaple0820.png?size=96" width="64" height="64" alt="鸿枫 (hongmaple)" /><br />
+        <sub><b>鸿枫 (hongmaple)</b></sub>
+      </a><br />
+      <sub>核心作者 / 维护者</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## ⭐ Star History
 
 [![Star History Chart](https://api.star-history.com/svg?repos=hongmaple0820/memloom&type=Date)](https://star-history.com/#hongmaple0820/memloom&Date)

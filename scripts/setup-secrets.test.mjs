@@ -7,6 +7,8 @@ import {
   parseArgs,
   parseGithubRepoFromRemote,
   putGithubRepoSecret,
+  resolveAccountId,
+  resolveCfToken,
   verifyCloudflareTokenAndAccount,
 } from './setup-secrets.mjs';
 
@@ -16,11 +18,42 @@ test('parseArgs handles defaults and explicit flags', () => {
   assert.equal(def.workflow, 'deploy-cloudflare-pages.yml');
   assert.equal(def.ref, 'main');
 
-  const custom = parseArgs(['--repo', 'hongmaple0820/memloom', '--account-id=acct_1', '--dry-run', '--json']);
+  const custom = parseArgs(['--repo', 'hongmaple0820/memloom', '--account-id=acct_1', '--dry-run', '--json', '--prompt']);
   assert.equal(custom.repo, 'hongmaple0820/memloom');
   assert.equal(custom.accountId, 'acct_1');
   assert.equal(custom.dryRun, true);
   assert.equal(custom.json, true);
+  assert.equal(custom.prompt, true);
+});
+
+test('resolveCfToken prefers CLOUDFLARE_API_TOKEN env and falls back to hidden input', () => {
+  const fromEnv = resolveCfToken({ CLOUDFLARE_API_TOKEN: '  cf-env-token  ' });
+  assert.equal(fromEnv.token, 'cf-env-token');
+  assert.equal(fromEnv.source, 'env:CLOUDFLARE_API_TOKEN');
+
+  const blank = resolveCfToken({ CLOUDFLARE_API_TOKEN: '   ' });
+  assert.equal(blank.token, '');
+  assert.equal(blank.source, 'hidden-input');
+
+  const missing = resolveCfToken({});
+  assert.equal(missing.token, '');
+  assert.equal(missing.source, 'hidden-input');
+
+  const forced = resolveCfToken({ CLOUDFLARE_API_TOKEN: 'should-be-ignored' }, true);
+  assert.equal(forced.token, '');
+  assert.equal(forced.source, 'hidden-input');
+});
+
+test('resolveAccountId prefers flag, then env, then auto', () => {
+  assert.deepEqual(resolveAccountId({ accountId: 'flag-acct' }, { CLOUDFLARE_ACCOUNT_ID: 'env-acct' }), {
+    accountId: 'flag-acct',
+    source: 'flag:--account-id',
+  });
+  assert.deepEqual(resolveAccountId({}, { CLOUDFLARE_ACCOUNT_ID: '  env-acct  ' }), {
+    accountId: 'env-acct',
+    source: 'env:CLOUDFLARE_ACCOUNT_ID',
+  });
+  assert.deepEqual(resolveAccountId({}, {}), { accountId: '', source: 'auto' });
 });
 
 test('parseGithubRepoFromRemote parses HTTPS and SSH remotes cleanly', () => {

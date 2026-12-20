@@ -19,3 +19,21 @@ There is now a single Chinese README, at the repository root:
 **→ [Open the Chinese README](../README.md)**
 
 This page is kept only so links and bookmarks pointing at the old path keep working.
+
+---
+
+## 贡献者 / Contributors
+
+感谢所有参与共建与反馈的开发者，欢迎通过 Issue / PR 一起完善 Memloom：
+
+<table>
+  <tr>
+    <td align="center">
+      <a href="https://github.com/hongmaple0820">
+        <img src="https://github.com/hongmaple0820.png?size=96" width="64" height="64" alt="鸿枫 (hongmaple)" /><br />
+        <sub><b>鸿枫 (hongmaple)</b></sub>
+      </a><br />
+      <sub>核心作者 / 维护者</sub>
+    </td>
+  </tr>
+</table>

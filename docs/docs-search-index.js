@@ -306,7 +306,7 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "readme",
-      "hash": "ecc1827d5832fdb5495cfcdcf129acdf279473e18e4369248a6c29bc04c802f0",
+      "hash": "c4b5cf47fa9120af6baf7aa15ee3246d6255b97dab1aebe2c1d84aa8828bcbba",
       "titleZh": "项目说明",
       "titleEn": "README",
       "sections": [
@@ -560,8 +560,15 @@ window.MEMLOOM_DOC_SEARCH = {
           "versions": []
         },
         {
-          "heading": "⭐ Star History",
+          "heading": "贡献者 / Contributors",
           "headingIndex": 28,
+          "text": "感谢所有参与共建与反馈的开发者，欢迎通过 Issue / PR 一起完善 Memloom： 鸿枫 (hongmaple) 核心作者 / 维护者 ---",
+          "platforms": [],
+          "versions": []
+        },
+        {
+          "heading": "⭐ Star History",
+          "headingIndex": 29,
           "text": "--- Memloom · 由 鸿枫 (hongmaple) 构建 · GitHub · 官网 · 知识星球",
           "platforms": [],
           "versions": []
@@ -669,7 +676,7 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "changelog",
-      "hash": "00a8bd9acb77554b251dca5b27ffc38d8cdb9c85cb9cc184e6471c51bbb1950e",
+      "hash": "65c394118e0fc1749198f08e3bc72592f12b154693d1cf97f794f99dd10bd694",
       "titleZh": "版本更新说明",
       "titleEn": "Changelog",
       "sections": [
@@ -682,7 +689,25 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "中文",
+          "headingIndex": 2,
+          "text": "Secrets 初始化支持环境变量 Token ：setup-secrets.mjs 现在优先读取当前终端环境变量 CLOUDFLARE API TOKEN（零交互、不回显、不进命令行参数），未设置时才回退隐藏输入；新增 --prompt 强制隐藏输入覆盖环境变量，Account ID 按 --account-id > CLOUDFLARE ACCOUNT ID > 自动获取排列。摘要回显 tokenSource / accountSource 便于审计，但绝不回显 Token 值。解决工具进程与用户终端会话隔离时取不到 Token 的实际问题（对齐开源规范 v2.8）。",
+          "platforms": [],
+          "versions": [
+            "2.8"
+          ]
+        },
+        {
+          "heading": "English",
           "headingIndex": 3,
+          "text": "Secrets bootstrap reads Token from env : setup-secrets.mjs now prefers the current terminal's CLOUDFLARE API TOKEN env var (zero-interaction, no echo, never in argv), falling back to hidden input only when unset; added --prompt to force hidden input over the env var, and Account ID precedence of --account-id > CLOUDFLARE ACCOUNT ID > auto-detect. The summary echoes tokenSource / accountSource for audit but never the Token value. This fixes the real-world case where a tool process cannot reach the user's terminal-scoped Token (aligned with open-source spec v2.8).",
+          "platforms": [],
+          "versions": [
+            "2.8"
+          ]
+        },
+        {
+          "heading": "中文",
+          "headingIndex": 5,
           "text": "13 平台跨端实效闭环与真实冒烟探针 ：新增稳定 Node 解析（resolveStableNodeBinary() / isEphemeralNodeBinary()）杜绝临时或 IDE 内嵌 Node 污染宿主配置；补齐 Codex Hooks（ /.codex/hooks.json 的 SessionStart / Stop，无损保留第三方 Hook）与 stripUnfencedCodexMemloomBlock() 自动去重重复 TOML 块；支持 WorkBuddy 双目录（.workbuddy + .workbuddy-ai）同步与部分缺失告警；新增 MEMLOOM DISABLE AUTO SYNC 防止测试子进程污染真实宿主目录。新增真实端到端 Hook + MCP stdio 冒烟探针（smokeTestAgentPlatform() / memloom doctor --smoke），递归兼容 Antigravity（memloom-lifecycle.SessionStart）与 Cursor（hooks.sessionStart）嵌套键名，本机 7/7 Hook 双通道与 13/13 MCP 平台全部实测通过。Studio SyncView 升级为 13 大 Agent 实效矩阵，新增 KPI 概览条、状态筛选胶囊、逐卡实时遥测、一键修复与「真实冒烟 / 全量真实冒烟」回执条。 Smart Gate 2.0 噪声拦截诊断与审计轨迹 ：新增 diagnoseNoiseText() 与 extractByLocalRulesWithTrace()，按 7 类原因（too short / no reply / code block / markdown table / ai narration / interrogative question / assistant preference）拦截噪声并保留结构化记录；TurnAuditStore 新增合并式 noise blocked 回执（不计入 errorCount 与 writeCalls）；新增 isInternalOrEphemeralWorkspace() 阻止 .orca/bots/ 等内部/临时目录自动建空空间，并隔离 personal 中显式引用他仓路径的未置顶决策防串味。InspectorView 新增跨端覆盖横幅、可点击噪声拦截筛选项、双语原因标签、样本预览及历史表格噪声徽章。 幂等引擎、同空间去重与 Studio 治理打磨 ：WorkspaceBootstrapper 改为幂等更新与 supersede 并支持 duplicatesCleaned 历史去重，将 Tech stack 事实锚点收敛至根清单文件（消除普通 src/ 改动引起的 Anti-Rot 误报）；MemoryConsolidator 补齐运行时事实去重的同空间守卫，避免跨空间误合并；AntiRotEngine 新增 acknowledgeAllFresh() 与 memloom anti rot 的 ack all 操作；Studio 顶栏新增可点击的宿主生效状态胶囊，SpacesView 新增全部/召回开启/已静音筛选、实时搜索与「重新同步」一键幂等刷新；docs-pages.mjs / docs-health.mjs 统一 LF 换行归一化，根除 Windows/Linux 构建哈希漂移。 官网启用自定义域名 ：Cloudflare Pages 主站绑定 https://memloom.hongmaple.top/（根域已是鸿枫官网，故用独立子域），DNS CNAME 代理开启、SSL Full Strict，HTTPS 200 核验通过；GitHub Pages 镜像保留 gi",
           "platforms": [
             "antigravity",
@@ -695,7 +720,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "English",
-          "headingIndex": 4,
+          "headingIndex": 6,
           "text": "13-platform effectiveness loop & live smoke probe : added stable Node resolution (resolveStableNodeBinary() / isEphemeralNodeBinary()) to prevent ephemeral/IDE-embedded runtimes from polluting host configs; added Codex Hooks ( /.codex/hooks.json SessionStart / Stop preserving third-party hooks) and stripUnfencedCodexMemloomBlock() TOML deduplication; added WorkBuddy dual-directory sync (.workbuddy + .workbuddy-ai) with partial-sync warnings; added MEMLOOM DISABLE AUTO SYNC to isolate test runs. Added smokeTestAgentPlatform() / memloom doctor --smoke performing live Hook + MCP stdio handshakes (initialize -> tools/list -> tools/call memloom compile view), recursively supporting nested Antigravity (memloom-lifecycle.SessionStart) and camelCase Cursor (hooks.sessionStart) hook schemas (7/7 Hook+MCP and 13/13 MCP verified). Upgraded Studio SyncView with a 13-agent effectiveness matrix, KPI strip, status filters, live telemetry, 1-click repair, and inline smoke receipts. Smart Gate 2.0 noise diagnostics & audit trace : added diagnoseNoiseText() and extractByLocalRulesWithTrace() covering 7 rejection reasons (too short / no reply / code block / markdown table / ai narration / interrogative question / assistant preference); added consolidated noise blocked receipts in TurnAuditStore (excluded from errorCount and writeCalls); added isInternalOrEphemeralWorkspace() to skip .orca/bots/ and worktree directories and scoped unpinned personal decisions away from unrelated repos. Enhanced InspectorView with a cross-platform coverage banner, clickable noise-blocked filter badge, bilingual ",
           "platforms": [
             "antigravity",
@@ -708,21 +733,21 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "中文",
-          "headingIndex": 6,
+          "headingIndex": 8,
           "text": "安全扫描误报治理（技能静态审计重构） ：将 runStaticSecurityAudit 中远程管道执行检测重构为基于词元拆分的 hasRemotePipeToShell（src/skills/market.ts），移除源码与压缩产物中触发插件市场扫描器「下载并运行代码」误报的字面量正则与告警文案，同时保持对 curl/wget sh/bash/pwsh/iex 的完整拦截能力。 UI 构建产物不可见字符转义 ：在 scripts/build-ui.mjs 保留 UTF-8 中文界面的同时，将第三方库（如 Zod v4 波斯语本地化串）带入的零宽/双向控制字符（如 U+200C）转义为标准 \\uXXXX，彻底消除 workbench.html 与 page/app.js 被误报「隐藏文字」的问题，并新增构建产物回归断言测试。",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "English",
-          "headingIndex": 7,
+          "headingIndex": 9,
           "text": "Security scanner false-positive cleanup (static skill audit refactor) : refactored remote pipe-to-shell detection in runStaticSecurityAudit into token-based hasRemotePipeToShell (src/skills/market.ts), removing literal regex and warning text that triggered plugin-scanner \"download and execute\" false positives in minified bundles while preserving full detection for curl/wget sh/bash/pwsh/iex. Invisible Unicode escaping in UI bundles : updated scripts/build-ui.mjs to escape zero-width and bidi control characters (such as U+200C from third-party Zod v4 Persian locale strings) as \\uXXXX while keeping UTF-8 CJK UI strings intact, eliminating \"hidden text\" false positives in workbench.html and page/app.js with regression test coverage.",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "中文",
-          "headingIndex": 9,
+          "headingIndex": 11,
           "text": "编译期版本注入与全平台清单识别 ：为全部 7 处 esbuild 单文件产物注入 MEMLOOM BUILD VERSION ，统一识别核心包、DSH / Magpie / OpenCode / Orca / ZCode / Claude / CodeBuddy 清单及 .memloom-install.json，根治共享运行时 /.mnemon/bin/memloom-mcp.mjs 与各宿主插件误报 v5.0.0 的问题；去除 Orca orca-plugin.json 误报漂移。 面板在线拉包升级与跨端自愈 ：新增 syncAndUpgradeAll、installPlatformPluginAsync 与 downloadVerifiedReleaseAsset（强制校验 GitHub Release manifest.json 的字节大小与 SHA-256，支持 SHA256SUMS.txt 回退与镜像容灾），在缺少本地 dist/ 时也能通过 Studio 面板「一键更新与同步」和插件卡片完成升级与自愈；新增 stagedVersion 与重启生效提示。 多平台插件双语 README 与文档门禁 ：为 9 大平台插件包自动生成带静态资源的中英双语 README，并在 docs:health 新增 plugin-readmes 契约与 tarball 校验。",
           "platforms": [
             "zcode",
@@ -739,7 +764,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "English",
-          "headingIndex": 10,
+          "headingIndex": 12,
           "text": "Build-time version injection & cross-host manifest resolution : injected MEMLOOM BUILD VERSION across all seven esbuild targets and unified directory manifest scanning for core, DSH / Magpie / OpenCode / Orca / ZCode / Claude / CodeBuddy manifests and .memloom-install.json, eliminating v5.0.0 misreporting in standalone /.mnemon/bin/memloom-mcp.mjs and host bundles while removing false Orca orca-plugin.json drift. Verified online upgrades & cross-host self-healing in Studio : added syncAndUpgradeAll, installPlatformPluginAsync, and downloadVerifiedReleaseAsset (fail-closed manifest.json byte-size + SHA-256 checks with SHA256SUMS.txt fallback and GitHub mirror failover) so 1-Click Update & Sync and plugin cards work even without a local dist/ source directory, plus stagedVersion and host-restart indicators. Bilingual plugin READMEs & docs health gate : generated bilingual READMEs with assets for all 9 platform bundles and added plugin-readmes verification in docs:health plus tarball checks.",
           "platforms": [
             "zcode",
@@ -756,7 +781,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "中文",
-          "headingIndex": 12,
+          "headingIndex": 14,
           "text": "跨端审计、来源归属与工具过滤（Phase 2） ：扩展 TurnAuditStore 审计回执（工具名、通道、耗时、成功态与按宿主/通道聚合），全端统一归一化 sourceAgent（Claude Code / Antigravity / DSH / Orca / Studio / CLI）并在四端接入配置注入 --agent 与 MEMLOOM SOURCE AGENT（修复 Antigravity 安装时覆盖 mcp config.json 丢失参数缺陷）；对非 MCP Apps 宿主自动隐藏 APP ONLY 工具，Studio Inspector 新增跨宿主活动卡与宿主/通道/操作筛选。 官网 ：新增「更新路线图 / Roadmap」与「版本更新说明 / Changelog」板块，导航直达，中英双语，数据由 docs/releases.js 单一维护。 路线图状态同步 ：路线图新增「已交付 / Delivered」区块，官网与 ROADMAP.md 的 Now 阶段同步为当前主线批次（文档站检索、离线包清单与校验提示）。 文档站检索 ：官网新增纯前端全文检索，覆盖教程、FAQ、README、路线图、更新日志与发版指南 6 篇文档的 90 个段落；支持多关键词 AND 与高亮、13 平台筛选、版本筛选、空态/就绪态提示，结果经 #doc/<slug> <索引> 深链直达阅读器对应标题并高亮定位。 离线包清单与校验提示 ：npm run package:release 在 SHA256SUMS.txt 之外输出确定性的 manifest.json（版本、tag 与每个 ZIP 的平台、文件名、字节大小、SHA-256）；install.sh / install.ps1 在 --zip、--offline-dir 与在线三种模式下解压前校验大小与哈希，发现被篡改、不完整或不在清单中的 ZIP 立即中止并打印 sha256sum -c / Get-FileHash / certutil -hashfile 校验命令与重新下载地址；旧包无清单时回退到 SHA256SUMS.txt。发版脚本、GitHub Actions 与官网/教程/发版文档同步更新。 交互式 CLI 2.0 ：memloom 无参数进入品牌化交互中心；setup 向导增加品牌横幅（版本、作者、官网、协议）、步骤进度与结果摘要；update / uninstall 在 TTY 下改为「预览 → 确认 → 执行 → 总结」流程，非 TTY 保持纯 JSON 输出。 开源规范 ：补充官网路线图/更新日志与交互式安装/更新/卸载体验的规范条款。 站内文档中心 ：新增双语教程（TUTORIALS.md）、FAQ（FAQ.md）与零依赖 Markdown 阅读器（#doc/<slug> 深链、目录、代码复制、图片放大），README / LICENSE / ROADMAP / CHANGELOG / 发版指南均可站内阅读。 在线留言与访问统计 ：留言板读取真实 GitHub Issues（guestbook 标签），发布走预填 Issue；页脚接入 Vercount 主备端点的聚合访问计数，两端不可用时明确降级为 —。 文档质量门禁 ：新增 docs:health（i18n 对齐、DOM 契约、CLI 命令契约、教程四要素、发版同步、清单哈希），build 自动预渲染文档，release:check 与发版流程强制校验。",
           "platforms": [
             "antigravity",
@@ -768,7 +793,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "English",
-          "headingIndex": 13,
+          "headingIndex": 15,
           "text": "Cross-host audit, source attribution & tool filtering (Phase 2) : extended TurnAuditStore audit receipts (tool name, channel, duration, status, and host/channel rollups), normalized sourceAgent across Claude Code / Antigravity / DSH / Orca / Studio / CLI, propagated --agent and MEMLOOM SOURCE AGENT across host configs (fixing an Antigravity install overwrite bug in mcp config.json), hid APP ONLY tools on non-MCP-Apps hosts, and added host activity cards plus host/channel/operation filters in Studio Inspector. Website : added Roadmap and Changelog sections with bilingual content driven by a single docs/releases.js data file. Roadmap sync : the roadmap now renders a Delivered block and both the site and ROADMAP.md mark the current mainline batch (docs search, offline bundle manifest) as shipped. Docs search : pure-front-end full-text search across 90 sections of six documents (tutorials, FAQ, README, roadmap, changelog, release guide), with AND keywords + highlighting, 13-platform and version filters, idle/empty states, and #doc/<slug> <index> deep links that scroll the reader to the matching heading. Offline bundle manifest & verification hints : npm run package:release emits a deterministic manifest.json next to SHA256SUMS.txt (version, tag, and per-ZIP platform, file name, byte size and SHA-256); install.sh / install.ps1 verify size and hash before extracting in --zip, --offline-dir and online modes, aborting on tampered, incomplete or unlisted archives with sha256sum -c / Get-FileHash / certutil -hashfile hints and a re-download URL, while falling back to SHA256SUMS.txt f",
           "platforms": [
             "antigravity",
@@ -780,7 +805,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "中文",
-          "headingIndex": 15,
+          "headingIndex": 17,
           "text": "新增 Orca v2 原生侧边栏面板插件 （orca 平台，随 install-plugin orca 安装），修复 Studio 空闲竞态。 新增零依赖 13 Agent 交互式安装向导 （memloom setup）与 install.ps1 / install.sh 交互式多选菜单。 Studio v5.8 ：ETag ifNoneMatch 增量同步 + 分区缓存、VirtualList 虚拟列表、分屏 Markdown 编辑器、批量操作与窄窗适配。 Studio v5.7 ：固定顶栏交互、Skill Market 2.0、批量自愈与面板布局打磨。 官网版本占位符 [data-version] 全量绑定 package.json，截图更新为 6 张实机图版。",
           "platforms": [
             "orca"
@@ -792,7 +817,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "English",
-          "headingIndex": 16,
+          "headingIndex": 18,
           "text": "Added the Orca v2 native sidebar panel plugin (orca platform via install-plugin orca) and fixed a Studio idle race. Added a zero-dependency 13-agent interactive setup wizard (memloom setup) plus interactive multi-select menus in install.ps1 / install.sh. Studio v5.8 : ETag ifNoneMatch incremental sync with section cache, VirtualList, split Markdown editor, batch operations and narrow-pane polish. Studio v5.7 : fixed-shell sticky toolbars, Skill Market 2.0, batch self-healing and layout refinements. Bound every [data-version] placeholder on the website to package.json and refreshed the six Studio plates.",
           "platforms": [
             "orca"
@@ -804,7 +829,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "中文",
-          "headingIndex": 18,
+          "headingIndex": 20,
           "text": "对齐 DSH Cordis webServer 扩展方式，补全错误详情。 修正 Magpie 页面标题与启动器超时处理。",
           "platforms": [
             "dsh",
@@ -814,7 +839,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "English",
-          "headingIndex": 19,
+          "headingIndex": 21,
           "text": "Aligned the DSH Cordis webServer extension contract and surfaced richer error details. Fixed the Magpie page title and launcher timeout handling.",
           "platforms": [
             "dsh",
@@ -824,7 +849,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "中文",
-          "headingIndex": 21,
+          "headingIndex": 23,
           "text": "接入 DSH 桌面 profile、Magpie npm 规格与 OpenCode 插件数组，ZCode 安装改为非覆盖式复制。 发版脚本保留完整 TTY 以支持 npm 网页 2FA，自动继承 Windows 代理并增加幂等重试。",
           "platforms": [
             "zcode",
@@ -836,7 +861,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "English",
-          "headingIndex": 22,
+          "headingIndex": 24,
           "text": "Wired the DSH desktop profile, Magpie npm spec and OpenCode plugin array; ZCode installs now copy without clobbering existing files. Release scripts keep a full TTY for npm web 2FA, inherit the Windows proxy and retry idempotently.",
           "platforms": [
             "zcode",
@@ -848,56 +873,56 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "中文",
-          "headingIndex": 24,
+          "headingIndex": 26,
           "text": "根包双兼容与 9 个独立作用域平台插件包拆分发布。 README 收敛为中文主文档 + 英文镜像，恢复 Star History 图表。",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "English",
-          "headingIndex": 25,
+          "headingIndex": 27,
           "text": "Shipped the dual-compatible root package plus nine independent scoped platform plugin packages. Collapsed the Chinese README to one source of truth with an English mirror and restored the Star History chart.",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "中文",
-          "headingIndex": 27,
+          "headingIndex": 29,
           "text": "协议升级为 Memloom Community License v2.0 （制品免费含商用 / 源码商用付费双轨）。 官网重建为「Loom Archive / 织机档案」设计语言，零构建、中英双语、深浅主题。 补充 X、哔哩哔哩、微信公众号「鸿枫技术栈」二维码与作者联系方式。",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "English",
-          "headingIndex": 28,
+          "headingIndex": 30,
           "text": "Relicensed under Memloom Community License v2.0 (free artifacts including commercial use / paid commercial source use). Rebuilt the site in the \"Loom Archive\" design language: zero-build, bilingual, light and dark themes. Added X, Bilibili and the 鸿枫技术栈 WeChat Official Account QR code plus author contacts.",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "中文",
-          "headingIndex": 30,
+          "headingIndex": 32,
           "text": "新增双轨发版脚本（npm 浏览器授权发布 + GitHub Releases 离线 ZIP / .tgz）。 官网新增 6 张 Studio 实机图版与 4 种安装方式（npx / npm / 离线 ZIP / 源码），修复二维码展示。",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "English",
-          "headingIndex": 31,
+          "headingIndex": 33,
           "text": "Added dual-track release scripts (npm browser-auth publishing + GitHub Releases offline ZIP / .tgz). Added six Studio plates and four install modes (npx / npm / offline ZIP / source) to the site and fixed QR rendering.",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "中文",
-          "headingIndex": 33,
+          "headingIndex": 35,
           "text": "首个 v5 正式版：Preact Studio、12 Agent 插件矩阵、自动更新中心、纯文件分层记忆引擎与 MCP 服务。 原生多平台分发：GitHub Releases、根插件清单与独立作用域 npm 包。",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "English",
-          "headingIndex": 34,
+          "headingIndex": 36,
           "text": "First v5 stable release: Preact Studio, 12-agent plugin matrix, Auto-Update Center, pure-file tiered memory engine and MCP server. Native multi-platform distribution: GitHub Releases, root plugin manifests and scoped npm packages.",
           "platforms": [],
           "versions": []
@@ -906,7 +931,7 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "release",
-      "hash": "ddcc695defac2a1b2ab99ec115f1434dc7f4d903310b728fa1d5dac063b2dd23",
+      "hash": "6bdfd354ee392d1b6d390a436b48f5e95af555461717a829d0d6cee02b004428",
       "titleZh": "发版指南",
       "titleEn": "Release guide",
       "sections": [
@@ -970,7 +995,7 @@ window.MEMLOOM_DOC_SEARCH = {
         {
           "heading": "双托管部署（GitHub Pages + Cloudflare / 自定义域名）",
           "headingIndex": 7,
-          "text": "遵循开源规范 R12：静态官网同时支持 GitHub Pages 托管 与 Cloudflare 直接部署 + 自定义域名 ，并由同一脚本联动两端。 本项目 Cloudflare 主站域名为 memloom.hongmaple.top（根域 hongmaple.top 已是「鸿枫官网」，故使用独立子域）；GitHub Pages 镜像保持 https://hongmaple0820.github.io/memloom/，同一域名不可同时绑到两端。 先初始化 Cloudflare Secrets（仅一次；终端隐藏输入 API Token） pwsh -File <项目根>\\scripts\\setup-secrets.cmd --dry-run pwsh -File <项目根>\\scripts\\setup-secrets.cmd 预演双端部署（不执行外部命令） node <项目根>\\scripts\\deploy-site.mjs --target both --domain memloom.hongmaple.top --dry-run 正式双端部署：Cloudflare 绑定自定义域名，GitHub Pages 触发 pages.yml node <项目根>\\scripts\\deploy-site.mjs --target both --domain memloom.hongmaple.top 一键完成「发版 + 双托管部署」（失败即中止，不会带病上线） powershell -File <项目根>\\release-and-deploy.ps1 -Mode split -Version patch -Domain memloom.hongmaple.top 本机实测命令对照（工具链版本差异）：wrangler v4 已移除 pages domain add，静态目录直传用 wrangler pages deploy docs --project-name=memloom --branch=main；绑定域名用 cf pages projects domains create memloom --name memloom.hongmaple.top；DNS 用 cf dns records create --zone hongmaple.top --body '{\"type\":\"CNAME\",\"name\":\"memloom.hongmaple.top\",\"content\":\"memloom.pages.dev\",\"proxied\":true,\"ttl\":1}'。部署脚本已据此兼容处理。 --target github-pages cloudflare both：通道选择；只部署 GitHub Pages 时可用 --domain 直接写 docs/CNAME，双端时 --domain 专指 Cloudflare 主站，GitHub Pages 镜像可用 --pages-domain 单独指定。 Cloudflare 工具红线：项目根无 wrangler.toml / wrangler.jsonc 时脚本使用 cf CLI；仅有 Wrangler 配置时才使用 wrangler。 自定义域名 DNS：CNAME 指向 Cloudflare Pages 项目，Proxy On，SSL Full (strict)；CI 中可通过仓库变量 CLOUDFLARE PAGES DOMAIN 自动执行 pages domain add。 部署后脚本会核验目标 HTTPS URL 返回 200；失败立即报错，不使用静默跳过。 Secrets 初始化脚本需本机已登录 GitHub（GCM / gh auth login）并对仓库有 admin 权限；Cloudfl",
+          "text": "遵循开源规范 R12：静态官网同时支持 GitHub Pages 托管 与 Cloudflare 直接部署 + 自定义域名 ，并由同一脚本联动两端。 本项目 Cloudflare 主站域名为 memloom.hongmaple.top（根域 hongmaple.top 已是「鸿枫官网」，故使用独立子域）；GitHub Pages 镜像保持 https://hongmaple0820.github.io/memloom/，同一域名不可同时绑到两端。 先初始化 Cloudflare Secrets（仅一次） Token 来源：优先读当前终端环境变量 CLOUDFLARE API TOKEN / CLOUDFLARE ACCOUNT ID（零交互、不回显、不进命令行参数）； 未设置 Token 时才回退终端隐藏输入粘贴；如需强制隐藏输入覆盖环境变量，加 --prompt。 pwsh -File <项目根>\\scripts\\setup-secrets.cmd --dry-run pwsh -File <项目根>\\scripts\\setup-secrets.cmd 强制隐藏输入示例：pwsh -File <项目根>\\scripts\\setup-secrets.cmd --prompt 预演双端部署（不执行外部命令） node <项目根>\\scripts\\deploy-site.mjs --target both --domain memloom.hongmaple.top --dry-run 正式双端部署：Cloudflare 绑定自定义域名，GitHub Pages 触发 pages.yml node <项目根>\\scripts\\deploy-site.mjs --target both --domain memloom.hongmaple.top 一键完成「发版 + 双托管部署」（失败即中止，不会带病上线） powershell -File <项目根>\\release-and-deploy.ps1 -Mode split -Version patch -Domain memloom.hongmaple.top 本机实测命令对照（工具链版本差异）：wrangler v4 已移除 pages domain add，静态目录直传用 wrangler pages deploy docs --project-name=memloom --branch=main；绑定域名用 cf pages projects domains create memloom --name memloom.hongmaple.top；DNS 用 cf dns records create --zone hongmaple.top --body '{\"type\":\"CNAME\",\"name\":\"memloom.hongmaple.top\",\"content\":\"memloom.pages.dev\",\"proxied\":true,\"ttl\":1}'。部署脚本已据此兼容处理。 --target github-pages cloudflare both：通道选择；只部署 GitHub Pages 时可用 --domain 直接写 docs/CNAME，双端时 --domain 专指 Cloudflare 主站，GitHub Pages 镜像可用 --pages-domain 单独指定。 Cloudflare 工具红线：项目根无 wrangler.toml / wrangler.jsonc 时脚本使用 cf CLI；仅有 Wrangler 配置时才使用 wrangler。 自定义域名 DNS：CNAME 指向 Cloudflare Pages 项目，Proxy On，SSL Full (st",
           "platforms": [],
           "versions": []
         }

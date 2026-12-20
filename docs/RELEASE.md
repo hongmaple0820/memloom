@@ -104,9 +104,12 @@ E:\project\maple\memloom\release.ps1 -Retag -DirectGh
 本项目 Cloudflare 主站域名为 `memloom.hongmaple.top`（根域 `hongmaple.top` 已是「鸿枫官网」，故使用独立子域）；GitHub Pages 镜像保持 `https://hongmaple0820.github.io/memloom/`，同一域名不可同时绑到两端。
 
 ```powershell
-# 先初始化 Cloudflare Secrets（仅一次；终端隐藏输入 API Token）
+# 先初始化 Cloudflare Secrets（仅一次）
+# Token 来源：优先读当前终端环境变量 CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID（零交互、不回显、不进命令行参数）；
+# 未设置 Token 时才回退终端隐藏输入粘贴；如需强制隐藏输入覆盖环境变量，加 --prompt。
 pwsh -File <项目根>\scripts\setup-secrets.cmd --dry-run
 pwsh -File <项目根>\scripts\setup-secrets.cmd
+# 强制隐藏输入示例：pwsh -File <项目根>\scripts\setup-secrets.cmd --prompt
 
 # 预演双端部署（不执行外部命令）
 node <项目根>\scripts\deploy-site.mjs --target both --domain memloom.hongmaple.top --dry-run
@@ -125,5 +128,6 @@ powershell -File <项目根>\release-and-deploy.ps1 -Mode split -Version patch -
 - 自定义域名 DNS：CNAME 指向 Cloudflare Pages 项目，Proxy On，SSL `Full (strict)`；CI 中可通过仓库变量 `CLOUDFLARE_PAGES_DOMAIN` 自动执行 `pages domain add`。
 - 部署后脚本会核验目标 HTTPS URL 返回 200；失败立即报错，不使用静默跳过。
 - Secrets 初始化脚本需本机已登录 GitHub（GCM / `gh auth login`）并对仓库有 admin 权限；Cloudflare API Token 最小权限为 `Account → Cloudflare Pages → Edit` + `Account → Account Settings → Read`，若要脚本管理 DNS 再勾选 `Zone → DNS → Edit` + `Zone → Zone → Read`。
+- Token / Account ID 来源优先级：Token 为环境变量 `CLOUDFLARE_API_TOKEN` > 隐藏输入（`--prompt` 可强制走隐藏输入）；Account ID 为 `--account-id` > 环境变量 `CLOUDFLARE_ACCOUNT_ID` > 校验 Token 后自动获取。环境变量方式专用于解决「工具进程与用户终端会话隔离、取不到 Token」的场景；脚本摘要会回显 `tokenSource` / `accountSource` 便于审计，但绝不回显 Token 值。
 - GitHub Actions：推送 `main` 且 `docs/**` 有变更时同时触发 `.github/workflows/pages.yml` 与 `.github/workflows/deploy-cloudflare-pages.yml`；后者缺少 Secrets 会直接失败，避免「显示跳过但实际没发」。
 - CI-First：发版先本地轻量预检 → 推 `main` 与 `v<ver>` Tag 触发 Actions → `split` / `github` 模式默认等待 CI → 拉取 `SHA256SUMS.txt` 核验 15 项必需资产 → 全部绿灯后才发布 npm；应急可显式传 `--no-wait-ci` / `--skip-release-verify`（PowerShell 为 `-NoWaitCi` / `-SkipReleaseVerify`）。
