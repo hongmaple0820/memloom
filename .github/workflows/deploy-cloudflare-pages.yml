@@ -56,8 +56,13 @@ jobs:
             -H "Content-Type: application/json" \
             --data "{\"name\":\"$CF_DOMAIN\"}" \
             "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/pages/projects/memloom/domains")
-          # 已绑定时 API 返回冲突也视为成功（幂等）。
+          # 幂等：已绑定时 Cloudflare 可能返回 409，或返回 400 + code 8000018
+          # （"You have already added this custom domain"）。两种情况都算成功。
           if [ "$code" != "200" ] && [ "$code" != "409" ]; then
+            if [ "$code" = "400" ] && grep -Eq '"code"[[:space:]]*:[[:space:]]*8000018|already (been )?added' /tmp/cf-domain.json; then
+              echo "Custom domain $CF_DOMAIN already bound (HTTP $code / code 8000018) — treated as success"
+              exit 0
+            fi
             echo "::error::绑定自定义域名失败 (HTTP $code)：$(cat /tmp/cf-domain.json)"
             exit 1
           fi
