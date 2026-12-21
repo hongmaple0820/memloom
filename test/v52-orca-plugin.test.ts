@@ -16,6 +16,7 @@ import {
   inspectAllPlugins,
   installPlatformPlugin,
   MemloomEngine,
+  resolveStableNodeBinary,
   uninstallPlatformPlugin,
   type OrcaPluginApi,
 } from "../src/index.js";
@@ -165,7 +166,10 @@ describe("Memloom v5.2: Orca Native Sidebar Panel, Trusted-Worker RPC & Plugin B
         contributes?: { mcpServers?: Array<{ name?: string; command?: string; args?: string[] }> };
       };
       const serverEntry = installedManifest.contributes?.mcpServers?.find((s) => s.name === "memloom");
-      assert.equal(serverEntry?.command, process.execPath);
+      // The installer pins a *stable* Node binary: embedded IDE/agent runtimes
+      // (e.g. ~/.workbuddy-ai/binaries/node/...) are rewritten to a PATH node so
+      // the connector keeps working after a host update.
+      assert.equal(serverEntry?.command, resolveStableNodeBinary(process.execPath));
       assert.ok(serverEntry?.args?.[0]?.endsWith("memloom-mcp.mjs"));
 
       const detected = detectInstalledAgents(home).find((a) => a.id === "orca");

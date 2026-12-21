@@ -1,0 +1,68 @@
+<!-- Memloom Studio boot splash — single source, injected into every panel entry by scripts/build-ui.mjs & scripts/build-plugin.mjs -->
+<div id="memloom-boot" class="ml-boot" role="status" aria-live="polite" aria-busy="true"
+     aria-label="Memloom Studio 正在载入 / Memloom Studio is loading">
+  <div class="ml-boot-aurora" aria-hidden="true">
+    <span class="ml-boot-orb ml-boot-orb-a"></span>
+    <span class="ml-boot-orb ml-boot-orb-b"></span>
+    <span class="ml-boot-grid"></span>
+  </div>
+
+  <div class="ml-boot-card">
+    <div class="ml-boot-head">
+      <div class="ml-boot-logo" aria-hidden="true">
+        <span class="ml-boot-ring"></span>
+        <svg viewBox="0 0 28 28" width="34" height="34">
+          <defs>
+            <linearGradient id="ml-boot-s" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#0f766e" />
+              <stop offset="100%" stop-color="#4338ca" />
+            </linearGradient>
+          </defs>
+          <rect width="28" height="28" rx="8" fill="url(#ml-boot-s)" />
+          <path d="M6 9 C11 9, 11 14, 14 14 C17 14, 17 9, 22 9" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" />
+          <path d="M6 19 C11 19, 11 14, 14 14 C17 14, 17 19, 22 19" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" />
+          <circle cx="14" cy="14" r="2.6" fill="#5eead4" />
+        </svg>
+      </div>
+      <div class="ml-boot-titles">
+        <p class="ml-boot-brand">Memloom <span class="ml-boot-ver" data-ml-boot="ver">Studio</span></p>
+        <p class="ml-boot-tag" data-ml-boot="tagline">本地优先 · 分层认知与程序性记忆 OS</p>
+      </div>
+    </div>
+
+    <div class="ml-boot-skel" aria-hidden="true">
+      <div class="ml-boot-rail">
+        <span class="ml-boot-skel-brand"></span>
+        <span class="ml-boot-skel-nav"></span>
+        <span class="ml-boot-skel-nav"></span>
+        <span class="ml-boot-skel-nav"></span>
+        <span class="ml-boot-skel-nav short"></span>
+      </div>
+      <div class="ml-boot-stage">
+        <div class="ml-boot-skel-bar"><span></span><span></span><span class="pill"></span></div>
+        <div class="ml-boot-skel-grid">
+          <span class="ml-boot-skel-card"></span>
+          <span class="ml-boot-skel-card"></span>
+          <span class="ml-boot-skel-card"></span>
+          <span class="ml-boot-skel-card"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="ml-boot-progress">
+      <div class="ml-boot-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="ml-boot-progress">
+        <i class="ml-boot-bar-fill" id="ml-boot-fill"></i>
+      </div>
+      <div class="ml-boot-meta">
+        <span class="ml-boot-status" id="ml-boot-status" data-ml-boot="status">初始化记忆引擎…</span>
+        <span class="ml-boot-pct" id="ml-boot-pct">0%</span>
+      </div>
+    </div>
+
+    <div class="ml-boot-foot">
+      <span class="ml-boot-hint" data-ml-boot="hint">首次启动稍慢，可随时跳过</span>
+      <button id="ml-boot-skip" type="button" class="ml-boot-skip" data-ml-boot="skip"
+              aria-label="跳过开机动画 / Skip boot animation">跳过</button>
+    </div>
+  </div>
+</div>

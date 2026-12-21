@@ -35,9 +35,11 @@ async function buildUi() {
 
   const cssCode = fs.readFileSync(path.join(uiDir, "workbench.css"), "utf8");
   const htmlTemplate = fs.readFileSync(path.join(uiDir, "workbench.html"), "utf8");
+  const bootSplash = fs.readFileSync(path.join(uiDir, "boot-splash.html"), "utf8").trim();
 
   // Use function replacers so special $ sequences in minified JS are preserved literally
   const finalHtml = htmlTemplate
+    .replace("<!--__MEMLOOM_BOOT__-->", () => bootSplash)
     .replace("/*__MEMLOOM_CSS__*/", () => cssCode)
     .replace("/*__MEMLOOM_JS__*/", () => jsCode);
 

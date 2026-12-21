@@ -28,6 +28,8 @@ import {
 import { CommandPalette } from "./components/CommandPalette.js";
 import { ErrorBoundary } from "./components/ErrorBoundary.js";
 import { Icon } from "./components/Icon.js";
+import { StudioSkeleton } from "./components/StudioSkeleton.js";
+import { markAppReady } from "./boot.js";
 import { VersionDialog } from "./components/VersionDialog.js";
 import { CompositionView } from "./views/CompositionView.js";
 import { InspectorView } from "./views/InspectorView.js";
@@ -122,6 +124,11 @@ export function App() {
     const timer = window.setTimeout(() => setToast(null), 4200);
     return () => window.clearTimeout(timer);
   }, [toast]);
+
+  // Dismiss the boot splash once the first dashboard snapshot (or cache) is ready.
+  useEffect(() => {
+    if (data) markAppReady();
+  }, [data]);
 
   // Apply theme cleanly
   useEffect(() => {
@@ -1041,7 +1048,7 @@ export function App() {
           {!data ? (
             <div class="view-shell">
               <div class="view-scroll">
-                <div class="empty-box">{t("loading")}</div>
+                <StudioSkeleton t={t} />
               </div>
             </div>
           ) : (

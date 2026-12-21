@@ -20,6 +20,15 @@ function copyRecursive(src, dst) {
   }
 }
 
+/** 面板 HTML 模板：注入 shared boot splash，保证 magpie / orca 页与单文件 workbench 一致。 */
+function writePanelHtml(templateRel, destPath) {
+  const template = fs.readFileSync(path.join(rootDir, "ui", templateRel), "utf8");
+  const bootSplash = fs.readFileSync(path.join(rootDir, "ui", "boot-splash.html"), "utf8").trim();
+  const html = template.replace("<!--__MEMLOOM_BOOT__-->", () => bootSplash);
+  fs.mkdirSync(path.dirname(destPath), { recursive: true });
+  fs.writeFileSync(destPath, html, "utf8");
+}
+
 const ESM_CJS_BANNER = `import { createRequire as __memloomCreateRequire } from "node:module";
 const require = __memloomCreateRequire(import.meta.url);`;
 
@@ -508,7 +517,7 @@ async function buildPluginBundle() {
   });
   const magpiePageDir = path.join(magpieOutDir, "page");
   fs.mkdirSync(magpiePageDir, { recursive: true });
-  fs.copyFileSync(path.join(rootDir, "ui", "magpie-page.html"), path.join(magpiePageDir, "index.html"));
+  writePanelHtml("magpie-page.html", path.join(magpiePageDir, "index.html"));
   fs.copyFileSync(path.join(rootDir, "dist", "ui", "workbench.css"), path.join(magpiePageDir, "style.css"));
   fs.copyFileSync(path.join(rootDir, "dist", "ui", "workbench.js"), path.join(magpiePageDir, "app.js"));
   fs.copyFileSync(path.join(rootDir, "ui", "magpie-icon.svg"), path.join(magpiePageDir, "icon.svg"));
@@ -581,7 +590,7 @@ async function buildPluginBundle() {
   });
   const orcaPanelDir = path.join(orcaOutDir, "panel");
   fs.mkdirSync(orcaPanelDir, { recursive: true });
-  fs.copyFileSync(path.join(rootDir, "ui", "orca-panel.html"), path.join(orcaPanelDir, "index.html"));
+  writePanelHtml("orca-panel.html", path.join(orcaPanelDir, "index.html"));
   fs.copyFileSync(path.join(rootDir, "dist", "ui", "workbench.css"), path.join(orcaPanelDir, "style.css"));
   fs.copyFileSync(path.join(rootDir, "dist", "ui", "workbench.js"), path.join(orcaPanelDir, "app.js"));
   writeJson(path.join(orcaOutDir, "orca-plugin.json"), {

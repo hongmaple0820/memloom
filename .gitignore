@@ -10,6 +10,9 @@ Thumbs.db
 coverage/
 tmp/
 
+# Local verification artifacts (headless screenshots, throwaway browser profiles)
+.logs/
+
 # Orca per-workspace local Docker environment: machine-local state and SSH keys
 scripts/orca-vm/docker-state.json
 scripts/orca-vm/ssh/

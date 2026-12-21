@@ -676,7 +676,7 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "changelog",
-      "hash": "659a21cfb61e5d318efe54c2f8954add5742f74fc512b9d2d0a950bb86d199d3",
+      "hash": "8d3f2b37f779c28fec9d1976f2b812b37252b0c45cfac2b60824365f73f309ce",
       "titleZh": "版本更新说明",
       "titleEn": "Changelog",
       "sections": [
@@ -690,8 +690,11 @@ window.MEMLOOM_DOC_SEARCH = {
         {
           "heading": "中文",
           "headingIndex": 2,
-          "text": "Secrets 初始化支持环境变量 Token ：setup-secrets.mjs 现在优先读取当前终端环境变量 CLOUDFLARE API TOKEN（零交互、不回显、不进命令行参数），未设置时才回退隐藏输入；新增 --prompt 强制隐藏输入覆盖环境变量，Account ID 按 --account-id > CLOUDFLARE ACCOUNT ID > 自动获取排列。摘要回显 tokenSource / accountSource 便于审计，但绝不回显 Token 值。解决工具进程与用户终端会话隔离时取不到 Token 的实际问题（对齐开源规范 v2.8）。",
-          "platforms": [],
+          "text": "面板开机动效与骨架屏过渡 ：新增共享片段 ui/boot-splash.html，由 build-ui.mjs 与 build-plugin.mjs 统一注入到 全部宿主面板入口 （单文件 Studio、Magpie page/、Orca panel/，以及 9 个平台包内的 ui/workbench.html），避免三处模板各自漂移。开机动画最短展示 5 秒（MIN VISIBLE MS = 5000），支持「跳过」按钮、点击卡片外、Esc 三种立即跳过方式，进度条渐进 + 状态文案轮播（中英双语，跟随面板语言）；满 5 秒无条件交接给骨架屏 StudioSkeleton（治理栏 + 工具条 + 卡片网格 + 行占位），因此数据慢时也不会看到空框闪烁或面板卡死。prefers-reduced-motion 下动画全部关闭并瞬时收尾，窄屏（≤520px）紧凑布局；标记缺失的旧缓存 HTML 会自动补建最小 splash 保持向后兼容。新增 test/v67-boot-splash.test.ts 锁定该契约（同源片段、占位符注入、5 秒下限、跳过路径、骨架屏、减动效降级、产物自包含无残留占位符）。 Secrets 初始化支持环境变量 Token ：setup-secrets.mjs 现在优先读取当前终端环境变量 CLOUDFLARE API TOKEN（零交互、不回显、不进命令行参数），未设置时才回退隐藏输入；新增 --prompt 强制隐藏输入覆盖环境变量，Account ID 按 --account-id > CLOUDFLARE ACCOUNT ID > 自动获取排列。摘要回显 tokenSource / accountSource 便于审计，但绝不回显 Token 值。解决工具进程与用户终端会话隔离时取不到 Token 的实际问题（对齐开源规范 v2.8）。",
+          "platforms": [
+            "magpie",
+            "orca"
+          ],
           "versions": [
             "2.8"
           ]
@@ -699,11 +702,12 @@ window.MEMLOOM_DOC_SEARCH = {
         {
           "heading": "English",
           "headingIndex": 3,
-          "text": "Secrets bootstrap reads Token from env : setup-secrets.mjs now prefers the current terminal's CLOUDFLARE API TOKEN env var (zero-interaction, no echo, never in argv), falling back to hidden input only when unset; added --prompt to force hidden input over the env var, and Account ID precedence of --account-id > CLOUDFLARE ACCOUNT ID > auto-detect. The summary echoes tokenSource / accountSource for audit but never the Token value. This fixes the real-world case where a tool process cannot reach the user's terminal-scoped Token (aligned with open-source spec v2.8).",
-          "platforms": [],
-          "versions": [
-            "2.8"
-          ]
+          "text": "Panel boot splash & skeleton hand-off : added a single shared fragment ui/boot-splash.html, injected by build-ui.mjs and build-plugin.mjs into every host panel entry (single-file Studio, Magpie page/, Orca panel/, plus the ui/workbench.html inside all 9 platform bundles) so the three templates can no longer drift apart. The splash shows for at least 5 seconds (MIN VISIBLE MS = 5000), can be skipped at any time (skip button, click outside the card, Esc), animates progress with rotating bilingual status copy that follows the panel locale, and — once the minimum elapses — always hands off to the StudioSkeleton (governance bar, toolbar, card grid, row placeholders), so a slow first snapshot never leaves an empty frame or a frozen panel. prefers-reduced-motion disables every animation and finishes instantly, narrow screens (≤520px) get a compact layout, and stale cached HTML without the marker builds a minimal fallback splash for backwards compatibility. Added test/v67-boot-splash.test.ts to lock the contract (single source, placeholder injection, 5s floor, skip paths, skeleton, reduced-motion fallback, self-contained artifacts with no leftover placeholders). Secrets bootstrap reads Token from env : setup-secrets.mjs now prefers the current terminal's CLOUDFLARE API TOKEN env var (zero-interaction, no echo, never in argv), falling back to hidden input only when unset; added --prompt to force hidden input over the env var, and Account ID precedence of --account-id > CLOUDFLARE ACCOUNT ID > auto-detect. The summary echoes tokenSource / accountSource for audit but never the Token v",
+          "platforms": [
+            "magpie",
+            "orca"
+          ],
+          "versions": []
         },
         {
           "heading": "中文",
