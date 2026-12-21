@@ -9,6 +9,8 @@
 > **更新日志：** [CHANGELOG.md](CHANGELOG.md) · [主站 #changelog](https://memloom.hongmaple.top/#changelog) · **更新路线图：** [ROADMAP.md](ROADMAP.md) · [主站 #roadmap](https://memloom.hongmaple.top/#roadmap)
 > **教程：** [TUTORIALS.md](TUTORIALS.md) · [主站 #learn](https://memloom.hongmaple.top/#learn) · **常见问题：** [FAQ.md](FAQ.md) · [主站 #faq](https://memloom.hongmaple.top/#faq) · **站内文档 / 留言：** [主站 #guestbook](https://memloom.hongmaple.top/#guestbook)
 
+**本期赞助商：** [OpenDesign](https://go.open-design.ai/?utm_source=affiliate&utm_medium=creator&utm_campaign=affiliate_evergreen&utm_content=aff_097&ref=899f3749b63f4190961a5d37396e860a) —— 把设计稿交给已经在用的编码 Agent（20+ 宿主 · 150+ 开源设计系统 · Apache-2.0 · 桌面端免费）。作者自己在用的工具，[上榜原则与返佣说明](https://memloom.hongmaple.top/#patrons)。
+
 ## Memloom Studio v5.8 核心界面一览
 
 ### 1. 可组合记忆系统面板（Composable Memory Board）
@@ -282,6 +284,18 @@ npm 包（`@hongmaple0820/memloom`）、GitHub Release 离线包、插件包，*
 ---
 
 ## 知识星球与自愿赞赏
+
+### 🧰 本期赞助商：OpenDesign
+
+如果你已经在用 Claude Code、Codex、Cursor 这类编码 Agent，OpenDesign 值得花十分钟试一下：它把你的 Agent 直接变成设计工具——挑一套设计系统，描述要做的页面，Agent 就往项目里写出可交互的 HTML 原型；预览、拖拽微调、导出 HTML / PDF / PNG，再交回工程继续写。
+
+- 接 Claude Code、Codex、Cursor、Gemini 等 **20+ 编码 Agent**，不用换现有工作流
+- **150+ 开源设计系统**，品牌色、字体、间距一次带进原型、页面和 slides
+- Apache-2.0 开源、桌面端免费；用本地 Agent 或自带 Key 就能起步，不登录也行
+
+👉 **[打开 OpenDesign](https://go.open-design.ai/?utm_source=affiliate&utm_medium=creator&utm_campaign=affiliate_evergreen&utm_content=aff_097&ref=899f3749b63f4190961a5d37396e860a)** · 官网 <https://open-design.ai/> · [赞助名录与上榜原则](https://memloom.hongmaple.top/#patrons)
+
+> 透明说明：这是赞助位，上方第一个链接是返佣链接（你按原价购买，我们拿一点分成，不额外收你钱）。Memloom 只挂自己真在用的工具；赞助不进入产品代码，也不改变开源协议、路线图或技术选型。
 
 ### 🪐 知识星球（¥99/年）
 

@@ -63,6 +63,26 @@
     </div>
   </header>
 
+  <!-- 01b SPONSOR STRIP — one rotated line, editorial rather than billboard.
+       Entries come from docs/sponsors.js; nothing is fetched at runtime. -->
+  <aside class="patron-strip" id="patronStrip" aria-label="Sponsor of this project" data-i18n-aria-label="patronStripAria">
+    <div class="wrap patron-strip-inner">
+      <span class="patron-strip-k mono" data-i18n="patronStripK">Sponsor</span>
+      <a class="patron-strip-link" id="patronStripLink" href="#patrons" aria-label="Sponsor" data-i18n-aria-label="patronStripLinkAria">
+        <strong class="patron-strip-name" id="patronStripName">OpenDesign</strong>
+        <span class="patron-strip-text" id="patronStripText">150+ design systems · local desktop app · Apache-2.0</span>
+        <span class="patron-strip-arrow mono" aria-hidden="true">&#8594;</span>
+      </a>
+      <span class="patron-strip-meta">
+        <span class="patron-strip-dots" id="patronStripDots" aria-hidden="true"></span>
+        <a class="patron-strip-more mono" href="#patrons" data-i18n="patronStripMore">All patrons</a>
+        <button class="patron-strip-close" id="patronStripClose" type="button"
+          title="Hide the sponsor strip" aria-label="Hide the sponsor strip"
+          data-i18n-title="patronStripCloseAria" data-i18n-aria-label="patronStripCloseAria">&#215;</button>
+      </span>
+    </div>
+  </aside>
+
   <main id="main">
 
     <!-- 02 HERO -->
@@ -840,12 +860,69 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
       </div>
     </section>
 
-    <!-- 13 FAQ -->
-    <section class="sec" id="faq">
+    <!-- 13 PATRONS — sponsor wall. Rendered from docs/sponsors.js; the static
+         card below is the no-JS / crawler fallback and shares the same data. -->
+    <section class="sec" id="patrons">
       <div class="band">
         <div class="wrap">
           <div class="sec-head">
             <span class="sec-num mono">13</span>
+            <h2 class="sec-title" data-i18n="patronsTitle">Patrons &amp; sponsored tools</h2>
+            <p class="sec-note" data-i18n="patronsSub">The tools that keep the lights on. Listed because we actually use them — never because someone bought a review.</p>
+          </div>
+        </div>
+      </div>
+      <div class="wrap sec-body">
+        <div class="layout">
+          <aside class="rail">
+            <p class="rail-k mono">SHEET 13</p>
+            <p class="rail-v" data-i18n="patronsRailV">Patrons</p>
+            <p class="rail-note mono" data-i18n="patronsRailNote">One slot per quarter. No tracking pixels, no bundled installers, no invented "partnerships".</p>
+          </aside>
+          <div class="body">
+            <div class="patron-wall" id="patronWall">
+              <article class="patron-card">
+                <div class="patron-head">
+                  <span class="patron-mark mono" aria-hidden="true">OD</span>
+                  <div class="patron-head-text">
+                    <p class="tag mono">[ SPONSOR · 2026-12 ]</p>
+                    <h3>OpenDesign</h3>
+                    <p class="patron-tagline">Design work for the coding agent you already run</p>
+                  </div>
+                </div>
+                <ul class="patron-points">
+                  <li>Plugs into Claude Code, Codex, Cursor, Gemini and 20+ other coding agents — no workflow swap.</li>
+                  <li>150+ open-source design systems carry color, type and spacing into every prototype, page and deck.</li>
+                  <li>Keep editing after it generates: drag, resize, retype, then export HTML / PDF / PNG.</li>
+                  <li>Apache-2.0 and free on the desktop: start with a local agent or your own API key, no account.</li>
+                </ul>
+                <div class="patron-actions">
+                  <a class="btn btn-primary" href="https://go.open-design.ai/?utm_source=affiliate&amp;utm_medium=creator&amp;utm_campaign=affiliate_evergreen&amp;utm_content=aff_097&amp;ref=899f3749b63f4190961a5d37396e860a" target="_blank" rel="sponsored noopener">Open OpenDesign</a>
+                  <span class="mono patron-url">open-design.ai</span>
+                </div>
+              </article>
+            </div>
+
+            <div class="patron-policy">
+              <h3 class="patron-policy-title" data-i18n="patronPolicyTitle">How sponsorship works here</h3>
+              <ul class="patron-policy-list" id="patronPolicyList"></ul>
+              <p class="patron-disclosure" id="patronDisclosure"></p>
+              <div class="patron-cta">
+                <a class="btn" id="patronContact" href="mailto:2496155694@qq.com?subject=Memloom%20sponsorship" data-i18n="patronCtaBtn">Ask about a sponsor slot</a>
+                <button class="btn btn-plain" id="patronStripRestore" type="button" data-i18n="patronRestore">Show the top strip again</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 14 FAQ -->
+    <section class="sec" id="faq">
+      <div class="band">
+        <div class="wrap">
+          <div class="sec-head">
+            <span class="sec-num mono">14</span>
             <h2 class="sec-title" data-i18n="faqTitle">FAQ</h2>
             <p class="sec-note" data-i18n="faqSub">Questions that come up before and after installing.</p>
           </div>
@@ -854,7 +931,7 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
       <div class="wrap sec-body">
         <div class="layout">
           <aside class="rail">
-            <p class="rail-k mono">SHEET 13</p>
+            <p class="rail-k mono">SHEET 14</p>
             <p class="rail-note" data-i18n="faqRail">Answers come from docs/guides.js; full answers open in the reader.</p>
           </aside>
           <div class="body faq" id="faqList"></div>
@@ -867,7 +944,7 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
       <div class="band">
         <div class="wrap">
           <div class="sec-head">
-            <span class="sec-num mono">14</span>
+            <span class="sec-num mono">15</span>
             <h2 class="sec-title" data-i18n="guestbookTitle">Guestbook</h2>
             <p class="sec-note" data-i18n="guestbookSub">Real messages from public GitHub Issues — read here, publish there.</p>
           </div>
@@ -876,7 +953,7 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
       <div class="wrap sec-body">
         <div class="layout">
           <aside class="rail">
-            <p class="rail-k mono">SHEET 14</p>
+            <p class="rail-k mono">SHEET 15</p>
             <p class="rail-note" data-i18n="guestbookRail">No fake seed data: nothing appears until it is submitted on GitHub.</p>
           </aside>
           <div class="body">
@@ -933,6 +1010,7 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
         <a href="#roadmap" data-i18n="navRoadmap">Roadmap</a>
         <a href="#changelog" data-i18n="navChangelog">Changelog</a>
         <button class="link-btn" type="button" data-open-doc="license" data-i18n="navLicense">License</button>
+        <a href="#patrons" data-i18n="navPatrons">Patrons</a>
         <a href="#faq" data-i18n="navFaq">FAQ</a>
         <a href="#guestbook" data-i18n="navGuestbook">Guestbook</a>
         <a href="https://scale-os.hongmaple.top/" target="_blank" rel="noopener" data-i18n="heroSiteFooter">Author website</a>
@@ -1022,6 +1100,7 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
 
   <script src="./releases.js"></script>
   <script src="./guides.js"></script>
+  <script src="./sponsors.js"></script>
   <script src="./docs-reader.js"></script>
   <script src="./docs-manifest.js"></script>
   <script src="./docs-search-index.js"></script>

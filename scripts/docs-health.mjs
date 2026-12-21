@@ -477,6 +477,112 @@ export function checkPluginReadmes(root, pkg = JSON.parse(read(root, "package.js
   return issues;
 }
 
+/** 赞助商：顶部横幅、赞助区与 README 三处同源，且必须明示返佣关系与上榜原则。 */
+export const PATRON_HTML_IDS = [
+  "patronStrip", "patronStripLink", "patronStripName", "patronStripText",
+  "patronStripDots", "patronStripClose", "patronWall", "patronPolicyList",
+  "patronDisclosure", "patronStripRestore",
+];
+export const PATRON_I18N_KEYS = [
+  "navPatrons", "patronStripK", "patronStripAria", "patronStripLinkAria",
+  "patronStripMore", "patronStripCloseAria", "patronBadge", "patronsTitle",
+  "patronsSub", "patronsRailV", "patronsRailNote", "patronPolicyTitle",
+  "patronCtaBtn", "patronRestore", "patronVisit",
+];
+export const PATRON_SCRIPT_NEEDLES = [
+  "MEMLOOM_SPONSORS", "renderPatronStrip", "renderPatronWall", "startPatronRotation",
+  "stopPatronRotation", "memloom.patronStrip", "sponsored noopener",
+  "(prefers-reduced-motion: reduce)",
+];
+
+export function validatePatrons({ html, siteJs, css, sponsors, docs }) {
+  const issues = [];
+  const h = String(html || "");
+  const js = String(siteJs || "");
+  const styles = String(css || "");
+
+  if (!h.includes('id="patrons"')) issues.push("patrons section #patrons missing");
+  for (const id of PATRON_HTML_IDS) if (!h.includes(`id="${id}"`)) issues.push(`patrons missing id:${id}`);
+  if (!h.includes('href="#patrons"')) issues.push("patrons nav/footer entry missing");
+  const sponsorsAt = h.indexOf('src="./sponsors.js"');
+  const siteAt = h.indexOf('src="./site.js"');
+  if (sponsorsAt < 0) issues.push("html missing sponsors.js");
+  else if (siteAt >= 0 && sponsorsAt > siteAt) issues.push("sponsors.js must load before site.js");
+
+  for (const needle of PATRON_SCRIPT_NEEDLES) {
+    if (!js.includes(needle)) issues.push(`site.js missing patron behavior: ${needle}`);
+  }
+  for (const key of PATRON_I18N_KEYS) {
+    const count = (js.match(new RegExp(`\\b${key}:\\s*["']`, "g")) || []).length;
+    if (count < 2) issues.push(`patrons i18n key missing in en/zh: ${key}`);
+  }
+  for (const cls of [".patron-strip {", ".patron-strip-close {", ".patron-card {"]) {
+    if (!styles.includes(cls)) issues.push(`site.css missing patron style: ${cls}`);
+  }
+
+  const patrons = sponsors && Array.isArray(sponsors.patrons) ? sponsors.patrons : [];
+  if (!patrons.length) issues.push("sponsors.js declares no patrons");
+  const disclosure = (sponsors && sponsors.disclosure) || {};
+  if (!String(disclosure.zh || "").includes("返佣")) issues.push("sponsors.js disclosure.zh must name the affiliate relationship");
+  if (!/affiliate/i.test(String(disclosure.en || ""))) issues.push("sponsors.js disclosure.en must name the affiliate relationship");
+  const principles = (sponsors && sponsors.principles) || {};
+  for (const lang of ["zh", "en"]) {
+    if (!Array.isArray(principles[lang]) || principles[lang].length < 3) {
+      issues.push(`sponsors.js principles.${lang} needs >= 3 entries`);
+    }
+  }
+  if (Array.isArray(principles.zh) && Array.isArray(principles.en) && principles.zh.length !== principles.en.length) {
+    issues.push("sponsors.js principles zh/en length drift");
+  }
+
+  patrons.forEach((patron, index) => {
+    const label = patron && patron.id ? patron.id : `patrons[${index}]`;
+    if (!patron || !patron.id || !patron.name || !patron.monogram) {
+      issues.push(`${label}: missing id/name/monogram`);
+      return;
+    }
+    if (!/^https:\/\//.test(String(patron.url || ""))) issues.push(`${label}: url must be https`);
+    if (!String(patron.domain || "")) issues.push(`${label}: missing domain label`);
+    for (const lang of ["zh", "en"]) {
+      if (!patron.tagline || !patron.tagline[lang]) issues.push(`${label}: missing tagline.${lang}`);
+      if (!patron.note || !patron.note[lang]) issues.push(`${label}: missing note.${lang}`);
+      if (!patron.cta || !patron.cta[lang]) issues.push(`${label}: missing cta.${lang}`);
+      const points = patron.points && patron.points[lang];
+      if (!Array.isArray(points) || points.length < 3) issues.push(`${label}: points.${lang} needs >= 3 entries`);
+    }
+    if (patron.points && Array.isArray(patron.points.zh) && Array.isArray(patron.points.en) &&
+      patron.points.zh.length !== patron.points.en.length) {
+      issues.push(`${label}: points zh/en length drift`);
+    }
+  });
+
+  const first = patrons[0] || {};
+  for (const [name, text] of Object.entries(docs || {})) {
+    if (!text) {
+      issues.push(`patrons missing doc: ${name}`);
+      continue;
+    }
+    if (first.url && !text.includes(first.url)) issues.push(`patrons ${name} missing sponsor link`);
+    if (!text.includes("#patrons")) issues.push(`patrons ${name} missing site section link`);
+    if (first.name && !text.includes(first.name)) issues.push(`patrons ${name} missing sponsor name`);
+    if (!/返佣|affiliate/i.test(text)) issues.push(`patrons ${name} must disclose the affiliate link`);
+  }
+  return issues;
+}
+
+export function checkPatrons(root = REPO_ROOT) {
+  return validatePatrons({
+    html: read(root, "docs/index.html"),
+    siteJs: read(root, "docs/site.js"),
+    css: read(root, "docs/site.css"),
+    sponsors: evaluateGlobal(read(root, "docs/sponsors.js"), "MEMLOOM_SPONSORS"),
+    docs: {
+      "README.md": read(root, "README.md"),
+      ".github/README.md": read(root, ".github/README.md"),
+    },
+  });
+}
+
 export function runDocsHealth(root = REPO_ROOT) {
   const pkg = JSON.parse(read(root, "package.json"));
   const siteJs = read(root, "docs/site.js");
@@ -509,6 +615,7 @@ export function runDocsHealth(root = REPO_ROOT) {
     ["guestbook-stats-contract", checkGuestbookAndStats(html, siteJs, guides)],
     ["quick-jump", checkQuickJump(html, siteJs, siteCss)],
     ["site-entries", checkSiteEntries(root)],
+    ["patrons", checkPatrons(root)],
     ["dual-deploy", checkDualDeploy(root)],
     ["plugin-readmes", checkPluginReadmes(root, pkg)],
   ];

@@ -9,6 +9,8 @@ English | [简体中文](../README.md)
 > **Changelog:** [CHANGELOG.md](../CHANGELOG.md) · [primary #changelog](https://memloom.hongmaple.top/#changelog) · **Roadmap:** [ROADMAP.md](../ROADMAP.md) · [primary #roadmap](https://memloom.hongmaple.top/#roadmap)
 > **Tutorials:** [TUTORIALS.md](../TUTORIALS.md) · [primary #learn](https://memloom.hongmaple.top/#learn) · **FAQ:** [FAQ.md](../FAQ.md) · [primary #faq](https://memloom.hongmaple.top/#faq) · **Docs & guestbook:** [primary #guestbook](https://memloom.hongmaple.top/#guestbook)
 
+**Patron of this release:** [OpenDesign](https://go.open-design.ai/?utm_source=affiliate&utm_medium=creator&utm_campaign=affiliate_evergreen&utm_content=aff_097&ref=899f3749b63f4190961a5d37396e860a) — design work for the coding agent you already run (20+ agents · 150+ design systems · Apache-2.0 · free desktop app). A tool the maintainer uses; see [why it is listed and how affiliate links work](https://memloom.hongmaple.top/#patrons).
+
 ## Visual Tour of Memloom Studio v5.8
 
 ### 1. Composable Memory Board
@@ -296,6 +298,18 @@ By participating you agree to the attribution terms of the project license.
 ---
 
 ## Community & Sponsorship
+
+### 🧰 Patron of this release: OpenDesign
+
+If you already drive Claude Code, Codex or Cursor, OpenDesign is worth ten minutes: it turns that agent into a design tool. Pick a design system, describe the screens, and the agent writes a working HTML prototype into your project — preview it, nudge elements directly, export HTML / PDF / PNG, then hand it back to engineering.
+
+- Works with Claude Code, Codex, Cursor, Gemini and **20+ coding agents** — no workflow swap
+- **150+ open-source design systems** carry brand color, type and spacing into prototypes, pages and decks
+- Apache-2.0 and free on the desktop: start with a local agent or your own API key, no account needed
+
+👉 **[Open OpenDesign](https://go.open-design.ai/?utm_source=affiliate&utm_medium=creator&utm_campaign=affiliate_evergreen&utm_content=aff_097&ref=899f3749b63f4190961a5d37396e860a)** · Website <https://open-design.ai/> · [Patron list and listing rules](https://memloom.hongmaple.top/#patrons)
+
+> Transparency: this is a sponsored slot and the first link above is an affiliate link — you pay the normal price and we earn a small share. Memloom only lists tools the maintainer actually uses; sponsorship never enters the product code and never changes the license, the roadmap or the technical choices.
 
 ### 🪐 Knowledge Planet (¥99/year)
 

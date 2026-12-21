@@ -82,6 +82,7 @@
       navArch: "Memory", navStudio: "Studio", navFeatures: "Features", navInstall: "Install",
       navAgents: "Agents", navCli: "CLI", navLearn: "Learn", navRoadmap: "Roadmap", navChangelog: "Changelog",
       navLicense: "License", navSupport: "Support", navFaq: "FAQ", navGuestbook: "Guestbook",
+      navPatrons: "Patrons",
       themeLight: "Light", themeDark: "Dark",
 
       heroRail: "Overview",
@@ -232,6 +233,21 @@
 
       sponsorTitle: "Community &amp; sponsorship",
       sponsorSub: "Voluntary sponsorship, the Knowledge Planet deep-dive community, and direct author contacts.",
+
+      patronStripK: "Sponsor",
+      patronStripAria: "Sponsor of this project",
+      patronStripLinkAria: "Sponsored link: opens the sponsor in a new tab",
+      patronStripMore: "All patrons",
+      patronStripCloseAria: "Hide the sponsor strip",
+      patronBadge: "SPONSOR",
+      patronsTitle: "Patrons &amp; sponsored tools",
+      patronsSub: "The tools that keep the lights on. Listed because we actually use them — never because someone bought a review.",
+      patronsRailV: "Patrons",
+      patronsRailNote: "One slot per quarter. No tracking pixels, no bundled installers, no invented &#8220;partnerships&#8221;.",
+      patronPolicyTitle: "How sponsorship works here",
+      patronCtaBtn: "Ask about a sponsor slot",
+      patronRestore: "Show the top strip again",
+      patronVisit: "Open {name} (sponsored link)",
       sponsorCardPill: "[ VOLUNTARY ]",
       sponsorCardTitle: "Buy the author a coffee",
       sponsorCardDesc: "Completely voluntary. It never changes what the license already gives you.",
@@ -342,6 +358,7 @@
       navArch: "记忆模型", navStudio: "界面", navFeatures: "特性", navInstall: "安装",
       navAgents: "Agent 支持", navCli: "命令行", navLearn: "教程", navRoadmap: "路线图", navChangelog: "更新日志",
       navLicense: "许可", navSupport: "支持", navFaq: "常见问题", navGuestbook: "留言板",
+      navPatrons: "赞助商",
       themeLight: "浅色", themeDark: "深色",
 
       heroRail: "概览",
@@ -492,6 +509,21 @@
 
       sponsorTitle: "社群与赞助支持",
       sponsorSub: "完全自愿的赞助、知识星球进阶社群，以及作者的直连渠道。",
+
+      patronStripK: "赞助",
+      patronStripAria: "本项目的赞助商",
+      patronStripLinkAria: "赞助链接：在新标签页打开赞助商",
+      patronStripMore: "全部赞助商",
+      patronStripCloseAria: "隐藏顶部赞助横幅",
+      patronBadge: "赞助",
+      patronsTitle: "赞助商与推荐工具",
+      patronsSub: "让这个项目能继续跑下去的工具。我们只挂自己真在用的东西，不接受买断好评。",
+      patronsRailV: "赞助商",
+      patronsRailNote: "每季度一个名额。不挂统计像素、不捆绑安装包、不编造「深度合作」。",
+      patronPolicyTitle: "这里的赞助规则",
+      patronCtaBtn: "咨询赞助位",
+      patronRestore: "重新显示顶部横幅",
+      patronVisit: "打开 {name}（赞助链接）",
       sponsorCardPill: "[ 完全自愿 ]",
       sponsorCardTitle: "自愿赞助作者",
       sponsorCardDesc: "完全自愿，它不会改变许可协议已经给你的任何权利。",
@@ -612,6 +644,7 @@
     searchQuery: "",
     searchPlatform: "all",
     searchVersion: "all",
+    patronIdx: 0,
     opts: {
       npxWizard: true,
       npxGithub: false,
@@ -1870,6 +1903,170 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* Patron strip + patron wall (single source: docs/sponsors.js)        */
+  /* ------------------------------------------------------------------ */
+  var PATRON_STRIP_KEY = "memloom.patronStrip";
+  var PATRON_INTERVAL = 7000;
+  var patronTimer = 0;
+
+  function sponsorRegistry() {
+    var data = (typeof window !== "undefined" && window.MEMLOOM_SPONSORS) || null;
+    if (!data || !Array.isArray(data.patrons) || !data.patrons.length) return null;
+    return data;
+  }
+
+  function sponsorText(field) {
+    if (!field) return "";
+    if (typeof field === "string") return field;
+    var lang = state.lang === "zh" ? "zh" : "en";
+    return field[lang] || field.en || field.zh || "";
+  }
+
+  function motionAllowed() {
+    return !(typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  function stopPatronRotation() {
+    if (patronTimer) {
+      clearInterval(patronTimer);
+      patronTimer = 0;
+    }
+  }
+
+  function startPatronRotation() {
+    stopPatronRotation();
+    var data = sponsorRegistry();
+    if (!data || data.patrons.length < 2) return;
+    if (!motionAllowed() || document.hidden) return;
+    patronTimer = setInterval(function () {
+      state.patronIdx = (state.patronIdx + 1) % data.patrons.length;
+      renderPatronStrip();
+    }, PATRON_INTERVAL);
+  }
+
+  function renderPatronStrip() {
+    var strip = document.getElementById("patronStrip");
+    if (!strip) return;
+    var data = sponsorRegistry();
+    if (!data) { strip.hidden = true; stopPatronRotation(); return; }
+    var hidden = load(PATRON_STRIP_KEY) === "hidden";
+    strip.hidden = hidden;
+    if (hidden) { stopPatronRotation(); return; }
+
+    var dict = I18N[state.lang];
+    if (state.patronIdx >= data.patrons.length) state.patronIdx = 0;
+    var item = data.patrons[state.patronIdx] || data.patrons[0];
+
+    var name = document.getElementById("patronStripName");
+    var text = document.getElementById("patronStripText");
+    var link = document.getElementById("patronStripLink");
+    if (name) name.textContent = item.name;
+    if (text) text.textContent = sponsorText(item.note) || sponsorText(item.tagline);
+    if (link) {
+      link.setAttribute("href", item.url);
+      link.setAttribute("target", "_blank");
+      link.setAttribute("rel", "sponsored noopener");
+      link.setAttribute("aria-label", String(dict.patronVisit || "{name}").replace("{name}", item.name));
+    }
+
+    var dots = document.getElementById("patronStripDots");
+    if (dots) {
+      dots.textContent = "";
+      if (data.patrons.length > 1) {
+        for (var i = 0; i < data.patrons.length; i++) {
+          dots.appendChild(el("span", "patron-strip-dot" + (i === state.patronIdx ? " is-on" : "")));
+        }
+      }
+    }
+  }
+
+  function renderPatronWall() {
+    var wall = document.getElementById("patronWall");
+    var data = sponsorRegistry();
+    var dict = I18N[state.lang];
+    if (!wall) return;
+    if (!data) { wall.textContent = ""; return; }
+
+    wall.textContent = "";
+    for (var i = 0; i < data.patrons.length; i++) {
+      var item = data.patrons[i];
+      var card = el("article", "patron-card");
+      card.setAttribute("data-sponsor", item.id);
+
+      var head = el("div", "patron-head");
+      head.appendChild(el("span", "patron-mark mono", item.monogram || String(item.name || "").slice(0, 2)));
+      var headText = el("div", "patron-head-text");
+      headText.appendChild(el("p", "tag mono", "[" + dict.patronBadge + " · " + (item.since || data.updated || "") + "]"));
+      headText.appendChild(el("h3", null, item.name));
+      headText.appendChild(el("p", "patron-tagline", sponsorText(item.tagline)));
+      head.appendChild(headText);
+      card.appendChild(head);
+
+      var points = (item.points && (item.points[state.lang] || item.points.en)) || [];
+      var list = el("ul", "patron-points");
+      for (var p = 0; p < points.length; p++) list.appendChild(el("li", null, points[p]));
+      card.appendChild(list);
+
+      var actions = el("div", "patron-actions");
+      var cta = el("a", "btn btn-primary", sponsorText(item.cta) + " →");
+      cta.setAttribute("href", item.url);
+      cta.setAttribute("target", "_blank");
+      cta.setAttribute("rel", "sponsored noopener");
+      actions.appendChild(cta);
+      actions.appendChild(el("span", "mono patron-url", item.domain || ""));
+      card.appendChild(actions);
+
+      wall.appendChild(card);
+    }
+
+    var policyList = document.getElementById("patronPolicyList");
+    if (policyList) {
+      var principles = (data.principles && (data.principles[state.lang] || data.principles.en)) || [];
+      policyList.textContent = "";
+      for (var k = 0; k < principles.length; k++) policyList.appendChild(el("li", null, principles[k]));
+    }
+    var disclosure = document.getElementById("patronDisclosure");
+    if (disclosure) disclosure.textContent = (data.disclosure && (data.disclosure[state.lang] || data.disclosure.en)) || "";
+  }
+
+  function bindPatrons() {
+    var strip = document.getElementById("patronStrip");
+    var close = document.getElementById("patronStripClose");
+    if (close) {
+      close.addEventListener("click", function () {
+        store(PATRON_STRIP_KEY, "hidden");
+        stopPatronRotation();
+        if (strip) strip.hidden = true;
+      });
+    }
+
+    var restore = document.getElementById("patronStripRestore");
+    if (restore) {
+      restore.addEventListener("click", function () {
+        store(PATRON_STRIP_KEY, "shown");
+        renderPatronStrip();
+        startPatronRotation();
+        if (strip && !strip.hidden) {
+          strip.scrollIntoView({ behavior: motionAllowed() ? "smooth" : "auto", block: "start" });
+        }
+      });
+    }
+
+    if (strip) {
+      strip.addEventListener("mouseenter", stopPatronRotation);
+      strip.addEventListener("mouseleave", startPatronRotation);
+      strip.addEventListener("focusin", stopPatronRotation);
+      strip.addEventListener("focusout", startPatronRotation);
+    }
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) stopPatronRotation();
+      else startPatronRotation();
+    });
+    startPatronRotation();
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Apply language                                                     */
   /* ------------------------------------------------------------------ */
   function applyLang(lang) {
@@ -1907,6 +2104,8 @@
     renderLearn();
     renderDocSearch();
     renderFaq();
+    renderPatronStrip();
+    renderPatronWall();
     loadGuestbook();
   }
 
@@ -2262,6 +2461,7 @@
     bindGuestbook();
     initPulse();
     bindQuickJump();
+    bindPatrons();
 
     var langBtn = document.getElementById("langToggle");
     if (langBtn) {

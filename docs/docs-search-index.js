@@ -306,14 +306,14 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "readme",
-      "hash": "b6f0ce88e50eadf3b85f549e24a05790598273f6fe624a0a10f957bec6da776a",
+      "hash": "769968f22a34ea771ecd37564dd5091d43d76ae0f3f1b0337e8c0ed87d0c8324",
       "titleZh": "项目说明",
       "titleEn": "README",
       "sections": [
         {
           "heading": "Memloom v5.1.0 (Studio v5.8)",
           "headingIndex": 0,
-          "text": "English 简体中文 站点入口（双托管 · 内容同步） ：Cloudflare 主站 https://memloom.hongmaple.top/ · GitHub Pages 镜像 https://hongmaple0820.github.io/memloom/（任一不可达请切换另一处，文档与更新日志两站一致；官网页脚同样同时列出两个入口） 作者： 鸿枫 / hongmaple · 上游仓库： github.com/hongmaple0820/memloom 许可证： Memloom 社区许可协议 v2.0（使用发布的制品免费，含商业使用；源码商用需付费授权） 问题反馈： https://github.com/hongmaple0820/memloom/issues · 商业授权： 2496155694@qq.com 更新日志： CHANGELOG.md · 主站 #changelog · 更新路线图： ROADMAP.md · 主站 #roadmap 教程： TUTORIALS.md · 主站 #learn · 常见问题： FAQ.md · 主站 #faq · 站内文档 / 留言： 主站 #guestbook",
+          "text": "English 简体中文 站点入口（双托管 · 内容同步） ：Cloudflare 主站 https://memloom.hongmaple.top/ · GitHub Pages 镜像 https://hongmaple0820.github.io/memloom/（任一不可达请切换另一处，文档与更新日志两站一致；官网页脚同样同时列出两个入口） 作者： 鸿枫 / hongmaple · 上游仓库： github.com/hongmaple0820/memloom 许可证： Memloom 社区许可协议 v2.0（使用发布的制品免费，含商业使用；源码商用需付费授权） 问题反馈： https://github.com/hongmaple0820/memloom/issues · 商业授权： 2496155694@qq.com 更新日志： CHANGELOG.md · 主站 #changelog · 更新路线图： ROADMAP.md · 主站 #roadmap 教程： TUTORIALS.md · 主站 #learn · 常见问题： FAQ.md · 主站 #faq · 站内文档 / 留言： 主站 #guestbook 本期赞助商： OpenDesign —— 把设计稿交给已经在用的编码 Agent（20+ 宿主 · 150+ 开源设计系统 · Apache-2.0 · 桌面端免费）。作者自己在用的工具，上榜原则与返佣说明。",
           "platforms": [],
           "versions": [
             "5.1.0",
@@ -532,43 +532,55 @@ window.MEMLOOM_DOC_SEARCH = {
           "versions": []
         },
         {
-          "heading": "🪐 知识星球（¥99/年）",
+          "heading": "🧰 本期赞助商：OpenDesign",
           "headingIndex": 24,
+          "text": "如果你已经在用 Claude Code、Codex、Cursor 这类编码 Agent，OpenDesign 值得花十分钟试一下：它把你的 Agent 直接变成设计工具——挑一套设计系统，描述要做的页面，Agent 就往项目里写出可交互的 HTML 原型；预览、拖拽微调、导出 HTML / PDF / PNG，再交回工程继续写。 接 Claude Code、Codex、Cursor、Gemini 等 20+ 编码 Agent ，不用换现有工作流 150+ 开源设计系统 ，品牌色、字体、间距一次带进原型、页面和 slides Apache-2.0 开源、桌面端免费；用本地 Agent 或自带 Key 就能起步，不登录也行 👉 打开 OpenDesign · 官网 https://open-design.ai/ · 赞助名录与上榜原则 透明说明：这是赞助位，上方第一个链接是返佣链接（你按原价购买，我们拿一点分成，不额外收你钱）。Memloom 只挂自己真在用的工具；赞助不进入产品代码，也不改变开源协议、路线图或技术选型。",
+          "platforms": [
+            "claude",
+            "codex",
+            "gemini",
+            "cursor"
+          ],
+          "versions": []
+        },
+        {
+          "heading": "🪐 知识星球（¥99/年）",
+          "headingIndex": 25,
           "text": "加入知识星球，和认真的 AI 编码开发者一起成长： 专属技能包和配置模板 深度实战案例拆解 社区专家 1v1 答疑 新功能优先体验权 📌 加入知识星球：https://t.zsxq.com/6T5Eq",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "📚 知识库（公开）",
-          "headingIndex": 25,
+          "headingIndex": 26,
           "text": "Agent OS 知识与工程化治理 —— 一份持续更新的公开知识库：Agent OS 蓝图、落地实践、记忆与上下文策略、评测方法、开源项目推荐与模型排行。 📌 打开知识库：https://my.feishu.cn/wiki/CtlXw9ZXQiDWf6kg8oVcBocfnWb",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "☕ 自愿赞赏",
-          "headingIndex": 26,
+          "headingIndex": 27,
           "text": "赞赏 完全自愿 ，且 不影响 你在本协议下享有的任何权利。 微信赞赏 支付宝赞赏",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "联系方式",
-          "headingIndex": 27,
+          "headingIndex": 28,
           "text": "✉️ 商业授权与合作： 2496155694@qq.com 💚 作者微信： mapleCx330 🐧 作者 QQ： 2496155694 🌐 作者官网：https://scale-os.hongmaple.top/ 💬 QQ 群： 628043364 （仅限技术交流；商业授权请走邮箱、官网或联系作者微信/QQ） 🪐 知识星球：https://t.zsxq.com/6T5Eq 📚 知识库（公开）：https://my.feishu.cn/wiki/CtlXw9ZXQiDWf6kg8oVcBocfnWb 🐦 X (Twitter)：https://x.com/hongmaple0820 📺 B 站（Bilibili）：https://space.bilibili.com/435181713 📰 微信公众号： 鸿枫技术栈 微信公众号：鸿枫技术栈 ---",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "贡献者 / Contributors",
-          "headingIndex": 28,
+          "headingIndex": 29,
           "text": "感谢所有参与共建与反馈的开发者，欢迎通过 Issue / PR 一起完善 Memloom： 鸿枫 (hongmaple) 核心作者 / 维护者 ---",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "⭐ Star History",
-          "headingIndex": 29,
+          "headingIndex": 30,
           "text": "--- Memloom · 由 鸿枫 (hongmaple) 构建 · GitHub · 官网 · 知识星球",
           "platforms": [],
           "versions": []

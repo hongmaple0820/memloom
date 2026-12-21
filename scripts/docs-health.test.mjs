@@ -9,6 +9,7 @@ import {
   checkDualDeploy,
   checkGuestbookAndStats,
   checkManifestSync,
+  checkPatrons,
   checkPluginReadmes,
   checkQuickJump,
   checkReleaseSync,
@@ -16,6 +17,7 @@ import {
   checkSiteEntries,
   runDocsHealth,
   validateDualDeployTexts,
+  validatePatrons,
   validateSiteEntries,
   MIRROR_SITE,
   PRIMARY_SITE,
@@ -80,6 +82,48 @@ test("site-entries gate lists both Cloudflare primary and GitHub Pages mirror in
     .some((i) => i.includes("guides.sitePrimary drifted")));
   assert.ok(validateSiteEntries({ ...base, guides: { ...base.guides, siteMirror: PRIMARY_SITE } })
     .some((i) => i.includes("guides.siteMirror drifted")));
+});
+
+test("patrons gate keeps the sponsor strip templated, disclosed and mirrored in both READMEs", () => {
+  assert.deepEqual(checkPatrons(ROOT), []);
+  const sponsors = evalWindow(read("docs/sponsors.js")).MEMLOOM_SPONSORS;
+  const base = {
+    html: read("docs/index.html"),
+    siteJs: read("docs/site.js"),
+    css: read("docs/site.css"),
+    sponsors,
+    docs: {
+      "README.md": read("README.md"),
+      ".github/README.md": read(".github/README.md"),
+    },
+  };
+  assert.deepEqual(validatePatrons(base), []);
+
+  const clone = () => JSON.parse(JSON.stringify(sponsors));
+  const noDisclosure = clone();
+  noDisclosure.disclosure.zh = "感谢支持";
+  assert.ok(validatePatrons({ ...base, sponsors: noDisclosure }).some((i) => i.includes("disclosure.zh")));
+
+  const noMonogram = clone();
+  delete noMonogram.patrons[0].monogram;
+  assert.ok(validatePatrons({ ...base, sponsors: noMonogram }).some((i) => i.includes("missing id/name/monogram")));
+
+  const insecure = clone();
+  insecure.patrons[0].url = "http://example.com/";
+  assert.ok(validatePatrons({ ...base, sponsors: insecure }).some((i) => i.includes("url must be https")));
+
+  const thinPoints = clone();
+  thinPoints.patrons[0].points.zh = thinPoints.patrons[0].points.zh.slice(0, 2);
+  assert.ok(validatePatrons({ ...base, sponsors: thinPoints }).some((i) => i.includes("points.zh needs >= 3")));
+
+  assert.ok(validatePatrons({ ...base, html: base.html.replaceAll('id="patronStripClose"', 'id="patronStripDismiss"') })
+    .some((i) => i.includes("missing id:patronStripClose")));
+  assert.ok(validatePatrons({ ...base, siteJs: base.siteJs.replaceAll("sponsored noopener", "") })
+    .some((i) => i.includes("sponsored noopener")));
+  assert.ok(validatePatrons({ ...base, css: base.css.replace(".patron-card {", ".sponsor-card {") })
+    .some((i) => i.includes("missing patron style")));
+  assert.ok(validatePatrons({ ...base, docs: { ...base.docs, "README.md": "no sponsor here" } })
+    .some((i) => i.includes("README.md missing sponsor link")));
 });
 
 test("bilingual tutorials / FAQ have one source and point at real documents", () => {

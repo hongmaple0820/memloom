@@ -1603,6 +1603,180 @@ body.doc-open { overflow: hidden; }
 .site-pulse[data-count-state="unavailable"] .pulse-note { color: var(--thread); }
 
 /* -------------------------------------------------------------------------
+   01b SPONSOR STRIP
+   A masthead-adjacent acknowledgement line, not a billboard: hairline rules,
+   one reading line, rotation handled in site.js from docs/sponsors.js.
+   ------------------------------------------------------------------------- */
+.patron-strip {
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper-2);
+  position: relative;
+  z-index: 2;
+}
+.patron-strip[hidden] { display: none; }
+.patron-strip-inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+  padding: 5px 0;
+}
+.patron-strip-k {
+  flex: 0 0 auto;
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--thread);
+  border: 1px solid var(--thread);
+  padding: 1px 6px;
+  line-height: 1.5;
+}
+.patron-strip-link {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+  color: var(--ink);
+  border-bottom: 1px solid transparent;
+}
+.patron-strip-link:hover { text-decoration: none; border-bottom-color: var(--rule); }
+.patron-strip-name {
+  flex: 0 0 auto;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 14.5px;
+  letter-spacing: 0.01em;
+}
+.patron-strip-link:hover .patron-strip-name { color: var(--thread); }
+.patron-strip-text {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.patron-strip-arrow { flex: 0 0 auto; color: var(--thread); font-size: 12px; }
+.patron-strip-meta { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+.patron-strip-dots { display: inline-flex; gap: 4px; }
+.patron-strip-dot { width: 5px; height: 5px; border: 1px solid var(--ink-soft); }
+.patron-strip-dot.is-on { background: var(--thread); border-color: var(--thread); }
+.patron-strip-more {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.patron-strip-more:hover { color: var(--thread); text-decoration: none; }
+.patron-strip-close {
+  -webkit-appearance: none;
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1;
+  padding: 2px 5px;
+  cursor: pointer;
+}
+.patron-strip-close:hover { color: var(--thread); border-color: var(--rule); }
+
+/* -------------------------------------------------------------------------
+   13 PATRONS
+   ------------------------------------------------------------------------- */
+.patron-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 0;
+  border-top: 1px solid var(--ink);
+  border-left: 1px solid var(--rule);
+}
+.patron-wall:empty { border: 0; }
+.patron-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px;
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.patron-head { display: flex; gap: 14px; align-items: flex-start; }
+.patron-mark {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ink);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+.patron-head-text { min-width: 0; }
+.patron-head-text h3 {
+  margin: 0 0 6px;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 21px;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.patron-tagline { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--ink-soft); }
+.patron-points { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.patron-points li {
+  position: relative;
+  padding-left: 16px;
+  font-size: 13px;
+  line-height: 1.62;
+  color: var(--ink-soft);
+}
+.patron-points li::before {
+  content: "+";
+  position: absolute;
+  left: 0;
+  font-family: var(--mono);
+  color: var(--thread);
+}
+.patron-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: auto; }
+.patron-url { font-size: 10px; letter-spacing: 0.06em; color: var(--ink-soft); }
+
+.patron-policy { margin-top: 26px; border-top: 1px solid var(--rule); padding-top: 18px; }
+.patron-policy-title {
+  margin: 0 0 10px;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 18px;
+  color: var(--ink);
+}
+.patron-policy-list { margin: 0 0 14px; padding: 0; list-style: none; display: grid; gap: 7px; }
+.patron-policy-list li {
+  position: relative;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+.patron-policy-list li::before {
+  content: "§";
+  position: absolute;
+  left: 0;
+  font-family: var(--mono);
+  color: var(--thread);
+}
+.patron-disclosure {
+  margin: 0 0 16px;
+  padding-left: 10px;
+  border-left: 2px solid var(--rule);
+  font-size: 12px;
+  line-height: 1.62;
+  color: var(--ink-soft);
+}
+.patron-cta { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* -------------------------------------------------------------------------
    RESPONSIVE
    ------------------------------------------------------------------------- */
 @media (max-width: 1040px) {
@@ -1660,6 +1834,10 @@ body.doc-open { overflow: hidden; }
   :root { --gutter: 20px; --rhythm: 72px; }
   body { font-size: 15.5px; }
   .masthead-inner { gap: 10px; min-height: 52px; }
+  .patron-strip-inner { flex-wrap: wrap; row-gap: 2px; padding: 6px 0; }
+  .patron-strip-link { flex: 1 1 100%; order: 3; }
+  .patron-strip-text { white-space: normal; }
+  .patron-strip-meta { margin-left: auto; }
   .brand { gap: 7px; }
   .brand-name { font-size: 16px; }
   .brand-ver { display: none; }
@@ -1742,7 +1920,7 @@ body.doc-open { overflow: hidden; }
 }
 
 @media print {
-  .masthead, .controls, .btn-copy, .lightbox, .stage-actions, .quick-jump { display: none; }
+  .masthead, .controls, .btn-copy, .lightbox, .stage-actions, .quick-jump, .patron-strip { display: none; }
   body::before { display: none; }
   html, body { background: #fff; color: #000; }
 }
