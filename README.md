@@ -2,11 +2,12 @@
 
 [English](.github/README.md) | 简体中文
 
+> **站点入口（双托管 · 内容同步）**：Cloudflare 主站 <https://memloom.hongmaple.top/> · GitHub Pages 镜像 <https://hongmaple0820.github.io/memloom/>（任一不可达请切换另一处，文档与更新日志两站一致；官网页脚同样同时列出两个入口）
 > **作者：** 鸿枫 / [hongmaple](https://scale-os.hongmaple.top/) · **上游仓库：** [github.com/hongmaple0820/memloom](https://github.com/hongmaple0820/memloom)
 > **许可证：** [Memloom 社区许可协议 v2.0](LICENSE)（使用发布的制品免费，含商业使用；源码商用需付费授权）
-> **官网 / 文档：** <https://memloom.hongmaple.top/>（Cloudflare 主站）· 镜像 <https://hongmaple0820.github.io/memloom/> · **问题反馈：** <https://github.com/hongmaple0820/memloom/issues> · **商业授权：** 2496155694@qq.com
-> **更新日志：** [CHANGELOG.md](CHANGELOG.md) · [官网 #changelog](https://hongmaple0820.github.io/memloom/#changelog) · **更新路线图：** [ROADMAP.md](ROADMAP.md) · [官网 #roadmap](https://hongmaple0820.github.io/memloom/#roadmap)
-> **教程：** [TUTORIALS.md](TUTORIALS.md) · [官网 #learn](https://hongmaple0820.github.io/memloom/#learn) · **常见问题：** [FAQ.md](FAQ.md) · [官网 #faq](https://hongmaple0820.github.io/memloom/#faq) · **站内文档 / 留言：** [官网 #guestbook](https://hongmaple0820.github.io/memloom/#guestbook)
+> **问题反馈：** <https://github.com/hongmaple0820/memloom/issues> · **商业授权：** 2496155694@qq.com
+> **更新日志：** [CHANGELOG.md](CHANGELOG.md) · [主站 #changelog](https://memloom.hongmaple.top/#changelog) · **更新路线图：** [ROADMAP.md](ROADMAP.md) · [主站 #roadmap](https://memloom.hongmaple.top/#roadmap)
+> **教程：** [TUTORIALS.md](TUTORIALS.md) · [主站 #learn](https://memloom.hongmaple.top/#learn) · **常见问题：** [FAQ.md](FAQ.md) · [主站 #faq](https://memloom.hongmaple.top/#faq) · **站内文档 / 留言：** [主站 #guestbook](https://memloom.hongmaple.top/#guestbook)
 
 ## Memloom Studio v5.8 核心界面一览
 

@@ -2,8 +2,8 @@
 /**
  * Memloom 双托管站点部署（开源规范 R12 / 2.3）
  * - GitHub Pages：docs/ 零构建直出，默认触发 .github/workflows/pages.yml
- * - Cloudflare Pages：无 wrangler.* 配置时使用 cf CLI；有配置时才使用 wrangler
- * - 自定义域名：Cloudflare --domain 绑定；GitHub Pages 镜像可选 --pages-domain（写 docs/CNAME）
+ * - Cloudflare Pages：无 wrangler.* 配置时使用 cf CLI 管理资源，wrangler 直传静态目录；CI 固定 wrangler@4.160.0 避免版本漂移
+ * - 自定义域名：Cloudflare --domain 绑定独立子域 subdomain（如 memloom.hongmaple.top）；GitHub Pages 镜像可选 --pages-domain（写 docs/CNAME）
  * - --dry-run 只输出计划；实发后对目标 URL 做 HTTPS 200 核验
  */
 import fs from "node:fs";

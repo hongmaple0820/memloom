@@ -325,7 +325,7 @@ export function validateDualDeployTexts({ deploySite, setupSecrets, cfWorkflow, 
       issues.push("Cloudflare workflow missing secrets");
     }
     if (!cfWorkflow.includes("pages deploy docs --project-name=memloom")) issues.push("Cloudflare workflow must deploy docs/");
-    if (!cfWorkflow.includes("pages domain add")) issues.push("Cloudflare workflow missing custom domain binding");
+    if (!cfWorkflow.includes("/pages/projects/")) issues.push("Cloudflare workflow missing idempotent custom domain REST API binding");
     if (!cfWorkflow.includes("exit 1")) issues.push("Cloudflare workflow must fail loudly without secrets");
   }
   if (releaseScript) {
@@ -361,6 +361,55 @@ export function checkDualDeploy(root = REPO_ROOT) {
     if (!exists(root, rel)) issues.push(`dual-deploy missing file: ${rel}`);
   }
   return issues;
+}
+
+/** 双托管站点入口：页脚 + 核心文档必须同时给出 Cloudflare 主站与 GitHub Pages 镜像，避免失联。 */
+export const PRIMARY_SITE = "https://memloom.hongmaple.top/";
+export const MIRROR_SITE = "https://hongmaple0820.github.io/memloom/";
+const SITE_ENTRY_DOCS = [
+  "README.md",
+  ".github/README.md",
+  ".github/README.zh-CN.md",
+  "FAQ.md",
+  "TUTORIALS.md",
+  "ROADMAP.md",
+  "CHANGELOG.md",
+  "docs/RELEASE.md",
+];
+const SITE_ENTRY_I18N_KEYS = ["siteEntriesLabel", "sitePrimaryTag", "sitePrimaryLabel", "siteMirrorTag", "siteMirrorLabel"];
+
+export function validateSiteEntries({ html, siteJs, guides, docs }) {
+  const issues = [];
+  for (const [name, text] of Object.entries(docs || {})) {
+    if (!text) {
+      issues.push(`site-entries missing doc: ${name}`);
+      continue;
+    }
+    if (!text.includes(PRIMARY_SITE)) issues.push(`site-entries ${name} missing primary ${PRIMARY_SITE}`);
+    if (!text.includes(MIRROR_SITE)) issues.push(`site-entries ${name} missing mirror ${MIRROR_SITE}`);
+  }
+  const footerSites = /<div class="footer-sites[^"]*"[\s\S]*?(?=<div class="site-pulse[^"]*")/.exec(String(html || ""))?.[0] || "";
+  if (!footerSites) issues.push("site-entries missing footer-sites block");
+  if (!footerSites.includes(PRIMARY_SITE)) issues.push("site-entries footer missing primary URL");
+  if (!footerSites.includes(MIRROR_SITE)) issues.push("site-entries footer missing mirror URL");
+  if (!footerSites.includes('data-i18n-aria-label="siteEntriesLabel"')) {
+    issues.push("site-entries footer needs bilingual aria-label");
+  }
+  for (const key of SITE_ENTRY_I18N_KEYS) {
+    const count = (String(siteJs || "").match(new RegExp(`\\b${key}:\\s*["']`, "g")) || []).length;
+    if (count < 2) issues.push(`site-entries i18n key missing in en/zh: ${key}`);
+  }
+  if (guides?.sitePrimary !== PRIMARY_SITE) issues.push("site-entries guides.sitePrimary drifted");
+  if (guides?.siteMirror !== MIRROR_SITE) issues.push("site-entries guides.siteMirror drifted");
+  return issues;
+}
+
+export function checkSiteEntries(root = REPO_ROOT) {
+  const html = read(root, "docs/index.html");
+  const siteJs = read(root, "docs/site.js");
+  const guides = evaluateGlobal(read(root, "docs/guides.js"), "MEMLOOM_GUIDES");
+  const docs = Object.fromEntries(SITE_ENTRY_DOCS.map((rel) => [rel, read(root, rel)]));
+  return validateSiteEntries({ html, siteJs, guides, docs });
 }
 
 /** 平台插件包说明文档：双语齐全、图片可解析、作者/Star 引导完整，且与生成器逐字节同步。 */
@@ -459,6 +508,7 @@ export function runDocsHealth(root = REPO_ROOT) {
     ["docs-search-index", checkSearchIndex(root, manifest, searchIndex, html, siteJs)],
     ["guestbook-stats-contract", checkGuestbookAndStats(html, siteJs, guides)],
     ["quick-jump", checkQuickJump(html, siteJs, siteCss)],
+    ["site-entries", checkSiteEntries(root)],
     ["dual-deploy", checkDualDeploy(root)],
     ["plugin-readmes", checkPluginReadmes(root, pkg)],
   ];

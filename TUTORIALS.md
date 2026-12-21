@@ -1,7 +1,8 @@
 # 教程 / Tutorials
 
 > 适用版本：`v5.0.15`（Studio v5.8）· 运行时：**Node.js >= 20**（与 `package.json` 的 `engines` 一致）
-> 站内阅读：<https://hongmaple0820.github.io/memloom/#learn> · 常见问题：[FAQ.md](./FAQ.md)
+> **站点入口（双托管）**：Cloudflare 主站 <https://memloom.hongmaple.top/> · GitHub Pages 镜像 <https://hongmaple0820.github.io/memloom/>（内容同步，任一不可达切换另一处）
+> 本节在线阅读：[主站 #learn](https://memloom.hongmaple.top/#learn) · [镜像 #learn](https://hongmaple0820.github.io/memloom/#learn) · 常见问题：[FAQ.md](./FAQ.md)
 
 每一节都按同一个结构写：**前置条件 → 可直接复制的命令 → 预期结果 → 注意事项 / 回滚**。命令里的 `memloom` 指 `npx -y @hongmaple0820/memloom`；已全局安装时可以直接写 `memloom`。
 

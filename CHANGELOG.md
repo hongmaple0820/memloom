@@ -1,7 +1,8 @@
 # 更新日志 / Changelog
 
 > 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 的组织方式与语义化版本。
-> 官网同步展示：[memloom.hongmaple.top/#changelog](https://memloom.hongmaple.top/#changelog) · 镜像：[hongmaple0820.github.io/memloom/#changelog](https://hongmaple0820.github.io/memloom/#changelog)
+> **站点入口（双托管）**：Cloudflare 主站 <https://memloom.hongmaple.top/> · GitHub Pages 镜像 <https://hongmaple0820.github.io/memloom/>（内容同步，任一不可达切换另一处）
+> 官网同步展示：[主站 #changelog](https://memloom.hongmaple.top/#changelog) · [镜像 #changelog](https://hongmaple0820.github.io/memloom/#changelog)
 > 规划中的版本见 [ROADMAP.md](./ROADMAP.md)。
 
 ## [Unreleased]

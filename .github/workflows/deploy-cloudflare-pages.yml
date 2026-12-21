@@ -42,7 +42,7 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy docs --project-name=memloom
 
-      # pages domain add 已在 wrangler v4 移除，改用 Cloudflare Pages API 幂等绑定域名。
+      # wrangler v4 已移除域名子命令，改用 Cloudflare Pages REST API 幂等绑定自定义域名。
       - name: Bind custom domain (optional)
         if: ${{ vars.CLOUDFLARE_PAGES_DOMAIN != '' }}
         env:

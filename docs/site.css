@@ -1171,6 +1171,29 @@ button.contact { width: 100%; font: inherit; }
 }
 .footer-links a { color: var(--ink-soft); letter-spacing: 0.08em; }
 .footer-links a:hover { color: var(--thread); }
+.footer-sites {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  width: min(var(--maxw), 100% - var(--gutter));
+  margin: 18px auto 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+  font-size: 10.5px;
+}
+.footer-sites-label { color: var(--ink); letter-spacing: 0.1em; }
+.footer-site { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 6px; color: var(--ink-soft); letter-spacing: 0.04em; }
+.footer-site:hover { color: var(--thread); }
+.footer-site strong { font-weight: 600; }
+.footer-site em { font-style: normal; color: var(--ink-soft); text-transform: none; }
+.footer-site-tag {
+  padding: 1px 5px;
+  border: 1px solid var(--rule);
+  color: var(--thread);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
 .copyright {
   width: min(var(--maxw), 100% - var(--gutter));
   margin: 26px auto 0;

@@ -13,8 +13,12 @@ import {
   checkQuickJump,
   checkReleaseSync,
   checkSearchIndex,
+  checkSiteEntries,
   runDocsHealth,
   validateDualDeployTexts,
+  validateSiteEntries,
+  MIRROR_SITE,
+  PRIMARY_SITE,
 } from "./docs-health.mjs";
 import { DOC_SOURCES, indexMarkdown, sha256 } from "./docs-pages.mjs";
 import { PLUGIN_README_PLATFORMS, renderPluginReadme } from "./plugin-readme.mjs";
@@ -51,6 +55,31 @@ test("dual-deploy gate requires GitHub Pages, Cloudflare custom domain, secrets 
     .some((i) => i.includes("--pages-domain")));
   assert.ok(validateDualDeployTexts({ ...base, releaseScript: base.releaseScript.replaceAll("verifyGithubReleaseAssets", "") })
     .some((i) => i.includes("verifyGithubReleaseAssets")));
+});
+
+test("site-entries gate lists both Cloudflare primary and GitHub Pages mirror in footer and docs", () => {
+  assert.deepEqual(checkSiteEntries(ROOT), []);
+  const base = {
+    html: read("docs/index.html"),
+    siteJs: read("docs/site.js"),
+    guides: evalWindow(read("docs/guides.js")).MEMLOOM_GUIDES,
+    docs: {
+      "README.md": read("README.md"),
+      ".github/README.md": read(".github/README.md"),
+      "docs/RELEASE.md": read("docs/RELEASE.md"),
+    },
+  };
+  assert.deepEqual(validateSiteEntries(base), []);
+  assert.ok(validateSiteEntries({ ...base, docs: { ...base.docs, "README.md": "primary only" } })
+    .some((i) => i.includes("README.md missing mirror")));
+  assert.ok(validateSiteEntries({ ...base, html: base.html.replaceAll(MIRROR_SITE, "") })
+    .some((i) => i.includes("footer missing mirror")));
+  assert.ok(validateSiteEntries({ ...base, siteJs: base.siteJs.replace(/siteMirrorLabel:\s*["'][^"']*["'],?/g, "") })
+    .some((i) => i.includes("i18n key missing in en/zh: siteMirrorLabel")));
+  assert.ok(validateSiteEntries({ ...base, guides: { ...base.guides, sitePrimary: "https://example.com/" } })
+    .some((i) => i.includes("guides.sitePrimary drifted")));
+  assert.ok(validateSiteEntries({ ...base, guides: { ...base.guides, siteMirror: PRIMARY_SITE } })
+    .some((i) => i.includes("guides.siteMirror drifted")));
 });
 
 test("bilingual tutorials / FAQ have one source and point at real documents", () => {

@@ -6,35 +6,35 @@ window.MEMLOOM_DOCS = {
       "path": "TUTORIALS.md",
       "titleZh": "教程",
       "titleEn": "Tutorials",
-      "hash": "8366755b6eee815527ce0d474e853b659ce3dde8fdd394bf2a3d31142ef42254"
+      "hash": "4e1fdcecfbb0e659f74e3da9d436db54d4fd289e1f8572410fad3d3af4a12909"
     },
     {
       "slug": "faq",
       "path": "FAQ.md",
       "titleZh": "常见问题",
       "titleEn": "FAQ",
-      "hash": "0e0cb1240777a0643b6995d27b44cfa6edb106ffae23ed92d63eddc6c63f0c59"
+      "hash": "b2669ae88114a524dd7eff5c42a53e7b735df0e1c9d9e2e464e905375358a827"
     },
     {
       "slug": "readme",
       "path": "README.md",
       "titleZh": "项目说明",
       "titleEn": "README",
-      "hash": "c4b5cf47fa9120af6baf7aa15ee3246d6255b97dab1aebe2c1d84aa8828bcbba"
+      "hash": "b6f0ce88e50eadf3b85f549e24a05790598273f6fe624a0a10f957bec6da776a"
     },
     {
       "slug": "roadmap",
       "path": "ROADMAP.md",
       "titleZh": "更新路线图",
       "titleEn": "Roadmap",
-      "hash": "a311102b6640bfb46fd2b882b486dc3508c96d11be4748cef041cea56c94d8df"
+      "hash": "9a7c53c09378ffd7d3e1e4c6e387118f973fc778f10a10d90ac6dd5e3d6a91ec"
     },
     {
       "slug": "changelog",
       "path": "CHANGELOG.md",
       "titleZh": "版本更新说明",
       "titleEn": "Changelog",
-      "hash": "65c394118e0fc1749198f08e3bc72592f12b154693d1cf97f794f99dd10bd694"
+      "hash": "659a21cfb61e5d318efe54c2f8954add5742f74fc512b9d2d0a950bb86d199d3"
     },
     {
       "slug": "license",
@@ -48,7 +48,7 @@ window.MEMLOOM_DOCS = {
       "path": "docs/RELEASE.md",
       "titleZh": "发版指南",
       "titleEn": "Release guide",
-      "hash": "6bdfd354ee392d1b6d390a436b48f5e95af555461717a829d0d6cee02b004428"
+      "hash": "76229722a4e2416a4d995c97d78c40bb5da695a9aaf5c2253f48c3fcd200687e"
     }
   ]
 };

@@ -2,11 +2,12 @@
 
 English | [简体中文](../README.md)
 
+> **Website / Site entries (dual-host · content in sync):** Cloudflare primary <https://memloom.hongmaple.top/> · GitHub Pages mirror <https://hongmaple0820.github.io/memloom/> (switch to the other if either is unreachable; docs and changelog are identical on both, and the site footer lists both entries too)
 > **Author:** 鸿枫 / [hongmaple](https://scale-os.hongmaple.top/) · **Upstream:** [github.com/hongmaple0820/memloom](https://github.com/hongmaple0820/memloom)
 > **License:** [Memloom Community License v2.0](../LICENSE) (artifacts are free to use, including commercially; commercial use of the source requires a paid license)
-> **Website / Docs:** <https://memloom.hongmaple.top/> (Cloudflare primary) · Mirror <https://hongmaple0820.github.io/memloom/> · **Issues:** <https://github.com/hongmaple0820/memloom/issues> · **Commercial licensing:** 2496155694@qq.com
-> **Changelog:** [CHANGELOG.md](../CHANGELOG.md) · [site #changelog](https://hongmaple0820.github.io/memloom/#changelog) · **Roadmap:** [ROADMAP.md](../ROADMAP.md) · [site #roadmap](https://hongmaple0820.github.io/memloom/#roadmap)
-> **Tutorials:** [TUTORIALS.md](../TUTORIALS.md) · [site #learn](https://hongmaple0820.github.io/memloom/#learn) · **FAQ:** [FAQ.md](../FAQ.md) · [site #faq](https://hongmaple0820.github.io/memloom/#faq) · **Docs & guestbook:** [site #guestbook](https://hongmaple0820.github.io/memloom/#guestbook)
+> **Issues:** <https://github.com/hongmaple0820/memloom/issues> · **Commercial licensing:** 2496155694@qq.com
+> **Changelog:** [CHANGELOG.md](../CHANGELOG.md) · [primary #changelog](https://memloom.hongmaple.top/#changelog) · **Roadmap:** [ROADMAP.md](../ROADMAP.md) · [primary #roadmap](https://memloom.hongmaple.top/#roadmap)
+> **Tutorials:** [TUTORIALS.md](../TUTORIALS.md) · [primary #learn](https://memloom.hongmaple.top/#learn) · **FAQ:** [FAQ.md](../FAQ.md) · [primary #faq](https://memloom.hongmaple.top/#faq) · **Docs & guestbook:** [primary #guestbook](https://memloom.hongmaple.top/#guestbook)
 
 ## Visual Tour of Memloom Studio v5.8
 

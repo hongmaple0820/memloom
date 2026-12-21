@@ -1,6 +1,7 @@
 # 常见问题 / FAQ
 
-> 站内阅读：<https://hongmaple0820.github.io/memloom/#faq> · 教程：[TUTORIALS.md](./TUTORIALS.md)
+> **站点入口（双托管）**：Cloudflare 主站 <https://memloom.hongmaple.top/> · GitHub Pages 镜像 <https://hongmaple0820.github.io/memloom/>（内容同步，任一不可达切换另一处）
+> 本节在线阅读：[主站 #faq](https://memloom.hongmaple.top/#faq) · [镜像 #faq](https://hongmaple0820.github.io/memloom/#faq) · 教程：[TUTORIALS.md](./TUTORIALS.md)
 > 每条问答都有中英两版；中文界面以中文为准，英文界面以英文为准。
 
 ### Q1. Memloom 是什么？/ What is Memloom?

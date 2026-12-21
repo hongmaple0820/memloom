@@ -1,6 +1,9 @@
 /* Tutorials & FAQ — single source for the on-site #learn / #faq sections. Zero dependencies. */
 window.MEMLOOM_GUIDES = {
   docsBase: "https://github.com/hongmaple0820/memloom/blob/main/",
+  /* 双托管站点入口的单一事实源：主站 = Cloudflare 自定义域名，镜像 = GitHub Pages。 */
+  sitePrimary: "https://memloom.hongmaple.top/",
+  siteMirror: "https://hongmaple0820.github.io/memloom/",
   siteBase: "https://hongmaple0820.github.io/memloom/",
   learn: [
     {

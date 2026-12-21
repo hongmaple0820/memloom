@@ -101,7 +101,14 @@ E:\project\maple\memloom\release.ps1 -Retag -DirectGh
 
 遵循开源规范 R12：静态官网同时支持 **GitHub Pages 托管** 与 **Cloudflare 直接部署 + 自定义域名**，并由同一脚本联动两端。
 
-本项目 Cloudflare 主站域名为 `memloom.hongmaple.top`（根域 `hongmaple.top` 已是「鸿枫官网」，故使用独立子域）；GitHub Pages 镜像保持 `https://hongmaple0820.github.io/memloom/`，同一域名不可同时绑到两端。
+**站点入口（统一口径，两个都要保留，避免失联）**：
+
+| 角色 | 入口 | 托管方 | 说明 |
+| :--- | :--- | :--- | :--- |
+| 主站（PRIMARY） | <https://memloom.hongmaple.top/> | Cloudflare Pages + 自定义域名 | 根域 `hongmaple.top` 已是「鸿枫官网」，故使用独立子域；DNS CNAME 指向 `memloom.pages.dev`，Proxy On + Full (strict) |
+| 镜像（MIRROR） | <https://hongmaple0820.github.io/memloom/> | GitHub Pages | 仓库 Actions `pages.yml` 自动发布；同一域名不可同时绑到两端 |
+
+两端内容由同一份 `docs/` 生成，文档、更新日志、教程与留言板保持一致；任一入口不可达时可切换另一处。官网页脚、README、FAQ、教程、路线图与更新日志均同时列出这两个入口，单一事实源见 `docs/guides.js` 的 `sitePrimary` / `siteMirror`。
 
 ```powershell
 # 先初始化 Cloudflare Secrets（仅一次）

@@ -57,14 +57,14 @@ window.MEMLOOM_DOC_SEARCH = {
   "docs": [
     {
       "slug": "tutorials",
-      "hash": "8366755b6eee815527ce0d474e853b659ce3dde8fdd394bf2a3d31142ef42254",
+      "hash": "4e1fdcecfbb0e659f74e3da9d436db54d4fd289e1f8572410fad3d3af4a12909",
       "titleZh": "教程",
       "titleEn": "Tutorials",
       "sections": [
         {
           "heading": "教程 / Tutorials",
           "headingIndex": 0,
-          "text": "适用版本：v5.0.15（Studio v5.8）· 运行时： Node.js >= 20 （与 package.json 的 engines 一致） 站内阅读：https://hongmaple0820.github.io/memloom/#learn · 常见问题：FAQ.md 每一节都按同一个结构写： 前置条件 → 可直接复制的命令 → 预期结果 → 注意事项 / 回滚 。命令里的 memloom 指 npx -y @hongmaple0820/memloom；已全局安装时可以直接写 memloom。",
+          "text": "适用版本：v5.0.15（Studio v5.8）· 运行时： Node.js >= 20 （与 package.json 的 engines 一致） 站点入口（双托管） ：Cloudflare 主站 https://memloom.hongmaple.top/ · GitHub Pages 镜像 https://hongmaple0820.github.io/memloom/（内容同步，任一不可达切换另一处） 本节在线阅读：主站 #learn · 镜像 #learn · 常见问题：FAQ.md 每一节都按同一个结构写： 前置条件 → 可直接复制的命令 → 预期结果 → 注意事项 / 回滚 。命令里的 memloom 指 npx -y @hongmaple0820/memloom；已全局安装时可以直接写 memloom。",
           "platforms": [],
           "versions": [
             "5.0.15",
@@ -196,14 +196,14 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "faq",
-      "hash": "0e0cb1240777a0643b6995d27b44cfa6edb106ffae23ed92d63eddc6c63f0c59",
+      "hash": "b2669ae88114a524dd7eff5c42a53e7b735df0e1c9d9e2e464e905375358a827",
       "titleZh": "常见问题",
       "titleEn": "FAQ",
       "sections": [
         {
           "heading": "常见问题 / FAQ",
           "headingIndex": 0,
-          "text": "站内阅读：https://hongmaple0820.github.io/memloom/#faq · 教程：TUTORIALS.md 每条问答都有中英两版；中文界面以中文为准，英文界面以英文为准。",
+          "text": "站点入口（双托管） ：Cloudflare 主站 https://memloom.hongmaple.top/ · GitHub Pages 镜像 https://hongmaple0820.github.io/memloom/（内容同步，任一不可达切换另一处） 本节在线阅读：主站 #faq · 镜像 #faq · 教程：TUTORIALS.md 每条问答都有中英两版；中文界面以中文为准，英文界面以英文为准。",
           "platforms": [],
           "versions": []
         },
@@ -306,14 +306,14 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "readme",
-      "hash": "c4b5cf47fa9120af6baf7aa15ee3246d6255b97dab1aebe2c1d84aa8828bcbba",
+      "hash": "b6f0ce88e50eadf3b85f549e24a05790598273f6fe624a0a10f957bec6da776a",
       "titleZh": "项目说明",
       "titleEn": "README",
       "sections": [
         {
           "heading": "Memloom v5.1.0 (Studio v5.8)",
           "headingIndex": 0,
-          "text": "English 简体中文 作者： 鸿枫 / hongmaple · 上游仓库： github.com/hongmaple0820/memloom 许可证： Memloom 社区许可协议 v2.0（使用发布的制品免费，含商业使用；源码商用需付费授权） 官网 / 文档： https://memloom.hongmaple.top/（Cloudflare 主站）· 镜像 https://hongmaple0820.github.io/memloom/ · 问题反馈： https://github.com/hongmaple0820/memloom/issues · 商业授权： 2496155694@qq.com 更新日志： CHANGELOG.md · 官网 #changelog · 更新路线图： ROADMAP.md · 官网 #roadmap 教程： TUTORIALS.md · 官网 #learn · 常见问题： FAQ.md · 官网 #faq · 站内文档 / 留言： 官网 #guestbook",
+          "text": "English 简体中文 站点入口（双托管 · 内容同步） ：Cloudflare 主站 https://memloom.hongmaple.top/ · GitHub Pages 镜像 https://hongmaple0820.github.io/memloom/（任一不可达请切换另一处，文档与更新日志两站一致；官网页脚同样同时列出两个入口） 作者： 鸿枫 / hongmaple · 上游仓库： github.com/hongmaple0820/memloom 许可证： Memloom 社区许可协议 v2.0（使用发布的制品免费，含商业使用；源码商用需付费授权） 问题反馈： https://github.com/hongmaple0820/memloom/issues · 商业授权： 2496155694@qq.com 更新日志： CHANGELOG.md · 主站 #changelog · 更新路线图： ROADMAP.md · 主站 #roadmap 教程： TUTORIALS.md · 主站 #learn · 常见问题： FAQ.md · 主站 #faq · 站内文档 / 留言： 主站 #guestbook",
           "platforms": [],
           "versions": [
             "5.1.0",
@@ -577,14 +577,14 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "roadmap",
-      "hash": "a311102b6640bfb46fd2b882b486dc3508c96d11be4748cef041cea56c94d8df",
+      "hash": "9a7c53c09378ffd7d3e1e4c6e387118f973fc778f10a10d90ac6dd5e3d6a91ec",
       "titleZh": "更新路线图",
       "titleEn": "Roadmap",
       "sections": [
         {
           "heading": "更新路线图 / Roadmap",
           "headingIndex": 0,
-          "text": "最后更新：2026-12-19 · 当前版本：v5.1.0 路线图表达方向而非合同；已完成项记录在 CHANGELOG.md，官网同步展示在 hongmaple0820.github.io/memloom/#roadmap。",
+          "text": "最后更新：2026-12-19 · 当前版本：v5.1.0 站点入口（双托管） ：Cloudflare 主站 https://memloom.hongmaple.top/ · GitHub Pages 镜像 https://hongmaple0820.github.io/memloom/（内容同步，任一不可达切换另一处） 路线图表达方向而非合同；已完成项记录在 CHANGELOG.md，官网同步展示在 主站 #roadmap · 镜像 #roadmap。",
           "platforms": [],
           "versions": [
             "5.1.0"
@@ -676,14 +676,14 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "changelog",
-      "hash": "65c394118e0fc1749198f08e3bc72592f12b154693d1cf97f794f99dd10bd694",
+      "hash": "659a21cfb61e5d318efe54c2f8954add5742f74fc512b9d2d0a950bb86d199d3",
       "titleZh": "版本更新说明",
       "titleEn": "Changelog",
       "sections": [
         {
           "heading": "更新日志 / Changelog",
           "headingIndex": 0,
-          "text": "本项目遵循 Keep a Changelog 的组织方式与语义化版本。 官网同步展示：memloom.hongmaple.top/#changelog · 镜像：hongmaple0820.github.io/memloom/#changelog 规划中的版本见 ROADMAP.md。",
+          "text": "本项目遵循 Keep a Changelog 的组织方式与语义化版本。 站点入口（双托管） ：Cloudflare 主站 https://memloom.hongmaple.top/ · GitHub Pages 镜像 https://hongmaple0820.github.io/memloom/（内容同步，任一不可达切换另一处） 官网同步展示：主站 #changelog · 镜像 #changelog 规划中的版本见 ROADMAP.md。",
           "platforms": [],
           "versions": []
         },
@@ -931,7 +931,7 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "release",
-      "hash": "6bdfd354ee392d1b6d390a436b48f5e95af555461717a829d0d6cee02b004428",
+      "hash": "76229722a4e2416a4d995c97d78c40bb5da695a9aaf5c2253f48c3fcd200687e",
       "titleZh": "发版指南",
       "titleEn": "Release guide",
       "sections": [
@@ -995,7 +995,7 @@ window.MEMLOOM_DOC_SEARCH = {
         {
           "heading": "双托管部署（GitHub Pages + Cloudflare / 自定义域名）",
           "headingIndex": 7,
-          "text": "遵循开源规范 R12：静态官网同时支持 GitHub Pages 托管 与 Cloudflare 直接部署 + 自定义域名 ，并由同一脚本联动两端。 本项目 Cloudflare 主站域名为 memloom.hongmaple.top（根域 hongmaple.top 已是「鸿枫官网」，故使用独立子域）；GitHub Pages 镜像保持 https://hongmaple0820.github.io/memloom/，同一域名不可同时绑到两端。 先初始化 Cloudflare Secrets（仅一次） Token 来源：优先读当前终端环境变量 CLOUDFLARE API TOKEN / CLOUDFLARE ACCOUNT ID（零交互、不回显、不进命令行参数）； 未设置 Token 时才回退终端隐藏输入粘贴；如需强制隐藏输入覆盖环境变量，加 --prompt。 pwsh -File <项目根>\\scripts\\setup-secrets.cmd --dry-run pwsh -File <项目根>\\scripts\\setup-secrets.cmd 强制隐藏输入示例：pwsh -File <项目根>\\scripts\\setup-secrets.cmd --prompt 预演双端部署（不执行外部命令） node <项目根>\\scripts\\deploy-site.mjs --target both --domain memloom.hongmaple.top --dry-run 正式双端部署：Cloudflare 绑定自定义域名，GitHub Pages 触发 pages.yml node <项目根>\\scripts\\deploy-site.mjs --target both --domain memloom.hongmaple.top 一键完成「发版 + 双托管部署」（失败即中止，不会带病上线） powershell -File <项目根>\\release-and-deploy.ps1 -Mode split -Version patch -Domain memloom.hongmaple.top 本机实测命令对照（工具链版本差异）：wrangler v4 已移除 pages domain add，静态目录直传用 wrangler pages deploy docs --project-name=memloom --branch=main；绑定域名用 cf pages projects domains create memloom --name memloom.hongmaple.top；DNS 用 cf dns records create --zone hongmaple.top --body '{\"type\":\"CNAME\",\"name\":\"memloom.hongmaple.top\",\"content\":\"memloom.pages.dev\",\"proxied\":true,\"ttl\":1}'。部署脚本已据此兼容处理。 --target github-pages cloudflare both：通道选择；只部署 GitHub Pages 时可用 --domain 直接写 docs/CNAME，双端时 --domain 专指 Cloudflare 主站，GitHub Pages 镜像可用 --pages-domain 单独指定。 Cloudflare 工具红线：项目根无 wrangler.toml / wrangler.jsonc 时脚本使用 cf CLI；仅有 Wrangler 配置时才使用 wrangler。 自定义域名 DNS：CNAME 指向 Cloudflare Pages 项目，Proxy On，SSL Full (st",
+          "text": "遵循开源规范 R12：静态官网同时支持 GitHub Pages 托管 与 Cloudflare 直接部署 + 自定义域名 ，并由同一脚本联动两端。 站点入口（统一口径，两个都要保留，避免失联） ： 角色 入口 托管方 说明 主站（PRIMARY） https://memloom.hongmaple.top/ Cloudflare Pages + 自定义域名 根域 hongmaple.top 已是「鸿枫官网」，故使用独立子域；DNS CNAME 指向 memloom.pages.dev，Proxy On + Full (strict) 镜像（MIRROR） https://hongmaple0820.github.io/memloom/ GitHub Pages 仓库 Actions pages.yml 自动发布；同一域名不可同时绑到两端 两端内容由同一份 docs/ 生成，文档、更新日志、教程与留言板保持一致；任一入口不可达时可切换另一处。官网页脚、README、FAQ、教程、路线图与更新日志均同时列出这两个入口，单一事实源见 docs/guides.js 的 sitePrimary / siteMirror。 先初始化 Cloudflare Secrets（仅一次） Token 来源：优先读当前终端环境变量 CLOUDFLARE API TOKEN / CLOUDFLARE ACCOUNT ID（零交互、不回显、不进命令行参数）； 未设置 Token 时才回退终端隐藏输入粘贴；如需强制隐藏输入覆盖环境变量，加 --prompt。 pwsh -File <项目根>\\scripts\\setup-secrets.cmd --dry-run pwsh -File <项目根>\\scripts\\setup-secrets.cmd 强制隐藏输入示例：pwsh -File <项目根>\\scripts\\setup-secrets.cmd --prompt 预演双端部署（不执行外部命令） node <项目根>\\scripts\\deploy-site.mjs --target both --domain memloom.hongmaple.top --dry-run 正式双端部署：Cloudflare 绑定自定义域名，GitHub Pages 触发 pages.yml node <项目根>\\scripts\\deploy-site.mjs --target both --domain memloom.hongmaple.top 一键完成「发版 + 双托管部署」（失败即中止，不会带病上线） powershell -File <项目根>\\release-and-deploy.ps1 -Mode split -Version patch -Domain memloom.hongmaple.top 本机实测命令对照（工具链版本差异）：wrangler v4 已移除 pages domain add，静态目录直传用 wrangler pages deploy docs --project-name=memloom --branch=main；绑定域名用 cf pages projects domains create memloom --name memloom.hongmaple.top；DNS 用 cf dns records create --zone hongmaple.top --body '{\"type\":\"CNAME\",\"name\":\"memloom.hongmaple.top\",\"content\":\"memloom.pages.dev\",\"proxied\":true,\"ttl\":1}'。部署脚本已据此兼容处理。 --target github-pages ",
           "platforms": [],
           "versions": []
         }
