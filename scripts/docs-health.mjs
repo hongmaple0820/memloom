@@ -265,6 +265,13 @@ export function checkGuestbookAndStats(html, siteJs, guides) {
   for (const needle of ["https://events.vercount.one/js", "https://cn.vercount.one/js", "vercount_value_page_pv"]) {
     if (!siteJs.includes(needle)) issues.push(`pulse logic missing:${needle}`);
   }
+  // 计数器状态机必须自愈：数字晚到要能翻回可用态，切语言不能把脚注退回"不可用"。
+  for (const needle of ["pulseNoteText", "lateWatch", "syncPulseNote"]) {
+    if (!siteJs.includes(needle)) issues.push(`pulse state machine missing:${needle}`);
+  }
+  if (!/function applyLang\s*\([\s\S]{0,4000}?syncPulseNote\(\)/.test(String(siteJs || ""))) {
+    issues.push("applyLang 必须调用 syncPulseNote()，否则切语言会覆盖计数器脚注状态");
+  }
   if (!html.includes("id=\"guestbookList\"") || !html.includes("id=\"sitePulse\"")) issues.push("guestbook/stats containers missing");
 
   // 统计属于 hero 的 HUD 读数（.spec-live），页脚不再重复一份。

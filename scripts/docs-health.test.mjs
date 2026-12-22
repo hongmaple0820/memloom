@@ -304,6 +304,15 @@ test("guestbook / Vercount contracts stay real and reject a missing fallback end
     .some((issue) => issue.includes("页脚不要再放一份")));
   assert.ok(html.includes('id="guestbookList"'));
   assert.ok(html.includes('id="vercount_value_site_uv"'));
+  // 计数器状态机要自愈：数字晚到能翻回可用态，切语言不能把脚注改回"不可用"
+  for (const needle of ["pulseNoteText", "lateWatch", "syncPulseNote"]) {
+    assert.ok(checkGuestbookAndStats(html, siteJs.replaceAll(needle, "noop"), guides)
+      .some((issue) => issue.includes(needle)), `missing ${needle} must fail the gate`);
+  }
+  const noResync = siteJs.replace("syncPulseNote();", "");
+  assert.notEqual(noResync, siteJs);
+  assert.ok(checkGuestbookAndStats(html, noResync, guides)
+    .some((issue) => issue.includes("applyLang 必须调用 syncPulseNote()")));
   assert.equal(new Set(DOC_SOURCES.map((d) => d.slug)).size, DOC_SOURCES.length);
 });
 

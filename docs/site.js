@@ -2354,19 +2354,49 @@
     return true;
   }
 
+  /** 计数器文案随状态走：读不到时才提示不可用，读到数字就必须回到披露文案。 */
+  function pulseNoteText() {
+    var pulse = document.getElementById("sitePulse");
+    if (pulse && pulse.getAttribute("data-count-state") === "unavailable") {
+      return dictValue("pulseUnavailable") + " · Vercount";
+    }
+    return dictValue("pulseNote");
+  }
+
+  function syncPulseNote() {
+    var note = document.getElementById("pulseNote");
+    if (note) note.textContent = pulseNoteText();
+  }
+
   function initPulse() {
     var pulse = document.getElementById("sitePulse");
     var note = document.getElementById("pulseNote");
     if (!pulse) return;
+
+    function markReady() {
+      pulse.setAttribute("data-count-state", "ok");
+      if (note) note.textContent = pulseNoteText();
+    }
+
+    /* Vercount 经常在 script.onload 之后才写入数字，所以失败只是"暂时"的：
+       继续低速轮询，一旦填上就立刻翻回可用态，避免"数字有了、标签还在喊不可用"。 */
+    function lateWatch(rounds) {
+      if (pulseFilled()) { markReady(); return; }
+      if (rounds <= 0) return;
+      setTimeout(function () { lateWatch(rounds - 1); }, 1000);
+    }
+
     function attempt(index) {
       if (index >= PULSE_ENDPOINTS.length) {
+        if (pulseFilled()) { markReady(); return; }
         pulse.setAttribute("data-count-state", "unavailable");
         var ids = ["vercount_value_page_pv", "vercount_value_site_pv", "vercount_value_site_uv"];
         for (var k = 0; k < ids.length; k++) {
           var node = document.getElementById(ids[k]);
           if (node) node.textContent = "\u2014";
         }
-        if (note) note.textContent = dictValue("pulseUnavailable") + " · Vercount";
+        if (note) note.textContent = pulseNoteText();
+        lateWatch(20);
         return;
       }
       var script = document.createElement("script");
@@ -2374,9 +2404,9 @@
       script.async = true;
       script.onload = function () {
         setTimeout(function () {
-          if (pulseFilled()) pulse.setAttribute("data-count-state", "ok");
+          if (pulseFilled()) markReady();
           else attempt(index + 1);
-        }, 1200);
+        }, 1500);
       };
       script.onerror = function () { attempt(index + 1); };
       document.head.appendChild(script);
@@ -2580,6 +2610,9 @@
       if (ak && Object.prototype.hasOwnProperty.call(dict, ak)) node.setAttribute("aria-label", dict[ak]);
       if (tk && Object.prototype.hasOwnProperty.call(dict, tk)) node.setAttribute("title", dict[tk]);
     }
+
+    // 计数器脚注是状态相关的（可用 / 不可用），不能被静态词典无条件覆盖回披露文案。
+    syncPulseNote();
 
     var langBtn = document.getElementById("langToggle");
     if (langBtn) langBtn.textContent = state.lang === "zh" ? "EN" : "中文";
