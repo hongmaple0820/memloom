@@ -340,6 +340,7 @@
       guestError: "GitHub Issues could not be loaded (offline, rate-limited or blocked). Open GitHub directly to read and write messages.",
       guestRetry: "Retry", guestCount: "messages", guestErrorEmpty: "Please write a message before submitting.",
 
+      pulseGroup: "Live counters",
       pulsePagePv: "Page views", pulseSitePv: "Site views", pulseSiteUv: "Visitors",
       pulseNote: "Counts by Vercount · aggregate only, no form content collected",
       pulseUnavailable: "Statistics unavailable",
@@ -637,6 +638,7 @@
       guestError: "无法加载 GitHub Issues（离线、限流或被拦截）。请直接打开 GitHub 阅读与留言。",
       guestRetry: "重试", guestCount: "条留言", guestErrorEmpty: "请先写下留言内容。",
 
+      pulseGroup: "实时计数",
       pulsePagePv: "本页浏览", pulseSitePv: "全站访问", pulseSiteUv: "访客数",
       pulseNote: "由 Vercount 提供 · 仅聚合计数，不采集表单内容",
       pulseUnavailable: "统计暂不可用",

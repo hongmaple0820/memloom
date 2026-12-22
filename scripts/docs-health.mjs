@@ -266,6 +266,20 @@ export function checkGuestbookAndStats(html, siteJs, guides) {
     if (!siteJs.includes(needle)) issues.push(`pulse logic missing:${needle}`);
   }
   if (!html.includes("id=\"guestbookList\"") || !html.includes("id=\"sitePulse\"")) issues.push("guestbook/stats containers missing");
+
+  // 统计属于 hero 的 HUD 读数（.spec-live），页脚不再重复一份。
+  const pulseAt = html.indexOf('id="sitePulse"');
+  if (!html.includes('class="spec-live"')) {
+    issues.push("站点统计必须挂在 hero 的 .spec-live 仪表块里");
+  }
+  const footerAt = html.indexOf("<footer");
+  const footerBlock = footerAt >= 0 ? html.slice(footerAt, html.indexOf("</footer>", footerAt)) : "";
+  if (footerBlock.includes('id="sitePulse"')) {
+    issues.push("站点统计已迁到 hero 的 HUD，页脚不要再放一份");
+  }
+  for (const id of ["vercount_value_page_pv", "vercount_value_site_pv", "vercount_value_site_uv"]) {
+    if (html.indexOf(`id="${id}"`) < pulseAt) issues.push(`${id} 必须收在 #sitePulse 里，作为一组读数`);
+  }
   if (!String(guides?.faq || []).length) issues.push("FAQ data empty");
   const ids = [...html.matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
   for (const id of ["docNav", "docReaderBody", "guestbookError"]) if (!ids.includes(id)) issues.push(`missing id:${id}`);
@@ -388,7 +402,8 @@ export function validateSiteEntries({ html, siteJs, guides, docs }) {
     if (!text.includes(PRIMARY_SITE)) issues.push(`site-entries ${name} missing primary ${PRIMARY_SITE}`);
     if (!text.includes(MIRROR_SITE)) issues.push(`site-entries ${name} missing mirror ${MIRROR_SITE}`);
   }
-  const footerSites = /<div class="footer-sites[^"]*"[\s\S]*?(?=<div class="site-pulse[^"]*")/.exec(String(html || ""))?.[0] || "";
+  // 页脚站点块到版权行为止；不要再用统计块当下界（统计已迁去 hero 的 HUD）。
+  const footerSites = /<div class="footer-sites[^"]*"[\s\S]*?(?=<p class="copyright|<\/footer>)/.exec(String(html || ""))?.[0] || "";
   if (!footerSites) issues.push("site-entries missing footer-sites block");
   if (!footerSites.includes(PRIMARY_SITE)) issues.push("site-entries footer missing primary URL");
   if (!footerSites.includes(MIRROR_SITE)) issues.push("site-entries footer missing mirror URL");

@@ -296,6 +296,12 @@ test("guestbook / Vercount contracts stay real and reject a missing fallback end
   assert.deepEqual(checkGuestbookAndStats(html, siteJs, guides), []);
   assert.ok(checkGuestbookAndStats(html, siteJs.replace("https://cn.vercount.one/js", ""), guides)
     .some((issue) => issue.includes("cn.vercount.one")));
+  // 统计属于 hero 的 HUD 仪表块，不许退回页脚或散落各处
+  assert.ok(checkGuestbookAndStats(html.replace('class="spec-live"', 'class="site-pulse"'), siteJs, guides)
+    .some((issue) => issue.includes("spec-live")));
+  const duplicatedInFooter = html.replace("<p class=\"copyright", '<div id="sitePulse"></div><p class="copyright');
+  assert.ok(checkGuestbookAndStats(duplicatedInFooter, siteJs, guides)
+    .some((issue) => issue.includes("页脚不要再放一份")));
   assert.ok(html.includes('id="guestbookList"'));
   assert.ok(html.includes('id="vercount_value_site_uv"'));
   assert.equal(new Set(DOC_SOURCES.map((d) => d.slug)).size, DOC_SOURCES.length);

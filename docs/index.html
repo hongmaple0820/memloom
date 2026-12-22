@@ -149,32 +149,54 @@
                 <a class="btn btn-plain" href="https://github.com/hongmaple0820/memloom" target="_blank" rel="noopener" data-i18n="heroGithub">GitHub</a>
               </div>
             </div>
-            <dl class="spec">
-              <div class="spec-row">
-                <dt class="mono" data-i18n="metaRuntime">Runtime</dt>
-                <dd>Node &ge; 20</dd>
+            <div class="spec-stack">
+              <dl class="spec">
+                <div class="spec-row">
+                  <dt class="mono" data-i18n="metaRuntime">Runtime</dt>
+                  <dd>Node &ge; 20</dd>
+                </div>
+                <div class="spec-row">
+                  <dt class="mono" data-i18n="metaVersion">Version</dt>
+                  <dd data-version>v5.0.15</dd>
+                </div>
+                <div class="spec-row">
+                  <dt class="mono" data-i18n="metaLicense">License</dt>
+                  <dd data-i18n="metaLicenseValue">Memloom Community License v2.0</dd>
+                </div>
+                <div class="spec-row">
+                  <dt class="mono" data-i18n="metaRepo">Upstream</dt>
+                  <dd><a href="https://github.com/hongmaple0820/memloom" target="_blank" rel="noopener">github.com/hongmaple0820/memloom</a></dd>
+                </div>
+                <div class="spec-row">
+                  <dt class="mono" data-i18n="metaAgents">Agents</dt>
+                  <dd data-i18n="metaAgentsValue">12 hosts wired by one switchboard</dd>
+                </div>
+                <div class="spec-row">
+                  <dt class="mono" data-i18n="metaBundles">Bundles</dt>
+                  <dd data-i18n="metaBundlesValue">8 platform bundles + 3 scoped npm plugins · 0 SQLite</dd>
+                </div>
+              </dl>
+
+              <!-- 站点统计：HUD 里的一排仪表读数，不再挂在页脚。 -->
+              <div class="spec-live" id="sitePulse" data-count-state="pending">
+                <p class="spec-live-k mono" data-i18n="pulseGroup">Live counters</p>
+                <dl class="spec spec-live-list">
+                  <div class="spec-row">
+                    <dt class="mono" data-i18n="pulsePagePv">Page views</dt>
+                    <dd><span class="spec-num" id="vercount_value_page_pv">—</span></dd>
+                  </div>
+                  <div class="spec-row">
+                    <dt class="mono" data-i18n="pulseSitePv">Site views</dt>
+                    <dd><span class="spec-num" id="vercount_value_site_pv">—</span></dd>
+                  </div>
+                  <div class="spec-row">
+                    <dt class="mono" data-i18n="pulseSiteUv">Visitors</dt>
+                    <dd><span class="spec-num" id="vercount_value_site_uv">—</span></dd>
+                  </div>
+                </dl>
+                <p class="spec-note" id="pulseNote" data-i18n="pulseNote">Counts by Vercount · aggregate only, no form content collected</p>
               </div>
-              <div class="spec-row">
-                <dt class="mono" data-i18n="metaVersion">Version</dt>
-                <dd data-version>v5.0.15</dd>
-              </div>
-              <div class="spec-row">
-                <dt class="mono" data-i18n="metaLicense">License</dt>
-                <dd data-i18n="metaLicenseValue">Memloom Community License v2.0</dd>
-              </div>
-              <div class="spec-row">
-                <dt class="mono" data-i18n="metaRepo">Upstream</dt>
-                <dd><a href="https://github.com/hongmaple0820/memloom" target="_blank" rel="noopener">github.com/hongmaple0820/memloom</a></dd>
-              </div>
-              <div class="spec-row">
-                <dt class="mono" data-i18n="metaAgents">Agents</dt>
-                <dd data-i18n="metaAgentsValue">12 hosts wired by one switchboard</dd>
-              </div>
-              <div class="spec-row">
-                <dt class="mono" data-i18n="metaBundles">Bundles</dt>
-                <dd data-i18n="metaBundlesValue">8 platform bundles + 3 scoped npm plugins · 0 SQLite</dd>
-              </div>
-            </dl>
+            </div>
           </div>
         </div>
       </div>
@@ -1071,14 +1093,6 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
         <strong data-i18n="siteMirrorLabel">GitHub Pages mirror</strong>
         <em>hongmaple0820.github.io/memloom/</em>
       </a>
-    </div>
-    <div class="site-pulse mono" id="sitePulse" data-count-state="pending">
-      <span data-i18n="pulsePagePv">Page views</span>: <span id="vercount_value_page_pv">—</span>
-      <span aria-hidden="true"> · </span>
-      <span data-i18n="pulseSitePv">Site views</span>: <span id="vercount_value_site_pv">—</span>
-      <span aria-hidden="true"> · </span>
-      <span data-i18n="pulseSiteUv">Visitors</span>: <span id="vercount_value_site_uv">—</span>
-      <span class="pulse-note" id="pulseNote" data-i18n="pulseNote">Counts by Vercount · aggregate only, no form content collected</span>
     </div>
     <p class="copyright mono">© 2026 鸿枫 (hongmaple) · Memloom Community License v2.0</p>
   </footer>
