@@ -38,7 +38,7 @@ export function checkDom(html) {
     "nav", "learn", "learnSteps", "learnList", "faq", "faqList", "guestbook",
     "guestbookForm", "guestbookNick", "guestbookText", "guestbookSubmit",
     "guestbookRefresh", "guestbookList", "guestbookGithub", "sitePulse",
-    "vercount_value_page_pv", "vercount_value_site_pv", "vercount_value_site_uv",
+    "hudOnline", "vercount_value_site_pv", "vercount_value_site_uv",
     "docReader", "docReaderBackdrop", "docReaderTitle", "docReaderSource",
     "docReaderGithub", "docReaderClose", "docReaderBody", "docNav",
     "docSearch", "docSearchInput", "docSearchClear", "docSearchReset",
@@ -262,9 +262,15 @@ export function checkGuestbookAndStats(html, siteJs, guides) {
   for (const needle of ["[Guestbook]", "pull_request", "api.github.com/repos/hongmaple0820/memloom/issues", "window.open"]) {
     if (!siteJs.includes(needle)) issues.push(`guestbook logic missing:${needle}`);
   }
-  for (const needle of ["https://events.vercount.one/js", "https://cn.vercount.one/js", "vercount_value_page_pv"]) {
+  for (const needle of ["https://events.vercount.one/js", "https://cn.vercount.one/js", "vercount_value_site_uv"]) {
     if (!siteJs.includes(needle)) issues.push(`pulse logic missing:${needle}`);
   }
+  // 在线人数走 PubNub 公开 demo key 的 presence：心跳 / 离场 / 占用数三条路径都得在。
+  for (const needle of ["ps.pndsn.com/v2/presence/sub-key/demo/channel/", "occupancy", "initPresence", "\"heartbeat\"", "\"leave\""]) {
+    if (!siteJs.includes(needle)) issues.push(`presence logic missing:${needle}`);
+  }
+  // 页面浏览量已从 HUD 移除，别再塞回来。
+  if (html.includes('id="vercount_value_page_pv"')) issues.push("HUD 不再显示 PAGE VIEWS（vercount_value_page_pv 应删除）");
   // 计数器状态机必须自愈：数字晚到要能翻回可用态，切语言不能把脚注退回"不可用"。
   for (const needle of ["pulseNoteText", "lateWatch", "syncPulseNote"]) {
     if (!siteJs.includes(needle)) issues.push(`pulse state machine missing:${needle}`);
@@ -284,7 +290,7 @@ export function checkGuestbookAndStats(html, siteJs, guides) {
   if (footerBlock.includes('id="sitePulse"')) {
     issues.push("站点统计已迁到 hero 的 HUD，页脚不要再放一份");
   }
-  for (const id of ["vercount_value_page_pv", "vercount_value_site_pv", "vercount_value_site_uv"]) {
+  for (const id of ["hudOnline", "vercount_value_site_pv", "vercount_value_site_uv"]) {
     if (html.indexOf(`id="${id}"`) < pulseAt) issues.push(`${id} 必须收在 #sitePulse 里，作为一组读数`);
   }
   if (!String(guides?.faq || []).length) issues.push("FAQ data empty");

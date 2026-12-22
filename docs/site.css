@@ -541,6 +541,9 @@ html[data-theme="light"] .theme-light { display: inline; }
   color: var(--ink-soft);
 }
 .spec-live[data-count-state="unavailable"] .spec-note { color: var(--thread); }
+/* 在线人数那一行自带状态：读不到时数字变浅，不拖累另外两行的可用态。 */
+.spec-live-online[data-online-state="pending"] .spec-num,
+.spec-live-online[data-online-state="unavailable"] .spec-num { color: var(--ink-soft); }
 
 /* -------------------------------------------------------------------------
    03 TABLES / INDEX LISTS

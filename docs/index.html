@@ -181,9 +181,10 @@
               <div class="spec-live" id="sitePulse" data-count-state="pending">
                 <p class="spec-live-k mono" data-i18n="pulseGroup">Live counters</p>
                 <dl class="spec spec-live-list">
-                  <div class="spec-row">
-                    <dt class="mono" data-i18n="pulsePagePv">Page views</dt>
-                    <dd><span class="spec-num" id="vercount_value_page_pv">—</span></dd>
+                  <!-- 在线人数来自 PubNub 公开 demo key 的 presence 占用数；读不到就显示「—」，不影响其余读数。 -->
+                  <div class="spec-row spec-live-online" id="hudOnlineRow" data-online-state="pending">
+                    <dt class="mono" data-i18n="pulseOnline">Online now</dt>
+                    <dd><span class="spec-num" id="hudOnline">—</span></dd>
                   </div>
                   <div class="spec-row">
                     <dt class="mono" data-i18n="pulseSitePv">Site views</dt>
@@ -194,7 +195,7 @@
                     <dd><span class="spec-num" id="vercount_value_site_uv">—</span></dd>
                   </div>
                 </dl>
-                <p class="spec-note" id="pulseNote" data-i18n="pulseNote">Counts by Vercount · aggregate only, no form content collected</p>
+                <p class="spec-note" id="pulseNote" data-i18n="pulseNote">Vercount counts · PubNub presence · aggregate only, no form content collected</p>
               </div>
             </div>
           </div>

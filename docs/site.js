@@ -341,8 +341,9 @@
       guestRetry: "Retry", guestCount: "messages", guestErrorEmpty: "Please write a message before submitting.",
 
       pulseGroup: "Live counters",
-      pulsePagePv: "Page views", pulseSitePv: "Site views", pulseSiteUv: "Visitors",
-      pulseNote: "Counts by Vercount · aggregate only, no form content collected",
+      pulseOnline: "Online now",
+      pulseSitePv: "Site views", pulseSiteUv: "Visitors",
+      pulseNote: "Vercount counts · PubNub presence · aggregate only, no form content collected",
       pulseUnavailable: "Statistics unavailable",
 
       footerNote: "Local-first tiered cognitive &amp; procedural memory OS. Built by 鸿枫 (hongmaple).",
@@ -639,8 +640,9 @@
       guestRetry: "重试", guestCount: "条留言", guestErrorEmpty: "请先写下留言内容。",
 
       pulseGroup: "实时计数",
-      pulsePagePv: "本页浏览", pulseSitePv: "全站访问", pulseSiteUv: "访客数",
-      pulseNote: "由 Vercount 提供 · 仅聚合计数，不采集表单内容",
+      pulseOnline: "当前在线",
+      pulseSitePv: "全站访问", pulseSiteUv: "访客数",
+      pulseNote: "Vercount 计数 · PubNub 在线 · 仅聚合统计，不采集表单内容",
       pulseUnavailable: "统计暂不可用",
 
       footerNote: "本地优先的分层认知与程序性记忆 OS。由 鸿枫 (hongmaple) 构建。",
@@ -2344,11 +2346,12 @@
   /* Aggregate visit counters (Vercount, primary + CN fallback)          */
   /* ------------------------------------------------------------------ */
   var PULSE_ENDPOINTS = ["https://events.vercount.one/js", "https://cn.vercount.one/js"];
+  /* HUD 只留「全站访问 / 访客数」两行，页面浏览量已移除。 */
+  var PULSE_COUNTER_IDS = ["vercount_value_site_pv", "vercount_value_site_uv"];
 
   function pulseFilled() {
-    var ids = ["vercount_value_page_pv", "vercount_value_site_pv", "vercount_value_site_uv"];
-    for (var i = 0; i < ids.length; i++) {
-      var node = document.getElementById(ids[i]);
+    for (var i = 0; i < PULSE_COUNTER_IDS.length; i++) {
+      var node = document.getElementById(PULSE_COUNTER_IDS[i]);
       if (!node || !node.textContent.trim() || node.textContent.trim() === "\u2014") return false;
     }
     return true;
@@ -2390,9 +2393,8 @@
       if (index >= PULSE_ENDPOINTS.length) {
         if (pulseFilled()) { markReady(); return; }
         pulse.setAttribute("data-count-state", "unavailable");
-        var ids = ["vercount_value_page_pv", "vercount_value_site_pv", "vercount_value_site_uv"];
-        for (var k = 0; k < ids.length; k++) {
-          var node = document.getElementById(ids[k]);
+        for (var k = 0; k < PULSE_COUNTER_IDS.length; k++) {
+          var node = document.getElementById(PULSE_COUNTER_IDS[k]);
           if (node) node.textContent = "\u2014";
         }
         if (note) note.textContent = pulseNoteText();
@@ -2418,6 +2420,84 @@
       }, 6000);
     }
     setTimeout(function () { attempt(0); }, 0);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Online now (PubNub public demo key, presence occupancy)             */
+  /* ------------------------------------------------------------------ */
+  /* 纯静态站没有地方存「谁还在线」，于是借 PubNub 公开的 demo keyset 做 presence：
+     每个访客拿一个稳定的 uuid 定期心跳，占用数就是最近 5 分钟活跃的会话数。
+     任何一步失败都只让这一行显示「—」，不影响 Vercount 的两行读数。 */
+  var PRESENCE = {
+    base: "https://ps.pndsn.com/v2/presence/sub-key/demo/channel/memloom-site-online",
+    idKey: "memloom.presenceId",
+    beatMs: 120000,
+    readMs: 60000
+  };
+  var presenceSessionId = "";
+
+  function presenceId() {
+    var id = "";
+    try { id = window.localStorage.getItem(PRESENCE.idKey) || ""; } catch (e) { id = ""; }
+    if (/^ml-[0-9a-z]{8,32}$/.test(id)) return id;
+    var hex = "";
+    try {
+      var bytes = new Uint8Array(8);
+      window.crypto.getRandomValues(bytes);
+      for (var i = 0; i < bytes.length; i++) hex += (bytes[i] < 16 ? "0" : "") + bytes[i].toString(16);
+    } catch (e2) {
+      hex = String(Date.now()) + Math.floor(Math.random() * 1e6).toString(16);
+    }
+    id = "ml-" + hex.replace(/[^0-9a-z]/g, "").slice(0, 16);
+    // 隐私模式下 localStorage 会抛错，那就用这次页面生命周期内的 id。
+    try { window.localStorage.setItem(PRESENCE.idKey, id); } catch (e3) { /* noop */ }
+    return id;
+  }
+
+  function presenceUrl(action) {
+    if (!presenceSessionId) presenceSessionId = presenceId();
+    return PRESENCE.base + (action ? "/" + action : "") + "?uuid=" + encodeURIComponent(presenceSessionId);
+  }
+
+  function setOnline(value) {
+    var node = document.getElementById("hudOnline");
+    var row = document.getElementById("hudOnlineRow");
+    if (!node) return;
+    node.textContent = value === null ? "\u2014" : String(value);
+    if (row) row.setAttribute("data-online-state", value === null ? "unavailable" : "ok");
+  }
+
+  function presencePing(action) {
+    try {
+      window.fetch(presenceUrl(action), { mode: "cors", cache: "no-store", keepalive: true })
+        .catch(function () { /* 一次心跳失败无所谓，下一轮补回来 */ });
+    } catch (e) { /* fetch 不可用就静默降级 */ }
+  }
+
+  function readOnline() {
+    try {
+      window.fetch(presenceUrl(""), { mode: "cors", cache: "no-store" })
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .then(function (data) {
+          var n = data && typeof data.occupancy === "number" ? data.occupancy : null;
+          // 占用数是服务端聚合值，可能比本页心跳晚一拍；既然页面开着，自己一定算一个。
+          setOnline(n === null ? null : Math.max(n, 1));
+        })
+        .catch(function () { setOnline(null); });
+    } catch (e) { setOnline(null); }
+  }
+
+  function initPresence() {
+    if (!document.getElementById("hudOnline")) return;
+    presencePing("heartbeat");
+    setTimeout(readOnline, 1500);
+    window.setInterval(function () { presencePing("heartbeat"); }, PRESENCE.beatMs);
+    window.setInterval(readOnline, PRESENCE.readMs);
+    // 关页面时主动离场，省得「在线」人数靠 5 分钟超时慢慢掉。
+    window.addEventListener("pagehide", function () { presencePing("leave"); });
+    window.addEventListener("pageshow", function (event) {
+      if (event && event.persisted) { presencePing("heartbeat"); readOnline(); }
+    });
   }
 
   /* ------------------------------------------------------------------ */
@@ -2983,6 +3063,7 @@
     bindDocSearch();
     bindGuestbook();
     initPulse();
+    initPresence();
     bindQuickJump();
     bindPatrons();
     bindNavMenu();

@@ -304,6 +304,15 @@ test("guestbook / Vercount contracts stay real and reject a missing fallback end
     .some((issue) => issue.includes("页脚不要再放一份")));
   assert.ok(html.includes('id="guestbookList"'));
   assert.ok(html.includes('id="vercount_value_site_uv"'));
+  // 在线人数：presence 三条路径缺一不可，页面浏览量不许回流 HUD
+  assert.ok(checkGuestbookAndStats(html, siteJs.replaceAll("occupancy", "noop"), guides)
+    .some((issue) => issue.includes("presence logic missing:occupancy")));
+  assert.ok(checkGuestbookAndStats(html, siteJs.replaceAll("initPresence", "noop"), guides)
+    .some((issue) => issue.includes("presence logic missing:initPresence")));
+  assert.ok(checkGuestbookAndStats(html.replace('id="hudOnline"', 'id="hudOnlineGone"'), siteJs, guides)
+    .some((issue) => issue.includes("hudOnline")));
+  assert.ok(checkGuestbookAndStats(`${html}<span id="vercount_value_page_pv"></span>`, siteJs, guides)
+    .some((issue) => issue.includes("PAGE VIEWS")));
   // 计数器状态机要自愈：数字晚到能翻回可用态，切语言不能把脚注改回"不可用"
   for (const needle of ["pulseNoteText", "lateWatch", "syncPulseNote"]) {
     assert.ok(checkGuestbookAndStats(html, siteJs.replaceAll(needle, "noop"), guides)
