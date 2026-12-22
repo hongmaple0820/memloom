@@ -344,6 +344,7 @@
       pulseOnline: "Online now",
       pulseSitePv: "Site views", pulseSiteUv: "Visitors",
       pulseNote: "Vercount counts · PubNub presence · aggregate only, no form content collected",
+      pulseMirror: "Visit counts are kept on memloom.hongmaple.top",
       pulseUnavailable: "Statistics unavailable",
 
       footerNote: "Local-first tiered cognitive &amp; procedural memory OS. Built by 鸿枫 (hongmaple).",
@@ -643,6 +644,7 @@
       pulseOnline: "当前在线",
       pulseSitePv: "全站访问", pulseSiteUv: "访客数",
       pulseNote: "Vercount 计数 · PubNub 在线 · 仅聚合统计，不采集表单内容",
+      pulseMirror: "访问计数只在 memloom.hongmaple.top 统计",
       pulseUnavailable: "统计暂不可用",
 
       footerNote: "本地优先的分层认知与程序性记忆 OS。由 鸿枫 (hongmaple) 构建。",
@@ -2360,9 +2362,9 @@
   /** 计数器文案随状态走：读不到时才提示不可用，读到数字就必须回到披露文案。 */
   function pulseNoteText() {
     var pulse = document.getElementById("sitePulse");
-    if (pulse && pulse.getAttribute("data-count-state") === "unavailable") {
-      return dictValue("pulseUnavailable") + " · Vercount";
-    }
+    var state = pulse ? String(pulse.getAttribute("data-count-state") || "") : "";
+    if (state === "mirror") return dictValue("pulseMirror");
+    if (state === "unavailable") return dictValue("pulseUnavailable") + " · Vercount";
     return dictValue("pulseNote");
   }
 
@@ -2371,10 +2373,24 @@
     if (note) note.textContent = pulseNoteText();
   }
 
+  /* Vercount 按 host 聚合，github.io / pages.dev 这类共享域是所有站点共用一个桶：
+     镜像站上读到的根本不是本站数字，宁可不显示，也不摆一排假读数。 */
+  function counterHostTrusted() {
+    var host = String(window.location.hostname || "").toLowerCase();
+    if (!host) return false;
+    return host === "hongmaple.top" || /\.hongmaple\.top$/.test(host);
+  }
+
   function initPulse() {
     var pulse = document.getElementById("sitePulse");
     var note = document.getElementById("pulseNote");
     if (!pulse) return;
+
+    if (!counterHostTrusted()) {
+      pulse.setAttribute("data-count-state", "mirror");
+      if (note) note.textContent = pulseNoteText();
+      return;
+    }
 
     function markReady() {
       pulse.setAttribute("data-count-state", "ok");

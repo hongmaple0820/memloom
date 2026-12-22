@@ -272,7 +272,8 @@ export function checkGuestbookAndStats(html, siteJs, guides) {
   // 页面浏览量已从 HUD 移除，别再塞回来。
   if (html.includes('id="vercount_value_page_pv"')) issues.push("HUD 不再显示 PAGE VIEWS（vercount_value_page_pv 应删除）");
   // 计数器状态机必须自愈：数字晚到要能翻回可用态，切语言不能把脚注退回"不可用"。
-  for (const needle of ["pulseNoteText", "lateWatch", "syncPulseNote"]) {
+  // counterHostTrusted：Vercount 按 host 聚合，共享域（github.io 等）上的读数不是本站的。
+  for (const needle of ["pulseNoteText", "lateWatch", "syncPulseNote", "counterHostTrusted"]) {
     if (!siteJs.includes(needle)) issues.push(`pulse state machine missing:${needle}`);
   }
   if (!/function applyLang\s*\([\s\S]{0,4000}?syncPulseNote\(\)/.test(String(siteJs || ""))) {
