@@ -638,6 +638,78 @@ export function checkSiteSearch(root = REPO_ROOT) {
 }
 
 /* ------------------------------------------------------------------ */
+/* 顶栏二级菜单：主栏只允许放高频入口，其余必须进 #navMenu 面板。          */
+/* 之前 13 个链接排在一行，1400px 就截断；窄屏还直接看不到，所以把          */
+/* "主栏条目数" 与 "面板是否收录全部锚点" 都写成契约。                     */
+/* ------------------------------------------------------------------ */
+export const NAV_PRIMARY_ANCHORS = [
+  "#architecture", "#studio", "#features", "#install", "#agents", "#cli",
+];
+export const NAV_MENU_ANCHORS = [
+  "#architecture", "#studio", "#features", "#install", "#agents", "#cli",
+  "#learn", "#roadmap", "#changelog", "#license", "#patrons", "#community", "#faq", "#guestbook",
+];
+
+export function validateNavMenu({ html, siteJs, css }) {
+  const issues = [];
+  const barStart = html.indexOf('<nav class="nav"');
+  const barEnd = html.indexOf("</nav>", barStart);
+  const menuStart = html.indexOf('id="navMenu"');
+  const menuEnd = html.indexOf('<div class="controls">', menuStart);
+  if (barStart < 0 || barEnd < 0) return ["顶栏缺少 <nav class=\"nav\">"];
+  if (menuStart < 0 || menuEnd < 0) return ["缺少 #navMenu 二级面板"];
+
+  const bar = html.slice(barStart, barEnd);
+  const menu = html.slice(menuStart, menuEnd);
+
+  if (!html.includes('id="navMore"')) issues.push("missing id:navMore（二级菜单触发按钮）");
+  if (!/aria-expanded="false"/.test(bar)) issues.push("navMore 必须声明初始 aria-expanded=\"false\"");
+  if (!bar.includes('aria-controls="navMenu"')) issues.push("navMore 必须用 aria-controls 指向 navMenu");
+
+  for (const anchor of NAV_PRIMARY_ANCHORS) {
+    if (!bar.includes(`href="${anchor}"`)) issues.push(`主栏缺少高频入口 ${anchor}`);
+  }
+  const leaked = NAV_MENU_ANCHORS.filter((a) => !NAV_PRIMARY_ANCHORS.includes(a) && bar.includes(`href="${a}"`));
+  if (leaked.length) {
+    issues.push(`主栏又塞回了低频入口（会把顶栏挤爆）：${leaked.join(", ")} 请移入 #navMenu`);
+  }
+  for (const anchor of NAV_MENU_ANCHORS) {
+    if (!menu.includes(`href="${anchor}"`)) issues.push(`二级菜单缺少 ${anchor}：面板必须是完整站点目录`);
+  }
+  if (!menu.includes('data-i18n-aria-label="navMenuAria"')) {
+    issues.push("navMenu 需要双语的 aria-label（navMenuAria）");
+  }
+
+  for (const needle of ["navMore", "navMenu", "ArrowDown", "hashchange", "matchMedia"]) {
+    if (!siteJs.includes(needle)) issues.push(`site.js 缺少二级菜单逻辑：${needle}`);
+  }
+  if (!siteJs.includes("bindNavMenu")) issues.push("boot() 未绑定 bindNavMenu");
+
+  for (const selector of [".nav-more {", ".nav-menu {", ".nav-menu[hidden] {"]) {
+    if (!css.includes(selector)) issues.push(`site.css 缺少 ${selector}`);
+  }
+  if (!/@media \(max-width: 1000px\)/.test(css)) {
+    issues.push("缺少 1000px 折叠断点：窄屏必须整体收起为主栏按钮");
+  }
+  if (!/\.nav a \{ display: none; \}/.test(css)) {
+    issues.push("1000px 以下必须隐藏主栏链接，只留 MENU 按钮");
+  }
+  if (!/@media print[\s\S]*\.nav-menu \{ display: none; \}/.test(css)) {
+    issues.push("打印样式必须隐藏 .nav-menu");
+  }
+
+  return issues;
+}
+
+export function checkNavMenu(root = REPO_ROOT) {
+  return validateNavMenu({
+    html: read(root, "docs/index.html"),
+    siteJs: read(root, "docs/site.js"),
+    css: read(root, "docs/site.css"),
+  });
+}
+
+/* ------------------------------------------------------------------ */
 /* 缓存错配：HTML 每次回源、CSS/JS 却被 CDN 缓存 4 小时，就会出现         */
 /* 「新 HTML + 旧样式」。曾经因此让顶栏搜索控件退化成一个大黑圆。          */
 /* ------------------------------------------------------------------ */
@@ -738,6 +810,7 @@ export function runDocsHealth(root = REPO_ROOT) {
     ["quick-jump", checkQuickJump(html, siteJs, siteCss)],
     ["site-entries", checkSiteEntries(root)],
     ["site-search", checkSiteSearch(root)],
+    ["nav-menu", checkNavMenu(root)],
     ["cache-busting", checkCacheBusting(root)],
     ["patrons", checkPatrons(root)],
     ["dual-deploy", checkDualDeploy(root)],

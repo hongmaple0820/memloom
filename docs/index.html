@@ -44,14 +44,42 @@
         <a href="#install" data-i18n="navInstall">Install</a>
         <a href="#agents" data-i18n="navAgents">Agents</a>
         <a href="#cli" data-i18n="navCli">CLI</a>
-        <a href="#learn" data-i18n="navLearn">Learn</a>
-        <a href="#roadmap" data-i18n="navRoadmap">Roadmap</a>
-        <a href="#changelog" data-i18n="navChangelog">Changelog</a>
-        <a href="#license" data-i18n="navLicense">License</a>
-        <a href="#community" data-i18n="navSupport">Community</a>
-        <a href="#faq" data-i18n="navFaq">FAQ</a>
-        <a href="#guestbook" data-i18n="navGuestbook">Guestbook</a>
+        <button class="nav-more" id="navMore" type="button" aria-expanded="false" aria-controls="navMenu">
+          <span class="nav-more-wide" data-i18n="navMoreWide">More</span>
+          <span class="nav-more-narrow" data-i18n="navMoreNarrow">Menu</span>
+          <svg class="nav-more-icon" width="14" height="14" viewBox="0 0 14 14" fill="none"
+            stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true" focusable="false">
+            <path d="M2 4h10M2 7h10M2 10h10" />
+          </svg>
+          <span class="nav-more-caret" aria-hidden="true"></span>
+        </button>
       </nav>
+
+      <!-- 全站目录：主栏放不下的入口都收在这里，窄屏也一样可达。 -->
+      <div class="nav-menu" id="navMenu" role="group" aria-label="Site index" data-i18n-aria-label="navMenuAria" hidden>
+        <div class="nav-menu-inner">
+          <div class="nav-menu-group">
+            <p class="nav-menu-k mono" data-i18n="navMenuProduct">The product</p>
+            <a href="#architecture" data-i18n="navArch">Memory</a>
+            <a href="#studio" data-i18n="navStudio">Studio</a>
+            <a href="#features" data-i18n="navFeatures">Features</a>
+            <a href="#install" data-i18n="navInstall">Install</a>
+            <a href="#agents" data-i18n="navAgents">Agents</a>
+            <a href="#cli" data-i18n="navCli">CLI</a>
+          </div>
+          <div class="nav-menu-group">
+            <p class="nav-menu-k mono" data-i18n="navMenuProject">The project</p>
+            <a href="#learn" data-i18n="navLearn">Learn</a>
+            <a href="#roadmap" data-i18n="navRoadmap">Roadmap</a>
+            <a href="#changelog" data-i18n="navChangelog">Changelog</a>
+            <a href="#license" data-i18n="navLicense">License</a>
+            <a href="#patrons" data-i18n="navPatrons">Patrons</a>
+            <a href="#community" data-i18n="navSupport">Community</a>
+            <a href="#faq" data-i18n="navFaq">FAQ</a>
+            <a href="#guestbook" data-i18n="navGuestbook">Guestbook</a>
+          </div>
+        </div>
+      </div>
 
       <div class="controls">
         <button class="ctl ctl-search" id="siteSearchOpen" type="button" aria-haspopup="dialog" aria-expanded="false"

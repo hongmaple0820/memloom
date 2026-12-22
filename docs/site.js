@@ -83,6 +83,8 @@
       navAgents: "Agents", navCli: "CLI", navLearn: "Learn", navRoadmap: "Roadmap", navChangelog: "Changelog",
       navLicense: "License", navSupport: "Support", navFaq: "FAQ", navGuestbook: "Guestbook",
       navPatrons: "Patrons",
+      navMoreWide: "More", navMoreNarrow: "Menu", navMenuAria: "Site index",
+      navMenuProduct: "The product", navMenuProject: "The project",
       themeLight: "Light", themeDark: "Dark",
 
       heroRail: "Overview",
@@ -378,6 +380,8 @@
       navAgents: "Agent 支持", navCli: "命令行", navLearn: "教程", navRoadmap: "路线图", navChangelog: "更新日志",
       navLicense: "许可", navSupport: "支持", navFaq: "常见问题", navGuestbook: "留言板",
       navPatrons: "赞助商",
+      navMoreWide: "更多", navMoreNarrow: "菜单", navMenuAria: "全站目录",
+      navMenuProduct: "产品", navMenuProject: "项目",
       themeLight: "浅色", themeDark: "深色",
 
       heroRail: "概览",
@@ -1797,6 +1801,87 @@
     }
   }
 
+  /* ------------------------------------------------------------------ */
+  /* 顶栏二级菜单：主栏 6 个入口 + More 面板（全站目录）                   */
+  /* 断点内主栏链接整体收起，面板是唯一入口，所以不会出现"菜单看不到"。      */
+  /* ------------------------------------------------------------------ */
+  function bindNavMenu() {
+    var btn = document.getElementById("navMore");
+    var menu = document.getElementById("navMenu");
+    if (!btn || !menu) return;
+
+    function links() {
+      return Array.prototype.slice.call(menu.querySelectorAll("a[href]"));
+    }
+
+    function open() {
+      menu.hidden = false;
+      btn.setAttribute("aria-expanded", "true");
+    }
+
+    function close(restoreFocus) {
+      if (menu.hidden) return;
+      var inside = menu.contains(document.activeElement);
+      menu.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+      if (restoreFocus && inside) {
+        try { btn.focus({ preventScroll: true }); } catch (e) { btn.focus(); }
+      }
+    }
+
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (menu.hidden) open();
+      else close(true);
+    });
+
+    btn.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          open();
+          var first = links()[0];
+          if (first) first.focus();
+        }
+      } else if (e.key === "Escape") {
+        close(false);
+      }
+    });
+
+    // 链接点击后立刻收起，但不回抢焦点，让 #hash 的滚动与锚点高亮照常生效。
+    menu.addEventListener("click", function (e) {
+      var hit = e.target && e.target.closest ? e.target.closest("a") : null;
+      if (hit) close(false);
+    });
+
+    menu.addEventListener("keydown", function (e) {
+      var items = links();
+      var index = items.indexOf(document.activeElement);
+      if (e.key === "ArrowDown" && index > -1) {
+        e.preventDefault();
+        (items[index + 1] || items[0]).focus();
+      } else if (e.key === "ArrowUp" && index > -1) {
+        e.preventDefault();
+        (items[index - 1] || items[items.length - 1]).focus();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        close(true);
+      }
+    });
+
+    document.addEventListener("click", function (e) {
+      if (menu.hidden) return;
+      if (menu.contains(e.target) || btn.contains(e.target)) return;
+      close(false);
+    });
+
+    window.addEventListener("hashchange", function () { close(false); });
+
+    // 跨过断点时收起：否则面板会停在一个已经不存在的布局上下文里。
+    var wide = window.matchMedia ? window.matchMedia("(min-width: 1001px)") : null;
+    if (wide && wide.addEventListener) wide.addEventListener("change", function () { close(false); });
+  }
+
   function bindSiteSearch() {
     var root = document.getElementById("siteSearch");
     var openBtn = document.getElementById("siteSearchOpen");
@@ -2865,6 +2950,7 @@
     initPulse();
     bindQuickJump();
     bindPatrons();
+    bindNavMenu();
     bindSiteSearch();
 
     var langBtn = document.getElementById("langToggle");

@@ -6,6 +6,7 @@ import { test } from "node:test";
 import {
   checkCacheBusting,
   checkCliCommands,
+  checkNavMenu,
   checkDom,
   checkDualDeploy,
   checkGuestbookAndStats,
@@ -20,6 +21,7 @@ import {
   runDocsHealth,
   validateDualDeployTexts,
   validateCacheBusting,
+  validateNavMenu,
   validatePatrons,
   validateSiteEntries,
   validateSiteSearch,
@@ -150,6 +152,34 @@ test("global site search gate keeps the palette, shortcuts and shared index wire
     .some((i) => i.includes("i18n key missing in en/zh: searchNoHits")));
   assert.ok(validateSiteSearch({ ...base, css: base.css.replaceAll(".site-search-dialog {", ".site-search-panel {") })
     .some((i) => i.includes("missing site-search style")));
+});
+
+test("nav-menu gate keeps the masthead short and the panel a complete index", () => {
+  assert.deepEqual(checkNavMenu(ROOT), []);
+  const base = {
+    html: read("docs/index.html"),
+    siteJs: read("docs/site.js"),
+    css: read("docs/site.css"),
+  };
+  assert.deepEqual(validateNavMenu(base), []);
+
+  // 主栏塞回低频入口 → 视为回归（历史故障：13 个链接在 1400px 被截断）
+  const crowded = base.html.replace(
+    '<a href="#cli" data-i18n="navCli">CLI</a>',
+    '<a href="#cli" data-i18n="navCli">CLI</a><a href="#learn" data-i18n="navLearn">Learn</a>',
+  );
+  assert.ok(validateNavMenu({ ...base, html: crowded }).some((i) => i.includes("挤爆")));
+
+  assert.ok(validateNavMenu({ ...base, html: base.html.replace('id="navMore"', 'id="navOpen"') })
+    .some((i) => i.includes("missing id:navMore")));
+  assert.ok(validateNavMenu({ ...base, html: base.html.replace('aria-controls="navMenu"', "") })
+    .some((i) => i.includes("aria-controls")));
+  assert.ok(validateNavMenu({ ...base, html: base.html.replace('<a href="#patrons" data-i18n="navPatrons">Patrons</a>', "") })
+    .some((i) => i.includes("#patrons")));
+  assert.ok(validateNavMenu({ ...base, css: base.css.replace(".nav a { display: none; }", ".nav a { display: inline-flex; }") })
+    .some((i) => i.includes("只留 MENU 按钮")));
+  assert.ok(validateNavMenu({ ...base, siteJs: base.siteJs.replaceAll("bindNavMenu", "noopBind") })
+    .some((i) => i.includes("bindNavMenu")));
 });
 
 test("cache-busting gate keeps assets revalidating and stamped at deploy time", () => {

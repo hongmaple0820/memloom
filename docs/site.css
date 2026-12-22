@@ -148,6 +148,7 @@ pre code { font-size: inherit; background: none; border: 0; padding: 0; }
   gap: 22px;
   min-height: 58px;
   flex-wrap: nowrap;
+  position: relative;
 }
 
 .brand {
@@ -210,6 +211,86 @@ pre code { font-size: inherit; background: none; border: 0; padding: 0; }
   border-bottom-color: var(--thread);
   text-decoration: none;
 }
+
+/* 主栏只留 6 个高频入口，其余进 "More" 二级面板。
+   此前 13 个链接挤在一条线上，1400px 左右就会截断成半个单词。 */
+.nav-more {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  padding: 6px 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 120ms ease, border-color 120ms ease;
+}
+.nav-more:hover,
+.nav-more[aria-expanded="true"] {
+  color: var(--ink);
+  border-bottom-color: var(--thread);
+}
+.nav-more-narrow { display: none; }
+.nav-more-icon { display: none; }
+.nav-more-caret {
+  width: 0;
+  height: 0;
+  margin-top: 1px;
+  border-left: 3.5px solid transparent;
+  border-right: 3.5px solid transparent;
+  border-top: 4px solid currentColor;
+  transition: transform 140ms ease;
+}
+.nav-more[aria-expanded="true"] .nav-more-caret { transform: rotate(180deg); }
+
+.nav-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 45;
+  width: min(540px, calc(100vw - 2 * var(--gutter)));
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  border-top: 0;
+  padding: 16px 18px 18px;
+}
+.nav-menu[hidden] { display: none; }
+.nav-menu-inner {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 26px;
+}
+.nav-menu-group { display: flex; flex-direction: column; min-width: 0; }
+.nav-menu-k {
+  margin: 0 0 7px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--ink);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.nav-menu a {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.nav-menu a:hover {
+  border-bottom-color: var(--thread);
+  text-decoration: none;
+}
+.nav-menu a:last-child { border-bottom: 0; }
 
 .controls { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
 
@@ -1921,22 +2002,30 @@ body.search-open { overflow: hidden; }
 /* -------------------------------------------------------------------------
    RESPONSIVE
    ------------------------------------------------------------------------- */
-/* The masthead nav is a convenience index, not the full map: the footer and the
-   section rails carry every anchor. Trim from the tail as the viewport narrows so
-   a link is never cut mid-word (a clipped "COMMUNITY" reads as a rendering bug).
-   Below 900px the nav moves to its own scrollable row, so everything returns. */
-@media (max-width: 1520px) {
-  #nav a:nth-last-child(-n+3) { display: none; }
-}
-
+/* 断点只有一种语义：主栏能放下 6 个链接 + More 就横排，放不下就整体收进
+   Menu 面板。不存在"某几个链接被隐藏"的中间态，所以任何宽度都能进全站目录。 */
 @media (max-width: 1460px) {
   .ctl-kbd { display: none; }
 }
 
-@media (max-width: 1240px) {
-  #nav a:nth-last-child(-n+5) { display: none; }
-  .ctl-search-text { display: none; }
-  .ctl-search { padding: 5px 8px; }
+@media (max-width: 1000px) {
+  .nav a { display: none; }
+  .nav-more-wide { display: none; }
+  .nav-more-narrow { display: inline; }
+  .nav-more {
+    border: 1px solid var(--rule);
+    padding: 5px 9px;
+  }
+  .nav-more:hover,
+  .nav-more[aria-expanded="true"] { border-color: var(--ink); }
+  .nav-menu {
+    left: 0;
+    right: 0;
+    width: auto;
+    max-height: 68vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
 }
 
 @media (max-width: 1040px) {
@@ -1967,28 +2056,6 @@ body.search-open { overflow: hidden; }
 
   .masthead-inner { flex-wrap: wrap; row-gap: 0; padding-top: 4px; }
   .controls { margin-left: auto; }
-  .nav {
-    order: 4;
-    display: flex;
-    width: 100%;
-    margin-left: 0;
-    gap: 18px;
-    padding: 2px 0 8px;
-    border-top: 1px solid var(--rule);
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-  .nav::-webkit-scrollbar { display: none; }
-  .nav a:nth-last-child(n) { display: inline-flex; }
-  .nav a {
-    flex: 0 0 auto;
-    padding: 7px 0;
-    font-size: 11px;
-    white-space: nowrap;
-  }
-  .nav a:hover { border-bottom-color: var(--thread); }
 }
 
 @media (max-width: 640px) {
@@ -2002,7 +2069,28 @@ body.search-open { overflow: hidden; }
   .brand { gap: 7px; }
   .brand-name { font-size: 16px; }
   .brand-ver { display: none; }
-  .controls { gap: 4px; }
+  .controls { gap: 4px; flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
+  /* 手机端主栏独占一行，只放 MENU：这样品牌与右侧按钮永远不会被挤到屏幕外。 */
+  .nav {
+    order: 4;
+    width: 100%;
+    margin-left: 0;
+    border-top: 1px solid var(--rule);
+    padding: 2px 0 0;
+  }
+  .nav-more {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 7px;
+    border: 0;
+    border-bottom: 0;
+    padding: 8px 0;
+    color: var(--ink);
+  }
+  .nav-more:hover,
+  .nav-more[aria-expanded="true"] { border-bottom-color: transparent; }
+  .nav-more-icon { display: block; }
+  .nav-more-caret { display: block; margin-left: auto; }
   .ctl { font-size: 10px; padding: 4px 6px; letter-spacing: 0.06em; }
   .hero { padding: 34px 0 42px; }
   .hero-title { font-size: clamp(42px, 15vw, 62px); }
@@ -2085,7 +2173,7 @@ body.search-open { overflow: hidden; }
 }
 
 @media print {
-  .masthead, .controls, .btn-copy, .lightbox, .stage-actions, .quick-jump, .patron-strip, .site-search { display: none; }
+  .masthead, .controls, .btn-copy, .lightbox, .stage-actions, .quick-jump, .patron-strip, .site-search, .nav-menu { display: none; }
   body::before { display: none; }
   html, body { background: #fff; color: #000; }
 }
