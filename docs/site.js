@@ -2381,24 +2381,23 @@
       if (note) note.textContent = pulseNoteText();
     }
 
-    /* Vercount 经常在 script.onload 之后才写入数字，所以失败只是"暂时"的：
-       继续低速轮询，一旦填上就立刻翻回可用态，避免"数字有了、标签还在喊不可用"。 */
+    /* Vercount 经常在 script.onload 之后才写入数字，所以"没读到"只是暂时的：
+       先继续低速轮询，真的等满一轮还没填上才承认不可用。
+       期间绝不清空数字——宁可多等，也不能把已经读到的读数抹掉。 */
     function lateWatch(rounds) {
       if (pulseFilled()) { markReady(); return; }
-      if (rounds <= 0) return;
+      if (rounds <= 0) {
+        pulse.setAttribute("data-count-state", "unavailable");
+        if (note) note.textContent = pulseNoteText();
+        return;
+      }
       setTimeout(function () { lateWatch(rounds - 1); }, 1000);
     }
 
     function attempt(index) {
       if (index >= PULSE_ENDPOINTS.length) {
         if (pulseFilled()) { markReady(); return; }
-        pulse.setAttribute("data-count-state", "unavailable");
-        for (var k = 0; k < PULSE_COUNTER_IDS.length; k++) {
-          var node = document.getElementById(PULSE_COUNTER_IDS[k]);
-          if (node) node.textContent = "\u2014";
-        }
-        if (note) note.textContent = pulseNoteText();
-        lateWatch(20);
+        lateWatch(30);
         return;
       }
       var script = document.createElement("script");
