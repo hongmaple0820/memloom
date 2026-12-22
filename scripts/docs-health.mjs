@@ -637,6 +637,74 @@ export function checkSiteSearch(root = REPO_ROOT) {
   });
 }
 
+/* ------------------------------------------------------------------ */
+/* 缓存错配：HTML 每次回源、CSS/JS 却被 CDN 缓存 4 小时，就会出现         */
+/* 「新 HTML + 旧样式」。曾经因此让顶栏搜索控件退化成一个大黑圆。          */
+/* ------------------------------------------------------------------ */
+export const STAMP_WORKFLOWS = [
+  [".github/workflows/deploy-cloudflare-pages.yml", "Cloudflare Pages"],
+  [".github/workflows/pages.yml", "GitHub Pages"],
+];
+
+export function validateCacheBusting({ headers, stampScript, workflows = {}, html }) {
+  const issues = [];
+
+  for (const rule of ["/*.html", "/*.css", "/*.js"]) {
+    if (!headers.includes(rule)) {
+      issues.push(`docs/_headers 缺少 ${rule} 的规则：文档类资源必须回源校验`);
+    }
+  }
+  if (!/max-age=0/.test(headers)) {
+    issues.push("docs/_headers 必须对 HTML/CSS/JS 声明 max-age=0，否则旧样式会在浏览器里存活");
+  }
+  if (!/must-revalidate/.test(headers)) {
+    issues.push("docs/_headers 必须声明 must-revalidate，CDN 才能每次都回源确认");
+  }
+  if (!/\/screenshots\/\*/.test(headers)) {
+    issues.push("docs/_headers 未给 /screenshots/* 长缓存：图片按文件名寻址，应保持 immutable");
+  }
+
+  if (!/createHash/.test(stampScript)) {
+    issues.push("scripts/stamp-assets.mjs 必须按文件内容哈希生成戳记");
+  }
+  if (!/\?v=/.test(stampScript)) {
+    issues.push("scripts/stamp-assets.mjs 必须把 ?v= 写进本地资源 URL");
+  }
+
+  for (const [rel, label] of STAMP_WORKFLOWS) {
+    const body = workflows[rel];
+    if (body === undefined) {
+      issues.push(`缺少部署工作流 ${rel}`);
+      continue;
+    }
+    if (!/node scripts\/stamp-assets\.mjs/.test(body)) {
+      issues.push(`${label} 部署前没有执行 node scripts/stamp-assets.mjs：会继续踩缓存错配`);
+    }
+  }
+
+  if (/\?v=[0-9a-f]{6,}/.test(html)) {
+    issues.push("docs/index.html 不能提交 ?v= 戳记：戳记由部署步骤生成，否则门禁校验的不是线上那份文件");
+  }
+  if (!/class="ctl-icon"[^>]*width="12"[^>]*height="12"/.test(html)) {
+    issues.push("顶栏搜索图标必须带 SVG 表现属性宽高：CSS 未加载时不能退化成大黑圆");
+  }
+
+  return issues;
+}
+
+export function checkCacheBusting(root = REPO_ROOT) {
+  const workflows = {};
+  for (const [rel] of STAMP_WORKFLOWS) {
+    workflows[rel] = exists(root, rel) ? read(root, rel) : undefined;
+  }
+  return validateCacheBusting({
+    headers: exists(root, "docs/_headers") ? read(root, "docs/_headers") : "",
+    stampScript: exists(root, "scripts/stamp-assets.mjs") ? read(root, "scripts/stamp-assets.mjs") : "",
+    workflows,
+    html: read(root, "docs/index.html"),
+  });
+}
+
 export function runDocsHealth(root = REPO_ROOT) {
   const pkg = JSON.parse(read(root, "package.json"));
   const siteJs = read(root, "docs/site.js");
@@ -670,6 +738,7 @@ export function runDocsHealth(root = REPO_ROOT) {
     ["quick-jump", checkQuickJump(html, siteJs, siteCss)],
     ["site-entries", checkSiteEntries(root)],
     ["site-search", checkSiteSearch(root)],
+    ["cache-busting", checkCacheBusting(root)],
     ["patrons", checkPatrons(root)],
     ["dual-deploy", checkDualDeploy(root)],
     ["plugin-readmes", checkPluginReadmes(root, pkg)],

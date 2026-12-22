@@ -57,7 +57,9 @@
         <button class="ctl ctl-search" id="siteSearchOpen" type="button" aria-haspopup="dialog" aria-expanded="false"
           aria-label="Search the whole site" data-i18n-aria-label="searchOpenAria"
           title="Search the whole site (Ctrl+K or /)" data-i18n-title="searchOpenShortcut">
-          <svg class="ctl-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+          <!-- 尺寸/描边写成表现属性，而非只靠 CSS：即使样式表没加载，也不会退化成大黑圆。 -->
+          <svg class="ctl-icon" width="12" height="12" viewBox="0 0 20 20" fill="none"
+            stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false">
             <circle cx="8.6" cy="8.6" r="5.1" />
             <path d="M12.4 12.4 L17 17" />
           </svg>

@@ -1,0 +1,29 @@
+# Cloudflare Pages 响应头（GitHub Pages 不支持该文件，那边靠 deploy 时的 ?v= 戳记）。
+#
+# 教训：HTML 本身是 max-age=0，CSS/JS 却是 max-age=14400，于是出现过
+# 「新 HTML + 旧 site.css」的错配——顶栏搜索控件的样式没加载，放大镜 SVG
+# 退化成一个大黑圆，文字溢出按钮。静态站没有构建产物名哈希，唯一可靠的做法
+# 是让文档类资源每次都回源校验，体积很小，代价可以忽略。
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/*.css
+  Cache-Control: public, max-age=0, must-revalidate
+
+/*.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/*.json
+  Cache-Control: public, max-age=0, must-revalidate
+
+# 图片按文件名长期缓存：改图请换文件名（screenshots/ 下已按主题命名）。
+/screenshots/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import {
+  checkCacheBusting,
   checkCliCommands,
   checkDom,
   checkDualDeploy,
@@ -18,6 +19,7 @@ import {
   checkSiteSearch,
   runDocsHealth,
   validateDualDeployTexts,
+  validateCacheBusting,
   validatePatrons,
   validateSiteEntries,
   validateSiteSearch,
@@ -148,6 +150,38 @@ test("global site search gate keeps the palette, shortcuts and shared index wire
     .some((i) => i.includes("i18n key missing in en/zh: searchNoHits")));
   assert.ok(validateSiteSearch({ ...base, css: base.css.replaceAll(".site-search-dialog {", ".site-search-panel {") })
     .some((i) => i.includes("missing site-search style")));
+});
+
+test("cache-busting gate keeps assets revalidating and stamped at deploy time", () => {
+  assert.deepEqual(checkCacheBusting(ROOT), []);
+  const base = {
+    headers: read("docs/_headers"),
+    stampScript: read("scripts/stamp-assets.mjs"),
+    workflows: {
+      ".github/workflows/deploy-cloudflare-pages.yml": read(".github/workflows/deploy-cloudflare-pages.yml"),
+      ".github/workflows/pages.yml": read(".github/workflows/pages.yml"),
+    },
+    html: read("docs/index.html"),
+  };
+  assert.deepEqual(validateCacheBusting(base), []);
+
+  assert.ok(validateCacheBusting({ ...base, headers: base.headers.replace("/*.css", "/*.style") })
+    .some((i) => i.includes("/*.css")));
+  assert.ok(validateCacheBusting({ ...base, headers: base.headers.replaceAll("max-age=0", "max-age=14400") })
+    .some((i) => i.includes("max-age=0")));
+  assert.ok(validateCacheBusting({ ...base, stampScript: base.stampScript.replace(/createHash/g, "toString") })
+    .some((i) => i.includes("内容哈希")));
+  assert.ok(validateCacheBusting({
+    ...base,
+    workflows: {
+      ...base.workflows,
+      ".github/workflows/pages.yml": base.workflows[".github/workflows/pages.yml"].replace("node scripts/stamp-assets.mjs", "echo skipped"),
+    },
+  }).some((i) => i.includes("GitHub Pages")));
+  assert.ok(validateCacheBusting({ ...base, html: base.html.replace('src="./site.js"', 'src="./site.js?v=deadbeef"') })
+    .some((i) => i.includes("?v=")));
+  assert.ok(validateCacheBusting({ ...base, html: base.html.replace('width="12" height="12" ', "") })
+    .some((i) => i.includes("大黑圆")));
 });
 
 test("bilingual tutorials / FAQ have one source and point at real documents", () => {

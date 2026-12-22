@@ -23,6 +23,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # 静态站没有产物名哈希，给本地 css/js 打上内容戳记，避免「新 HTML + 旧样式」。
+      - name: Stamp asset URLs (cache busting)
+        run: node scripts/stamp-assets.mjs
+
       - name: Verify Cloudflare Secrets
         id: cf_check
         env:

@@ -25,6 +25,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # 静态站没有产物名哈希，给本地 css/js 打上内容戳记，避免「新 HTML + 旧样式」。
+      # GitHub Pages 无法像 Cloudflare 那样配 _headers，只能靠 URL 变化绕开缓存。
+      - name: Stamp asset URLs (cache busting)
+        run: node scripts/stamp-assets.mjs
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
