@@ -583,6 +583,60 @@ export function checkPatrons(root = REPO_ROOT) {
   });
 }
 
+/** 全局搜索：masthead 入口 + 弹层 DOM + 键盘/焦点契约 + 复用静态索引。 */
+export const SITE_SEARCH_IDS = [
+  "siteSearch", "siteSearchOpen", "siteSearchInput", "siteSearchResults", "siteSearchStatus",
+  "siteSearchClose", "siteSearchClear", "siteSearchScopes", "siteSearchBackdrop", "siteSearchAdvanced",
+];
+export const SITE_SEARCH_I18N_KEYS = [
+  "searchOpen", "searchOpenAria", "searchOpenShortcut", "searchGlobalLabel", "searchGlobalPlaceholder",
+  "searchScopeAria", "searchScopeAll", "searchScopePage", "searchScopeDocs", "searchCloseAria",
+  "searchKeysHint", "searchAdvanced", "searchSectionGroup", "searchDocsGroup", "searchIdleGlobal",
+  "searchStatusGlobal", "searchNoHits",
+];
+export const SITE_SEARCH_SCRIPT_NEEDLES = [
+  "sectionIndex", "collectSectionHits", "collectDocHits", "renderSiteSearch", "renderSiteSearchScopes",
+  "openSiteSearch", "closeSiteSearch", "bindSiteSearch", "MEMLOOM_DOC_SEARCH",
+  "aria-activedescendant", "e.ctrlKey", "e.metaKey", "key === \"k\"", "search-open",
+];
+
+export function validateSiteSearch({ html, siteJs, css }) {
+  const issues = [];
+  const h = String(html || "");
+  const js = String(siteJs || "");
+  const styles = String(css || "");
+
+  if (!h.includes('aria-modal="true"')) issues.push("site-search dialog must declare aria-modal");
+  if (!h.includes('role="combobox"')) issues.push("site-search input must use the combobox role");
+  for (const id of SITE_SEARCH_IDS) if (!h.includes(`id="${id}"`)) issues.push(`site-search missing id:${id}`);
+
+  const openTag = /<button[^>]*id="siteSearchOpen"[^>]*>/i.exec(h)?.[0] || "";
+  if (!/aria-haspopup="dialog"/.test(openTag)) issues.push("site-search trigger must declare aria-haspopup=dialog");
+  if (!/data-i18n-aria-label=/.test(openTag)) issues.push("site-search trigger needs a bilingual aria-label");
+  if (!/data-i18n-title=/.test(openTag)) issues.push("site-search trigger needs a bilingual title (shortcut hint)");
+
+  for (const needle of SITE_SEARCH_SCRIPT_NEEDLES) {
+    if (!js.includes(needle)) issues.push(`site.js missing site-search behavior: ${needle}`);
+  }
+  for (const key of SITE_SEARCH_I18N_KEYS) {
+    const count = (js.match(new RegExp(`\\b${key}:\\s*["']`, "g")) || []).length;
+    if (count < 2) issues.push(`site-search i18n key missing in en/zh: ${key}`);
+  }
+  for (const cls of [".site-search {", ".site-search-dialog {", ".site-search-result {", "body.search-open"]) {
+    if (!styles.includes(cls)) issues.push(`site.css missing site-search style: ${cls}`);
+  }
+  if (!/@media\s+print\s*\{[\s\S]*?\.site-search/.test(styles)) issues.push("site-search must stay hidden when printing");
+  return issues;
+}
+
+export function checkSiteSearch(root = REPO_ROOT) {
+  return validateSiteSearch({
+    html: read(root, "docs/index.html"),
+    siteJs: read(root, "docs/site.js"),
+    css: read(root, "docs/site.css"),
+  });
+}
+
 export function runDocsHealth(root = REPO_ROOT) {
   const pkg = JSON.parse(read(root, "package.json"));
   const siteJs = read(root, "docs/site.js");
@@ -615,6 +669,7 @@ export function runDocsHealth(root = REPO_ROOT) {
     ["guestbook-stats-contract", checkGuestbookAndStats(html, siteJs, guides)],
     ["quick-jump", checkQuickJump(html, siteJs, siteCss)],
     ["site-entries", checkSiteEntries(root)],
+    ["site-search", checkSiteSearch(root)],
     ["patrons", checkPatrons(root)],
     ["dual-deploy", checkDualDeploy(root)],
     ["plugin-readmes", checkPluginReadmes(root, pkg)],

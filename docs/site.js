@@ -298,6 +298,25 @@
       searchMore: "Showing the top {shown} of {total} — add a keyword to narrow it down.",
       searchEmpty: "No matches for “{query}”. Try a shorter keyword, or reset the filters.",
       searchEmptyFilter: "No matches under the current filters.",
+
+      searchOpen: "Search",
+      searchOpenAria: "Search the whole site",
+      searchOpenShortcut: "Search the whole site (Ctrl+K or /)",
+      searchGlobalLabel: "Search the whole site",
+      searchGlobalPlaceholder: "Sections, documents, commands, changelog…",
+      searchScopeAria: "Search scope",
+      searchScopeAll: "Everything",
+      searchScopePage: "This page",
+      searchScopeDocs: "Documents",
+      searchCloseAria: "Close search",
+      searchKeysHint: "↑↓ move · Enter opens · Esc closes",
+      searchAdvanced: "Platform &amp; version filters",
+      searchSectionGroup: "ON THIS PAGE",
+      searchDocsGroup: "IN THE DOCUMENTS",
+      searchIdleGlobal: "Search {sections} on-page sections and {docs} documents. Results open right here.",
+      searchStatusGlobal: "{sections} sections · {docs} document passages",
+      searchNoHits: "Nothing matches “{query}”. Try a shorter keyword.",
+      searchSectionMeta: "Jump to section",
       docOpen: "Open in reader", docIndex: "DOCUMENT INDEX", docGithub: "GitHub original",
       docCloseAria: "Close reader", docEmpty: "This document is not in the local manifest.",
 
@@ -574,6 +593,25 @@
       searchMore: "仅显示前 {shown} 条，共 {total} 条 —— 补充关键词可缩小范围。",
       searchEmpty: "没有找到与“{query}”匹配的内容。可换一个更短的关键词，或重置筛选。",
       searchEmptyFilter: "当前筛选条件下没有匹配内容。",
+
+      searchOpen: "搜索",
+      searchOpenAria: "搜索整站",
+      searchOpenShortcut: "搜索整站（Ctrl+K 或 /）",
+      searchGlobalLabel: "搜索整站",
+      searchGlobalPlaceholder: "区块、文档、命令、更新日志…",
+      searchScopeAria: "搜索范围",
+      searchScopeAll: "全部",
+      searchScopePage: "本页区块",
+      searchScopeDocs: "站内文档",
+      searchCloseAria: "关闭搜索",
+      searchKeysHint: "↑↓ 选择 · Enter 打开 · Esc 关闭",
+      searchAdvanced: "平台与版本筛选",
+      searchSectionGroup: "本页区块",
+      searchDocsGroup: "文档内容",
+      searchIdleGlobal: "可检索本页 {sections} 个区块与 {docs} 篇文档，结果就在此处打开。",
+      searchStatusGlobal: "{sections} 个区块 · {docs} 条文档段落",
+      searchNoHits: "没有找到与“{query}”匹配的内容，可换一个更短的关键词。",
+      searchSectionMeta: "跳转到区块",
       docOpen: "在站内阅读", docIndex: "文档目录", docGithub: "查看 GitHub 原文",
       docCloseAria: "关闭阅读器", docEmpty: "本地清单中没有这篇文档。",
 
@@ -645,6 +683,11 @@
     searchPlatform: "all",
     searchVersion: "all",
     patronIdx: 0,
+    siteSearchQuery: "",
+    siteSearchScope: "all",
+    siteSearchIndex: -1,
+    siteSearchItems: [],
+    siteSearchReturnFocus: null,
     opts: {
       npxWizard: true,
       npxGithub: false,
@@ -1086,6 +1129,16 @@
     return (typeof window !== "undefined" && window.MEMLOOM_DOC_SEARCH) || { version: "", platforms: [], docs: [] };
   }
 
+  /* 索引只带 slug / 标题；源文件名（FAQ.md）来自 docs-manifest.js，用 slug 对齐。 */
+  function docSourcePath(slug) {
+    var manifest = (typeof window !== "undefined" && window.MEMLOOM_DOCS) || null;
+    var docs = (manifest && manifest.docs) || [];
+    for (var i = 0; i < docs.length; i++) {
+      if (docs[i].slug === slug) return docs[i].path || "";
+    }
+    return "";
+  }
+
   function fmtDict(key, vars) {
     var text = dictValue(key);
     for (var name in vars) {
@@ -1475,6 +1528,354 @@
         openDoc(link.getAttribute("data-hit-slug"), true, parseInt(link.getAttribute("data-hit-index"), 10));
       });
     }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Global site search palette (on-page sections + static doc index)    */
+  /* ------------------------------------------------------------------ */
+  var SITE_SEARCH_LIMIT = 8;
+  var siteSectionCache = null;
+
+  function sectionIndex() {
+    if (siteSectionCache && siteSectionCache.length) return siteSectionCache;
+    var nodes = document.querySelectorAll("main section.sec");
+    var list = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      if (!node.id) continue;
+      var titleEl = node.querySelector(".sec-title");
+      var noteEl = node.querySelector(".sec-note");
+      var title = titleEl ? String(titleEl.textContent || "").replace(/\s+/g, " ").trim() : node.id;
+      var note = noteEl ? String(noteEl.textContent || "").replace(/\s+/g, " ").trim() : "";
+      list.push({
+        id: node.id,
+        title: title,
+        note: note,
+        haystack: [title, note, node.id, (node.getAttribute("id") || "").replace(/-/g, " ")].join(" ").toLowerCase(),
+        titleLower: title.toLowerCase()
+      });
+    }
+    siteSectionCache = list;
+    return list;
+  }
+
+  function collectSectionHits(tokens) {
+    var sections = sectionIndex();
+    var hits = [];
+    for (var i = 0; i < sections.length; i++) {
+      var sec = sections[i];
+      var score = 0;
+      var matched = true;
+      for (var t = 0; t < tokens.length; t++) {
+        var token = tokens[t];
+        if (sec.haystack.indexOf(token) < 0) { matched = false; break; }
+        score += sec.titleLower.indexOf(token) >= 0 ? 8 : 2;
+      }
+      if (!matched) continue;
+      hits.push({ sec: sec, score: score });
+    }
+    hits.sort(function (a, b) { return b.score - a.score; });
+    return hits;
+  }
+
+  /** 与 #learn 的检索共用同一份静态索引，但不受平台 / 版本筛选影响。 */
+  function collectDocHits(tokens) {
+    var data = searchData();
+    var docs = data.docs || [];
+    var hits = [];
+    for (var d = 0; d < docs.length; d++) {
+      var doc = docs[d];
+      var sections = doc.sections || [];
+      for (var s = 0; s < sections.length; s++) {
+        var sec = sections[s];
+        var headingLower = String(sec.heading || "").toLowerCase();
+        var textLower = String(sec.text || "").toLowerCase();
+        var score = 0;
+        var matched = true;
+        for (var t = 0; t < tokens.length; t++) {
+          var token = tokens[t];
+          var inHeading = headingLower.indexOf(token) >= 0;
+          var inText = textLower.indexOf(token) >= 0;
+          if (!inHeading && !inText) { matched = false; break; }
+          score += inHeading ? 6 : 1;
+        }
+        if (!matched) continue;
+        hits.push({ doc: doc, sec: sec, score: score });
+      }
+    }
+    hits.sort(function (a, b) {
+      return b.score - a.score ||
+        a.doc.slug.localeCompare(b.doc.slug) ||
+        (a.sec.headingIndex || 0) - (b.sec.headingIndex || 0);
+    });
+    return hits;
+  }
+
+  function renderSiteSearchScopes() {
+    var root = document.getElementById("siteSearchScopes");
+    if (!root) return;
+    var scopes = [
+      { id: "all", label: dictValue("searchScopeAll") },
+      { id: "page", label: dictValue("searchScopePage") },
+      { id: "docs", label: dictValue("searchScopeDocs") }
+    ];
+    var current = state.siteSearchScope || "all";
+    root.textContent = "";
+    for (var i = 0; i < scopes.length; i++) {
+      var chip = el("button", "chip", scopes[i].label);
+      chip.type = "button";
+      chip.setAttribute("data-site-scope", scopes[i].id);
+      var active = current === scopes[i].id;
+      chip.setAttribute("aria-pressed", active ? "true" : "false");
+      if (active) chip.classList.add("active");
+      root.appendChild(chip);
+    }
+  }
+
+  function siteSearchRow(kind, payload, tokens) {
+    var isZh = state.lang === "zh";
+    var row = el("button", "site-search-result");
+    row.type = "button";
+    row.setAttribute("role", "option");
+    row.setAttribute("aria-selected", "false");
+    row.id = "siteSearchOption" + (state.siteSearchItems.length + 1);
+    row.setAttribute("data-result", kind);
+
+    var titleText = "";
+    var noteText = "";
+    var metaText = "";
+    if (kind === "section") {
+      titleText = payload.sec.title;
+      noteText = payload.sec.note;
+      metaText = "#" + payload.sec.id;
+    } else {
+      var doc = payload.doc;
+      var sec = payload.sec;
+      titleText = sec.heading || (isZh ? doc.titleZh : doc.titleEn);
+      noteText = searchSnippet(sec.text, tokens);
+      metaText = isZh ? doc.titleZh : doc.titleEn;
+      var sourcePath = docSourcePath(doc.slug);
+      if (sourcePath) metaText += " \u00b7 " + sourcePath;
+    }
+
+    var title = el("span", "site-search-result-title");
+    title.innerHTML = searchHighlight(titleText, tokens);
+    row.appendChild(title);
+    if (noteText) {
+      var note = el("span", "site-search-result-note");
+      note.innerHTML = searchHighlight(noteText, tokens);
+      row.appendChild(note);
+    }
+    if (metaText) row.appendChild(el("span", "mono site-search-result-meta", metaText));
+
+    row.addEventListener("click", function () {
+      // 用站内跳转代替"关闭后回焦"，避免焦点抢走滚动目标。
+      state.siteSearchReturnFocus = null;
+      closeSiteSearch();
+      if (kind === "section") goToSection(payload.sec.id);
+      else openDoc(payload.doc.slug, true, payload.sec.headingIndex);
+    });
+    return row;
+  }
+
+  function renderSiteSearch() {
+    var root = document.getElementById("siteSearch");
+    var results = document.getElementById("siteSearchResults");
+    var status = document.getElementById("siteSearchStatus");
+    var clear = document.getElementById("siteSearchClear");
+    if (!root || !results) return;
+
+    renderSiteSearchScopes();
+    var query = String(state.siteSearchQuery || "").trim();
+    var tokens = query.toLowerCase().split(/\s+/).filter(function (token) { return token.length > 0; });
+    if (clear) clear.hidden = !query;
+
+    results.textContent = "";
+    state.siteSearchItems = [];
+    state.siteSearchIndex = -1;
+    var input = document.getElementById("siteSearchInput");
+    if (input) input.removeAttribute("aria-activedescendant");
+
+    if (!tokens.length) {
+      results.setAttribute("data-state", "idle");
+      if (status) status.textContent = fmtDict("searchIdleGlobal", { sections: sectionIndex().length, docs: (searchData().docs || []).length });
+      return;
+    }
+
+    var scope = state.siteSearchScope || "all";
+    var sectionHits = scope === "docs" ? [] : collectSectionHits(tokens);
+    var docHits = scope === "page" ? [] : collectDocHits(tokens);
+    var total = sectionHits.length + docHits.length;
+    results.setAttribute("data-state", total ? "ready" : "empty");
+    if (status) {
+      status.textContent = total
+        ? fmtDict("searchStatusGlobal", { sections: sectionHits.length, docs: docHits.length })
+        : fmtDict("searchNoHits", { query: query });
+    }
+    if (!total) return;
+
+    function addGroup(labelKey, hits, kind) {
+      if (!hits.length) return;
+      results.appendChild(el("p", "mono site-search-group", dictValue(labelKey)));
+      for (var i = 0; i < hits.length; i++) {
+        var row = siteSearchRow(kind, hits[i], tokens);
+        results.appendChild(row);
+        state.siteSearchItems.push(row);
+      }
+    }
+    addGroup("searchSectionGroup", sectionHits.slice(0, SITE_SEARCH_LIMIT), "section");
+    addGroup("searchDocsGroup", docHits.slice(0, SITE_SEARCH_LIMIT + 4), "doc");
+  }
+
+  function setSiteSearchSelection(index) {
+    var items = state.siteSearchItems || [];
+    if (!items.length) return;
+    if (index < 0) index = items.length - 1;
+    if (index >= items.length) index = 0;
+    state.siteSearchIndex = index;
+    var input = document.getElementById("siteSearchInput");
+    for (var i = 0; i < items.length; i++) {
+      var active = i === index;
+      items[i].classList.toggle("is-active", active);
+      items[i].setAttribute("aria-selected", active ? "true" : "false");
+      if (active) {
+        if (input) input.setAttribute("aria-activedescendant", items[i].id);
+        try { items[i].scrollIntoView({ block: "nearest" }); } catch (e) { /* noop */ }
+      }
+    }
+  }
+
+  function activateSiteSearchSelection() {
+    var items = state.siteSearchItems || [];
+    if (!items.length) return;
+    var index = state.siteSearchIndex >= 0 ? state.siteSearchIndex : 0;
+    items[index].click();
+  }
+
+  function goToSection(id) {
+    var target = document.getElementById(id);
+    if (!target) return;
+    try { history.replaceState(null, "", "#" + id); } catch (e) { /* file:// */ }
+    target.scrollIntoView({ behavior: motionAllowed() ? "smooth" : "auto", block: "start" });
+    var heading = target.querySelector(".sec-title");
+    if (heading) {
+      heading.setAttribute("tabindex", "-1");
+      try { heading.focus({ preventScroll: true }); } catch (e) { heading.focus(); }
+    }
+  }
+
+  function openSiteSearch() {
+    var root = document.getElementById("siteSearch");
+    if (!root) return;
+    state.siteSearchReturnFocus = document.activeElement;
+    root.classList.add("open");
+    root.setAttribute("aria-hidden", "false");
+    document.body.classList.add("search-open");
+    var openBtn = document.getElementById("siteSearchOpen");
+    if (openBtn) openBtn.setAttribute("aria-expanded", "true");
+    var input = document.getElementById("siteSearchInput");
+    renderSiteSearch();
+    if (input) {
+      input.value = state.siteSearchQuery;
+      input.focus();
+      input.select();
+    }
+  }
+
+  function closeSiteSearch() {
+    var root = document.getElementById("siteSearch");
+    if (!root || !root.classList.contains("open")) return;
+    root.classList.remove("open");
+    root.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("search-open");
+    var openBtn = document.getElementById("siteSearchOpen");
+    if (openBtn) openBtn.setAttribute("aria-expanded", "false");
+    var back = state.siteSearchReturnFocus;
+    state.siteSearchReturnFocus = null;
+    if (back && typeof back.focus === "function") {
+      try { back.focus({ preventScroll: true }); } catch (e) { back.focus(); }
+    }
+  }
+
+  function bindSiteSearch() {
+    var root = document.getElementById("siteSearch");
+    var openBtn = document.getElementById("siteSearchOpen");
+    var input = document.getElementById("siteSearchInput");
+    var backdrop = document.getElementById("siteSearchBackdrop");
+    var closeBtn = document.getElementById("siteSearchClose");
+    var clearBtn = document.getElementById("siteSearchClear");
+    var scopes = document.getElementById("siteSearchScopes");
+    var advanced = document.getElementById("siteSearchAdvanced");
+    if (!root) return;
+
+    if (openBtn) openBtn.addEventListener("click", function () { openSiteSearch(); });
+    if (closeBtn) closeBtn.addEventListener("click", closeSiteSearch);
+    if (backdrop) backdrop.addEventListener("click", closeSiteSearch);
+
+    if (input) {
+      input.addEventListener("input", function () {
+        state.siteSearchQuery = input.value || "";
+        renderSiteSearch();
+      });
+      input.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowDown") { e.preventDefault(); setSiteSearchSelection(state.siteSearchIndex + 1); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); setSiteSearchSelection(state.siteSearchIndex - 1); }
+        else if (e.key === "Enter") { e.preventDefault(); activateSiteSearchSelection(); }
+        else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeSiteSearch(); }
+        else if (e.key === "Tab") {
+          // 焦点陷阱：输入框 → 结果 → 底栏，循环不出弹层。
+          var focusables = root.querySelectorAll('.site-search-dialog button:not([hidden]):not([disabled]), .site-search-dialog [href], .site-search-dialog input:not([disabled])');
+          if (!focusables.length) return;
+          var first = focusables[0];
+          var last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
+      });
+    }
+
+    if (clearBtn) {
+      clearBtn.addEventListener("click", function () {
+        state.siteSearchQuery = "";
+        if (input) { input.value = ""; input.focus(); }
+        renderSiteSearch();
+      });
+    }
+    if (scopes) {
+      scopes.addEventListener("click", function (e) {
+        var chip = e.target && e.target.closest ? e.target.closest("[data-site-scope]") : null;
+        if (!chip) return;
+        state.siteSearchScope = chip.getAttribute("data-site-scope");
+        renderSiteSearch();
+      });
+    }
+    if (advanced) {
+      advanced.addEventListener("click", function () {
+        closeSiteSearch();
+        goToSection("learn");
+        var docInput = document.getElementById("docSearchInput");
+        if (docInput) window.setTimeout(function () { docInput.focus(); }, 260);
+      });
+    }
+
+    document.addEventListener("keydown", function (e) {
+      var tag = String((e.target && e.target.tagName) || "").toLowerCase();
+      var typing = tag === "input" || tag === "textarea" || tag === "select" ||
+        !!(e.target && e.target.isContentEditable);
+      var key = String(e.key || "").toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && key === "k") {
+        e.preventDefault();
+        if (root.classList.contains("open")) closeSiteSearch();
+        else openSiteSearch();
+        return;
+      }
+      if (!typing && key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        openSiteSearch();
+        return;
+      }
+      if (key === "escape" && root.classList.contains("open") && !typing) closeSiteSearch();
+    });
   }
 
   /* ------------------------------------------------------------------ */
@@ -2106,6 +2507,8 @@
     renderFaq();
     renderPatronStrip();
     renderPatronWall();
+    siteSectionCache = null;
+    renderSiteSearch();
     loadGuestbook();
   }
 
@@ -2462,6 +2865,7 @@
     initPulse();
     bindQuickJump();
     bindPatrons();
+    bindSiteSearch();
 
     var langBtn = document.getElementById("langToggle");
     if (langBtn) {

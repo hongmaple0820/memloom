@@ -15,10 +15,12 @@ import {
   checkReleaseSync,
   checkSearchIndex,
   checkSiteEntries,
+  checkSiteSearch,
   runDocsHealth,
   validateDualDeployTexts,
   validatePatrons,
   validateSiteEntries,
+  validateSiteSearch,
   MIRROR_SITE,
   PRIMARY_SITE,
 } from "./docs-health.mjs";
@@ -84,8 +86,7 @@ test("site-entries gate lists both Cloudflare primary and GitHub Pages mirror in
     .some((i) => i.includes("guides.siteMirror drifted")));
 });
 
-test("patrons gate keeps the sponsor strip templated, disclosed and mirrored in both READMEs", () => {
-  assert.deepEqual(checkPatrons(ROOT), []);
+test("patrons gate keeps the sponsor strip templated, disclosed and mirrored in both READMEs", () => {  assert.deepEqual(checkPatrons(ROOT), []);
   const sponsors = evalWindow(read("docs/sponsors.js")).MEMLOOM_SPONSORS;
   const base = {
     html: read("docs/index.html"),
@@ -124,6 +125,29 @@ test("patrons gate keeps the sponsor strip templated, disclosed and mirrored in 
     .some((i) => i.includes("missing patron style")));
   assert.ok(validatePatrons({ ...base, docs: { ...base.docs, "README.md": "no sponsor here" } })
     .some((i) => i.includes("README.md missing sponsor link")));
+});
+
+test("global site search gate keeps the palette, shortcuts and shared index wired", () => {
+  assert.deepEqual(checkSiteSearch(ROOT), []);
+  const base = {
+    html: read("docs/index.html"),
+    siteJs: read("docs/site.js"),
+    css: read("docs/site.css"),
+  };
+  assert.deepEqual(validateSiteSearch(base), []);
+
+  assert.ok(validateSiteSearch({ ...base, html: base.html.replace('id="siteSearchInput"', 'id="siteSearchField"') })
+    .some((i) => i.includes("missing id:siteSearchInput")));
+  assert.ok(validateSiteSearch({ ...base, html: base.html.replace('aria-haspopup="dialog"', '') })
+    .some((i) => i.includes("aria-haspopup")));
+  assert.ok(validateSiteSearch({ ...base, html: base.html.replace('role="combobox"', 'role="searchbox"') })
+    .some((i) => i.includes("combobox")));
+  assert.ok(validateSiteSearch({ ...base, siteJs: base.siteJs.replace('key === "k"', 'key === "f"') })
+    .some((i) => i.includes('key === "k"')));
+  assert.ok(validateSiteSearch({ ...base, siteJs: base.siteJs.replace(/searchNoHits:\s*["'][^"']*["'],?/g, "") })
+    .some((i) => i.includes("i18n key missing in en/zh: searchNoHits")));
+  assert.ok(validateSiteSearch({ ...base, css: base.css.replaceAll(".site-search-dialog {", ".site-search-panel {") })
+    .some((i) => i.includes("missing site-search style")));
 });
 
 test("bilingual tutorials / FAQ have one source and point at real documents", () => {

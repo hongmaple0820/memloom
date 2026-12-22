@@ -1777,8 +1777,168 @@ body.doc-open { overflow: hidden; }
 .patron-cta { display: flex; flex-wrap: wrap; gap: 10px; }
 
 /* -------------------------------------------------------------------------
+   01c GLOBAL SEARCH
+   A masthead affordance plus a document-style command palette: same paper,
+   hairlines and mono labels, no rounded card, no drop shadow.
+   ------------------------------------------------------------------------- */
+.ctl-search { display: inline-flex; align-items: center; gap: 6px; }
+.ctl-icon {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+.ctl-kbd {
+  border: 1px solid var(--rule);
+  padding: 0 4px;
+  font-size: 9px;
+  line-height: 1.5;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+}
+.ctl-search:hover .ctl-kbd { border-color: var(--ink-soft); color: var(--ink-soft); }
+
+.site-search { position: fixed; inset: 0; z-index: 92; display: none; }
+.site-search.open { display: block; }
+.site-search-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(22, 19, 14, 0.46);
+}
+html[data-theme="dark"] .site-search-backdrop { background: rgba(0, 0, 0, 0.58); }
+.site-search-dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(720px, calc(100% - 32px));
+  max-height: min(620px, 80vh);
+  margin: 8vh auto 0;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+}
+.site-search-dialog :focus-visible { outline: 2px solid var(--thread); outline-offset: 1px; }
+.site-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.site-search-glyph { color: var(--thread); font-size: 16px; line-height: 1; }
+.site-search-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.site-search-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 16px/1.5 var(--sans);
+  outline: none;
+}
+.site-search-input::placeholder { color: var(--ink-soft); opacity: 0.78; }
+.site-search-clear { border: 0; padding: 2px 6px; font-size: 15px; }
+.site-search-clear[hidden] { display: none; }
+.site-search-close { letter-spacing: 0.1em; }
+.site-search-scopes { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px 0; }
+.site-search-status { margin: 8px 12px 0; min-height: 16px; font-size: 11px; }
+.site-search-results {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 6px;
+}
+.site-search-group {
+  margin: 12px 12px 4px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--ink-soft);
+}
+.site-search-result {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.site-search-result:hover,
+.site-search-result:focus-visible,
+.site-search-result.is-active { background: var(--paper-2); outline: none; }
+.site-search-result.is-active .site-search-result-title { color: var(--thread); }
+.site-search-result-title {
+  display: block;
+  font-family: var(--serif);
+  font-size: 16.5px;
+  line-height: 1.35;
+  transition: color 120ms ease;
+}
+.site-search-result-note {
+  display: block;
+  margin-top: 3px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+.site-search-result-meta {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--thread);
+}
+.site-search-result mark { background: var(--thread); color: var(--paper); padding: 0 2px; }
+.site-search-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--rule);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+}
+.site-search-foot .link-btn { font-family: var(--mono); font-size: 10px; }
+body.search-open { overflow: hidden; }
+
+/* -------------------------------------------------------------------------
    RESPONSIVE
    ------------------------------------------------------------------------- */
+/* The masthead nav is a convenience index, not the full map: the footer and the
+   section rails carry every anchor. Trim from the tail as the viewport narrows so
+   a link is never cut mid-word (a clipped "COMMUNITY" reads as a rendering bug).
+   Below 900px the nav moves to its own scrollable row, so everything returns. */
+@media (max-width: 1520px) {
+  #nav a:nth-last-child(-n+3) { display: none; }
+}
+
+@media (max-width: 1460px) {
+  .ctl-kbd { display: none; }
+}
+
+@media (max-width: 1240px) {
+  #nav a:nth-last-child(-n+5) { display: none; }
+  .ctl-search-text { display: none; }
+  .ctl-search { padding: 5px 8px; }
+}
+
 @media (max-width: 1040px) {
   .nav { gap: 0; }
   .nav a { padding: 6px 6px; font-size: 10px; }
@@ -1821,6 +1981,7 @@ body.doc-open { overflow: hidden; }
     -webkit-overflow-scrolling: touch;
   }
   .nav::-webkit-scrollbar { display: none; }
+  .nav a:nth-last-child(n) { display: inline-flex; }
   .nav a {
     flex: 0 0 auto;
     padding: 7px 0;
@@ -1912,6 +2073,10 @@ body.doc-open { overflow: hidden; }
   .quick-jump { right: 10px; bottom: 12px; gap: 5px; }
   .quick-jump-btn { min-width: 34px; height: 32px; padding: 0 8px; }
   .quick-jump-label { display: none; }
+  .ctl-search-text { display: none; }
+  .site-search-dialog { width: calc(100% - 16px); max-height: 88vh; margin: 4vh auto 0; }
+  .site-search-foot { flex-wrap: wrap; row-gap: 4px; }
+  .site-search-result-title { font-size: 15.5px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1920,7 +2085,7 @@ body.doc-open { overflow: hidden; }
 }
 
 @media print {
-  .masthead, .controls, .btn-copy, .lightbox, .stage-actions, .quick-jump, .patron-strip { display: none; }
+  .masthead, .controls, .btn-copy, .lightbox, .stage-actions, .quick-jump, .patron-strip, .site-search { display: none; }
   body::before { display: none; }
   html, body { background: #fff; color: #000; }
 }
