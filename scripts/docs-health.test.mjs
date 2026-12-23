@@ -311,6 +311,13 @@ test("guestbook / Vercount contracts stay real and reject a missing fallback end
     .some((issue) => issue.includes("presence logic missing:initPresence")));
   assert.ok(checkGuestbookAndStats(html.replace('id="hudOnline"', 'id="hudOnlineGone"'), siteJs, guides)
     .some((issue) => issue.includes("hudOnline")));
+  // GitHub Star：shields 主端点 / GitHub API 回退 / 初始化函数缺一不可，读数必须收在 HUD 里
+  for (const needle of ["img.shields.io/github/stars/", "stargazers_count", "initStars"]) {
+    assert.ok(checkGuestbookAndStats(html, siteJs.replaceAll(needle, "noop"), guides)
+      .some((issue) => issue.includes(`star logic missing:${needle}`)), `missing ${needle} must fail the gate`);
+  }
+  assert.ok(checkGuestbookAndStats(html.replace('id="hudStars"', 'id="hudStarsGone"'), siteJs, guides)
+    .some((issue) => issue.includes("hudStars")));
   assert.ok(checkGuestbookAndStats(`${html}<span id="vercount_value_page_pv"></span>`, siteJs, guides)
     .some((issue) => issue.includes("PAGE VIEWS")));
   // 计数器状态机要自愈：数字晚到能翻回可用态，切语言不能把脚注改回"不可用"

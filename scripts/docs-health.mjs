@@ -38,7 +38,7 @@ export function checkDom(html) {
     "nav", "learn", "learnSteps", "learnList", "faq", "faqList", "guestbook",
     "guestbookForm", "guestbookNick", "guestbookText", "guestbookSubmit",
     "guestbookRefresh", "guestbookList", "guestbookGithub", "sitePulse",
-    "hudOnline", "vercount_value_site_pv", "vercount_value_site_uv",
+    "hudOnline", "hudStars", "vercount_value_site_pv", "vercount_value_site_uv",
     "docReader", "docReaderBackdrop", "docReaderTitle", "docReaderSource",
     "docReaderGithub", "docReaderClose", "docReaderBody", "docNav",
     "docSearch", "docSearchInput", "docSearchClear", "docSearchReset",
@@ -269,6 +269,10 @@ export function checkGuestbookAndStats(html, siteJs, guides) {
   for (const needle of ["ps.pndsn.com/v2/presence/sub-key/demo/channel/", "occupancy", "initPresence", "\"heartbeat\"", "\"leave\""]) {
     if (!siteJs.includes(needle)) issues.push(`presence logic missing:${needle}`);
   }
+  // GitHub Star 数：主读 shields.io 缓存 JSON，失败回落公开 GitHub API，不得写死。
+  for (const needle of ["img.shields.io/github/stars/hongmaple0820/memloom.json", "api.github.com/repos/hongmaple0820/memloom", "stargazers_count", "initStars", "hudStars"]) {
+    if (!siteJs.includes(needle)) issues.push(`star logic missing:${needle}`);
+  }
   // 页面浏览量已从 HUD 移除，别再塞回来。
   if (html.includes('id="vercount_value_page_pv"')) issues.push("HUD 不再显示 PAGE VIEWS（vercount_value_page_pv 应删除）");
   // 计数器状态机必须自愈：数字晚到要能翻回可用态，切语言不能把脚注退回"不可用"。
@@ -291,7 +295,7 @@ export function checkGuestbookAndStats(html, siteJs, guides) {
   if (footerBlock.includes('id="sitePulse"')) {
     issues.push("站点统计已迁到 hero 的 HUD，页脚不要再放一份");
   }
-  for (const id of ["hudOnline", "vercount_value_site_pv", "vercount_value_site_uv"]) {
+  for (const id of ["hudOnline", "hudStars", "vercount_value_site_pv", "vercount_value_site_uv"]) {
     if (html.indexOf(`id="${id}"`) < pulseAt) issues.push(`${id} 必须收在 #sitePulse 里，作为一组读数`);
   }
   if (!String(guides?.faq || []).length) issues.push("FAQ data empty");

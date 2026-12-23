@@ -194,6 +194,11 @@
                     <dt class="mono" data-i18n="pulseSiteUv">Visitors</dt>
                     <dd><span class="spec-num" id="vercount_value_site_uv">—</span></dd>
                   </div>
+                  <!-- GitHub Star 数走 shields.io 缓存 JSON，失败回退公开 GitHub API；读不到只让这一行显示「—」。 -->
+                  <div class="spec-row spec-live-star" id="hudStarRow" data-star-state="pending">
+                    <dt class="mono" data-i18n="pulseStars">GitHub stars</dt>
+                    <dd><a class="spec-num" id="hudStars" href="https://github.com/hongmaple0820/memloom" target="_blank" rel="noopener">—</a></dd>
+                  </div>
                 </dl>
                 <p class="spec-note" id="pulseNote" data-i18n="pulseNote">Vercount counts · PubNub presence · aggregate only, no form content collected</p>
               </div>

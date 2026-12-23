@@ -343,7 +343,8 @@
       pulseGroup: "Live counters",
       pulseOnline: "Online now",
       pulseSitePv: "Site views", pulseSiteUv: "Visitors",
-      pulseNote: "Vercount counts · PubNub presence · aggregate only, no form content collected",
+      pulseStars: "GitHub stars",
+      pulseNote: "Vercount counts · PubNub presence · GitHub stars · aggregate only, no form content collected",
       pulseMirror: "Visit counts are kept on memloom.hongmaple.top",
       pulseUnavailable: "Statistics unavailable",
 
@@ -643,7 +644,8 @@
       pulseGroup: "实时计数",
       pulseOnline: "当前在线",
       pulseSitePv: "全站访问", pulseSiteUv: "访客数",
-      pulseNote: "Vercount 计数 · PubNub 在线 · 仅聚合统计，不采集表单内容",
+      pulseStars: "GitHub Star",
+      pulseNote: "Vercount 计数 · PubNub 在线 · GitHub Star · 仅聚合统计，不采集表单内容",
       pulseMirror: "访问计数只在 memloom.hongmaple.top 统计",
       pulseUnavailable: "统计暂不可用",
 
@@ -2516,6 +2518,102 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* GitHub stars (shields.io cached JSON, fallback to public API)        */
+  /* ------------------------------------------------------------------ */
+  /* 主读 shields.io 的服务端缓存 JSON（不占访客 IP 的 GitHub 匿名配额），
+     失败再回落公开 GitHub API。sessionStorage 缓存 30 分钟，两端都失败只把这一行
+     显示成「—」，不写死、不自增；数字与域名无关，主站与镜像都照常显示。 */
+  var STAR = {
+    repo: "https://github.com/hongmaple0820/memloom",
+    badge: "https://img.shields.io/github/stars/hongmaple0820/memloom.json",
+    api: "https://api.github.com/repos/hongmaple0820/memloom",
+    cacheKey: "memloom.stars",
+    cacheMs: 1800000,
+    retryMs: 20000,
+    retryMax: 2
+  };
+
+  /** 把 shields 的 "1.2k" / GitHub 的 1234 统一成紧凑读数；非法值返回 null。 */
+  function starText(value) {
+    if (value === null || value === undefined || value === "") return null;
+    if (typeof value === "string") {
+      var trimmed = value.trim();
+      if (!trimmed) return null;
+      if (/^\d+(\.\d+)?[kKmM]$/.test(trimmed)) return trimmed.toLowerCase();
+      var parsed = Number(trimmed);
+      if (!isFinite(parsed)) return null;
+      value = parsed;
+    }
+    if (typeof value !== "number" || !isFinite(value) || value < 0) return null;
+    if (value >= 1000000) return (value / 1000000).toFixed(1).replace(/\.0$/, "") + "m";
+    if (value >= 1000) return (value / 1000).toFixed(1).replace(/\.0$/, "") + "k";
+    return String(Math.round(value));
+  }
+
+  function setStars(value) {
+    var node = document.getElementById("hudStars");
+    var row = document.getElementById("hudStarRow");
+    if (!node) return;
+    var text = value === null ? null : starText(value);
+    node.textContent = text === null ? "\u2014" : text;
+    if (row) row.setAttribute("data-star-state", text === null ? "unavailable" : "ok");
+  }
+
+  function readStarCache() {
+    try {
+      var raw = window.sessionStorage.getItem(STAR.cacheKey);
+      if (!raw) return null;
+      var saved = JSON.parse(raw);
+      if (!saved || !saved.t || Date.now() - saved.t > STAR.cacheMs) return null;
+      return starText(saved.v) === null ? null : saved.v;
+    } catch (e) { return null; }
+  }
+
+  function writeStarCache(value) {
+    try {
+      window.sessionStorage.setItem(STAR.cacheKey, JSON.stringify({ v: value, t: Date.now() }));
+    } catch (e) { /* 隐私模式写不了就每次实时取 */ }
+  }
+
+  function fetchStars(url, pick) {
+    return window.fetch(url, { cache: "no-store", headers: { Accept: "application/json" } })
+      .then(function (res) { return res && res.ok ? res.json() : null; })
+      .then(function (data) { return data ? pick(data) : null; });
+  }
+
+  function readStars(attempt) {
+    if (!document.getElementById("hudStars")) return;
+    var tries = typeof attempt === "number" ? attempt : 0;
+    function retryOrFail() {
+      if (tries >= STAR.retryMax) { setStars(null); return; }
+      setTimeout(function () { readStars(tries + 1); }, STAR.retryMs);
+    }
+    try {
+      fetchStars(STAR.badge, function (data) {
+        return data.value !== undefined && data.value !== null ? data.value : data.message;
+      }).catch(function () { return null; })
+        .then(function (value) {
+          if (starText(value) !== null) return value;
+          return fetchStars(STAR.api, function (data) { return data.stargazers_count; })
+            .catch(function () { return null; });
+        })
+        .then(function (value) {
+          if (starText(value) === null) { retryOrFail(); return; }
+          setStars(value);
+          writeStarCache(value);
+        })
+        .catch(function () { retryOrFail(); });
+    } catch (e) { retryOrFail(); }
+  }
+
+  function initStars() {
+    if (!document.getElementById("hudStars")) return;
+    var cached = readStarCache();
+    if (cached !== null) { setStars(cached); return; }
+    readStars(0);
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Patron strip + patron wall (single source: docs/sponsors.js)        */
   /* ------------------------------------------------------------------ */
   var PATRON_STRIP_KEY = "memloom.patronStrip";
@@ -3079,6 +3177,7 @@
     bindGuestbook();
     initPulse();
     initPresence();
+    initStars();
     bindQuickJump();
     bindPatrons();
     bindNavMenu();

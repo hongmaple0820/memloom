@@ -688,7 +688,7 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "changelog",
-      "hash": "5448e147c3367f7937c79c8026d397e71b8e58b342503870ee92221d4e73fdb8",
+      "hash": "4661660caa61e9698001fdd90658113c26b6db7cd3111780947b10e7577f464d",
       "titleZh": "版本更新说明",
       "titleEn": "Changelog",
       "sections": [
@@ -702,23 +702,18 @@ window.MEMLOOM_DOC_SEARCH = {
         {
           "heading": "中文",
           "headingIndex": 2,
-          "text": "官网 HUD 实时在线人数 ：hero 右栏规格表下方新增「实时计数」仪表块，首位读数改为 当前在线 （PubNub 公开 demo keyset 的 presence 占用数：每个浏览器一个稳定 uuid，每 2 分钟心跳，占用数即最近 5 分钟活跃会话数；心跳与读数分别 120s / 60s，关页面时主动 leave、从 bfcache 恢复时补心跳）。同时移除「本页浏览」一行，HUD 只留 在线 / 全站访问 / 访客数 三行，页脚不再有任何统计。计数器读数具备自愈状态机：数字晚到不会被清成 —，等满 30 秒仍读不到才提示不可用；切中英文时脚注按状态重算。 并修正一处数据正确性问题 ：Vercount 按 host 聚合，github.io / pages.dev 这类共享域是所有站点共用一个桶（实测镜像站读到的 409 / 244 是整个 github.io 的数字），因此只在 .hongmaple.top 上渲染 Vercount 读数，镜像站显示 — 并注明「访问计数只在 memloom.hongmaple.top 统计」；在线人数与域名无关，两端都照常显示。 面板开机动效与骨架屏过渡 ：新增共享片段 ui/boot-splash.html，由 build-ui.mjs 与 build-plugin.mjs 统一注入到 全部宿主面板入口 （单文件 Studio、Magpie page/、Orca panel/，以及 9 个平台包内的 ui/workbench.html），避免三处模板各自漂移。开机动画最短展示 5 秒（MIN VISIBLE MS = 5000），支持「跳过」按钮、点击卡片外、Esc 三种立即跳过方式，进度条渐进 + 状态文案轮播（中英双语，跟随面板语言）；满 5 秒无条件交接给骨架屏 StudioSkeleton（治理栏 + 工具条 + 卡片网格 + 行占位），因此数据慢时也不会看到空框闪烁或面板卡死。prefers-reduced-motion 下动画全部关闭并瞬时收尾，窄屏（≤520px）紧凑布局；标记缺失的旧缓存 HTML 会自动补建最小 splash 保持向后兼容。新增 test/v67-boot-splash.test.ts 锁定该契约（同源片段、占位符注入、5 秒下限、跳过路径、骨架屏、减动效降级、产物自包含无残留占位符）。 Secrets 初始化支持环境变量 Token ：setup-secrets.mjs 现在优先读取当前终端环境变量 CLOUDFLARE API TOKEN（零交互、不回显、不进命令行参数），未设置时才回退隐藏输入；新增 --prompt 强制隐藏输入覆盖环境变量，Account ID 按 --account-id > CLOUDFLARE ACCOUNT ID > 自动获取排列。摘要回显 tokenSource / accountSource 便于审计，但绝不回显 Token 值。解决工具进程与用户终端会话隔离时取不到 Token 的实际问题（对齐开源规范 v2.8）。",
+          "text": "官网 HUD 增加 GitHub Star 数 ：hero 右栏「实时计数」仪表组新增「GitHub Star」一行，读真实公开星标数——主读 shields.io 服务端缓存 JSON（img.shields.io/github/stars/<owner>/memloom.json，不占访客 IP 的 GitHub 匿名配额），失败回落公开 GitHub API 的 stargazers count，sessionStorage 缓存 30 分钟，两端重试 2 次仍失败只把这一行显示 — 并变浅，不写死、不自增；数字可点击直达仓库，≥1000 自动缩写为 1.2k；Star 数与访问域名无关，主站与镜像都照常显示；中英文标签与脚注同步（脚注补上 GitHub stars 来源披露）；docs:health 的 dom-contract / guestbook-stats-contract 增加 hudStars 与 shields / GitHub API / stargazers count / initStars 的针脚及负向断言。 官网 HUD 实时在线人数 ：hero 右栏规格表下方新增「实时计数」仪表块，首位读数改为 当前在线 （PubNub 公开 demo keyset 的 presence 占用数：每个浏览器一个稳定 uuid，每 2 分钟心跳，占用数即最近 5 分钟活跃会话数；心跳与读数分别 120s / 60s，关页面时主动 leave、从 bfcache 恢复时补心跳）。同时移除「本页浏览」一行，HUD 只留 在线 / 全站访问 / 访客数 三行，页脚不再有任何统计。计数器读数具备自愈状态机：数字晚到不会被清成 —，等满 30 秒仍读不到才提示不可用；切中英文时脚注按状态重算。 并修正一处数据正确性问题 ：Vercount 按 host 聚合，github.io / pages.dev 这类共享域是所有站点共用一个桶（实测镜像站读到的 409 / 244 是整个 github.io 的数字），因此只在 .hongmaple.top 上渲染 Vercount 读数，镜像站显示 — 并注明「访问计数只在 memloom.hongmaple.top 统计」；在线人数与域名无关，两端都照常显示。 面板开机动效与骨架屏过渡 ：新增共享片段 ui/boot-splash.html，由 build-ui.mjs 与 build-plugin.mjs 统一注入到 全部宿主面板入口 （单文件 Studio、Magpie page/、Orca panel/，以及 9 个平台包内的 ui/workbench.html），避免三处模板各自漂移。开机动画最短展示 5 秒（MIN VISIBLE MS = 5000），支持「跳过」按钮、点击卡片外、Esc 三种立即跳过方式，进度条渐进 + 状态文案轮播（中英双语，跟随面板语言）；满 5 秒无条件交接给骨架屏 StudioSkeleton（治理栏 + 工具条 + 卡片网格 + 行占位），因此数据慢时也不会看到空框闪烁或面板卡死。prefers-reduced-motion 下动画全部关闭并瞬时收尾，窄屏（≤520px）紧凑布局；标记缺失的旧缓存 HTML 会自动补建最小 splash 保持向后兼容。新增 test/v67-boot-splash.test.ts 锁定该契约（同源片段、占位符注入、5 秒下限、跳过路径、骨架屏、减动效降级、产物自包含无残留占位符）。 Secrets 初始化支持环境变量 Token ：setup-secrets.mjs 现在优先读取当前终端环境变量 CLOUDFLARE API TOKEN（零交互、不回显、不进命令行参数），未设置时才回退隐藏输入；新增 --prompt 强",
           "platforms": [
             "magpie",
             "orca"
           ],
-          "versions": [
-            "2.8"
-          ]
+          "versions": []
         },
         {
           "heading": "English",
           "headingIndex": 3,
-          "text": "Online-now in the hero HUD : the spec panel now carries a \"Live counters\" instrument block whose first readout is how many people are reading right now (Presence occupancy on PubNub's public demo keyset: one stable uuid per browser, a heartbeat every 2 minutes, so occupancy is the count of sessions active in the last five minutes; heartbeats and reads run at 120s / 60s, the session sends leave on pagehide and re-beats when restored from the bfcache). The \"Page views\" row is gone — the HUD keeps Online / Site views / Visitors, and the footer carries no statistics at all. The readout also self-heals: a value that lands late is never blanked to an em dash, \"unavailable\" only appears after 30 seconds of polling, and switching language recomputes the footnote from the current state. Plus a data-correctness fix : Vercount aggregates by host, and shared domains such as github.io / pages.dev put every site in one bucket (the mirror really reported 409 / 244, which is the whole of github.io), so Vercount readouts only render on .hongmaple.top; the mirror shows — with \"Visit counts are kept on memloom.hongmaple.top\". Online-now is host-independent and shows on both. Panel boot splash & skeleton hand-off : added a single shared fragment ui/boot-splash.html, injected by build-ui.mjs and build-plugin.mjs into every host panel entry (single-file Studio, Magpie page/, Orca panel/, plus the ui/workbench.html inside all 9 platform bundles) so the three templates can no longer drift apart. The splash shows for at least 5 seconds (MIN VISIBLE MS = 5000), can be skipped at any time (skip butto",
-          "platforms": [
-            "magpie",
-            "orca"
-          ],
+          "text": "GitHub stars in the hero HUD : the \"Live counters\" instrument group now carries a GitHub stars row reading the real public star count — primarily shields.io's server-cached JSON (img.shields.io/github/stars/<owner>/memloom.json, sparing visitors' anonymous GitHub IP quota), falling back to the public GitHub API stargazers count, cached in sessionStorage for 30 minutes; if both endpoints still fail after two retries the row alone shows — in a dimmed tone, never hardcoded or locally incremented. The number links straight to the repo and abbreviates to 1.2k past a thousand; stars are host-independent and show on both the primary site and the mirror; labels and the footnote stay bilingual (footnote now discloses the GitHub stars source); dom-contract / guestbook-stats-contract in docs:health add needles for hudStars, shields, the GitHub API, stargazers count and initStars plus negative assertions. Online-now in the hero HUD : the spec panel now carries a \"Live counters\" instrument block whose first readout is how many people are reading right now (Presence occupancy on PubNub's public demo keyset: one stable uuid per browser, a heartbeat every 2 minutes, so occupancy is the count of sessions active in the last five minutes; heartbeats and reads run at 120s / 60s, the session sends leave on pagehide and re-beats when restored from the bfcache). The \"Page views\" row is gone — the HUD keeps Online / Site views / Visitors, and the footer carries no statistics at all. The readout also self-heals: a value that lands late is never blanked to an em dash, \"unavailable\" only appears afte",
+          "platforms": [],
           "versions": []
         },
         {

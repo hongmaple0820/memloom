@@ -544,6 +544,12 @@ html[data-theme="light"] .theme-light { display: inline; }
 /* 在线人数那一行自带状态：读不到时数字变浅，不拖累另外两行的可用态。 */
 .spec-live-online[data-online-state="pending"] .spec-num,
 .spec-live-online[data-online-state="unavailable"] .spec-num { color: var(--ink-soft); }
+/* GitHub Star 数同样是独立一行：链接色收回正文色，只在悬停时给下划线，读不到时变浅。 */
+.spec-live-star a.spec-num { color: inherit; }
+.spec-live-star a.spec-num:hover,
+.spec-live-star a.spec-num:focus-visible { text-decoration: underline; }
+.spec-live-star[data-star-state="pending"] .spec-num,
+.spec-live-star[data-star-state="unavailable"] .spec-num { color: var(--ink-soft); }
 
 /* -------------------------------------------------------------------------
    03 TABLES / INDEX LISTS
@@ -2124,9 +2130,10 @@ body.search-open { overflow: hidden; }
   .sec-body { padding: 24px 0 46px; }
   .spec dd { font-size: 13px; }
   .spec-row { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 10px 0; }
-  /* 读数很短，手机上仍保持「标签 | 数字」两列，不要各占两行。 */
+  /* 读数很短，手机上仍保持「标签 | 数字」两列，不要各占两行。
+     108px 给「GITHUB STARS」留足一行，别让标签折成两行。 */
   .spec-live .spec-row {
-    grid-template-columns: 88px minmax(0, 1fr);
+    grid-template-columns: 108px minmax(0, 1fr);
     gap: 12px;
     align-items: baseline;
     padding: 7px 0;
