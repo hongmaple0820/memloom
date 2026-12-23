@@ -34,7 +34,7 @@ window.MEMLOOM_DOCS = {
       "path": "CHANGELOG.md",
       "titleZh": "版本更新说明",
       "titleEn": "Changelog",
-      "hash": "4661660caa61e9698001fdd90658113c26b6db7cd3111780947b10e7577f464d"
+      "hash": "919e0b7a63b2f9cc530dd442e57aef9a381219daa345ec687c4d4453a6a1b39a"
     },
     {
       "slug": "license",

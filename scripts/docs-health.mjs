@@ -38,7 +38,8 @@ export function checkDom(html) {
     "nav", "learn", "learnSteps", "learnList", "faq", "faqList", "guestbook",
     "guestbookForm", "guestbookNick", "guestbookText", "guestbookSubmit",
     "guestbookRefresh", "guestbookList", "guestbookGithub", "sitePulse",
-    "hudOnline", "hudStars", "vercount_value_site_pv", "vercount_value_site_uv",
+    "hudOnline", "hudStars", "mastStar", "heroStar", "starBandBtn", "starBandTitle",
+    "vercount_value_site_pv", "vercount_value_site_uv",
     "docReader", "docReaderBackdrop", "docReaderTitle", "docReaderSource",
     "docReaderGithub", "docReaderClose", "docReaderBody", "docNav",
     "docSearch", "docSearchInput", "docSearchClear", "docSearchReset",
@@ -301,6 +302,38 @@ export function checkGuestbookAndStats(html, siteJs, guides) {
   if (!String(guides?.faq || []).length) issues.push("FAQ data empty");
   const ids = [...html.matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
   for (const id of ["docNav", "docReaderBody", "guestbookError"]) if (!ids.includes(id)) issues.push(`missing id:${id}`);
+  return issues;
+}
+
+/** Star 引导：顶栏常驻 + Hero 主按钮 + 页脚前 CTA 区都必须指向仓库，且只显示实时读数。 */
+export function checkStarAsk(html) {
+  const issues = [];
+  const anchors = {
+    mastStar: /<a[^>]*\bid="mastStar"[^>]*>/,
+    heroStar: /<a[^>]*\bid="heroStar"[^>]*>/,
+    starBandBtn: /<a[^>]*\bid="starBandBtn"[^>]*>/,
+  };
+  for (const [id, re] of Object.entries(anchors)) {
+    const m = re.exec(html);
+    if (!m) { issues.push(`star CTA missing:${id}`); continue; }
+    const tag = m[0];
+    if (!/href="https:\/\/github\.com\/[^"]+\/memloom"/.test(tag)) issues.push(`star CTA ${id} must link to the repo`);
+    if (!/target="_blank"/.test(tag) || !/rel="(?:noopener|noreferrer)[^"]*"/.test(tag)) {
+      issues.push(`star CTA ${id} must open safely in a new tab`);
+    }
+    if (!/aria-label=/.test(tag) || !/data-i18n-aria-label=/.test(tag)) {
+      issues.push(`star CTA ${id} needs a bilingual aria-label`);
+    }
+  }
+  const counts = (html.match(/data-star-count/g) || []).length;
+  if (counts < 3) issues.push(`star count placeholders must appear in masthead, hero and band (found ${counts})`);
+  for (const m of html.matchAll(/<[^>]*data-star-count[^>]*>([^<]*)</g)) {
+    const body = m[1].trim();
+    if (body && !/^(?:&#8212;|&mdash;|—)$/.test(body)) {
+      issues.push(`star count must start as a neutral dash, not a hardcoded number: ${body}`);
+    }
+  }
+  if (!html.includes('id="starBandTitle"')) issues.push("star band section missing #starBandTitle");
   return issues;
 }
 
@@ -840,6 +873,7 @@ export function runDocsHealth(root = REPO_ROOT) {
     ["docs-manifest-sync", checkManifestSync(root, manifest)],
     ["docs-search-index", checkSearchIndex(root, manifest, searchIndex, html, siteJs)],
     ["guestbook-stats-contract", checkGuestbookAndStats(html, siteJs, guides)],
+    ["star-ask", checkStarAsk(html)],
     ["quick-jump", checkQuickJump(html, siteJs, siteCss)],
     ["site-entries", checkSiteEntries(root)],
     ["site-search", checkSiteSearch(root)],

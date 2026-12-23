@@ -18,6 +18,7 @@ import {
   checkSearchIndex,
   checkSiteEntries,
   checkSiteSearch,
+  checkStarAsk,
   runDocsHealth,
   validateDualDeployTexts,
   validateCacheBusting,
@@ -330,6 +331,22 @@ test("guestbook / Vercount contracts stay real and reject a missing fallback end
   assert.ok(checkGuestbookAndStats(html, noResync, guides)
     .some((issue) => issue.includes("applyLang 必须调用 syncPulseNote()")));
   assert.equal(new Set(DOC_SOURCES.map((d) => d.slug)).size, DOC_SOURCES.length);
+});
+
+test("star ask gate requires masthead, hero and footer-band CTAs with live count placeholders", () => {
+  const html = read("docs/index.html");
+  assert.deepEqual(checkStarAsk(html), []);
+  for (const id of ["mastStar", "heroStar", "starBandBtn"]) {
+    assert.ok(checkStarAsk(html.replace(`id="${id}"`, `id="${id}Gone"`))
+      .some((issue) => issue.includes(`star CTA missing:${id}`)), `missing ${id} must fail the gate`);
+  }
+  const noCounts = html.replaceAll("data-star-count", "data-x");
+  assert.ok(checkStarAsk(noCounts).some((issue) => issue.includes("star count placeholders")));
+  const hardcoded = html.replace(/(data-star-count[^>]*>)&#8212;/, "$19,999");
+  assert.notEqual(hardcoded, html);
+  assert.ok(checkStarAsk(hardcoded).some((issue) => issue.includes("neutral dash")));
+  const wrongTarget = html.replace(/id="heroStar"([^>]*)href="[^"]*"/, 'id="heroStar"$1href="https://example.com/nope"');
+  assert.ok(checkStarAsk(wrongTarget).some((issue) => issue.includes("must link to the repo")));
 });
 
 test("search indexer ignores code-fence hashes and keeps heading ordinals aligned with the reader", () => {

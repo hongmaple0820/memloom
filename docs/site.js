@@ -92,7 +92,14 @@
       heroEyebrow: "Local-first · Zero-SQLite · 100% dsh-mnemon compatible",
       heroTitle: "Tiered cognitive &amp; procedural memory OS",
       heroLede: "Declarative, episodic and procedural memory in one pure-file vault. Studio v5.8 with fixed-shell UX, ETag incremental sync, VirtualList &amp; split Markdown editor, a zero-dependency interactive 12-agent setup wizard, and 8 platform bundles plus 3 scoped npm plugins.",
-      heroCta: "Install", heroTour: "Studio tour", heroGithub: "GitHub",
+      heroCta: "Install", heroTour: "Studio tour",
+      starCtaShort: "Star", starCtaTitle: "Star Memloom on GitHub", starCtaAria: "Star Memloom on GitHub",
+      starHeroCta: "Star on GitHub",
+      starBandKicker: "[ OPEN SOURCE · COMMUNITY LICENSE ]",
+      starBandTitle: "Useful? A star helps more engineers find Memloom.",
+      starBandDesc: "No signup, no email — one click on GitHub. Stars are the most direct way to support an independent open-source project and help it surface in GitHub search and trending.",
+      starBandCta: "Star Memloom on GitHub",
+      starBandCountLabel: "stars so far",
       metaRuntime: "Runtime", metaVersion: "Version", metaLicense: "License",
       metaLicenseValue: "Memloom Community License v2.0",
       metaRepo: "Upstream",
@@ -393,7 +400,14 @@
       heroEyebrow: "本地优先 · 零 SQLite · 100% 兼容 dsh-mnemon",
       heroTitle: "分层认知与程序性记忆 OS",
       heroLede: "在一个纯文件保险库里统一陈述性、情景与程序性记忆。Studio v5.8 配备固定顶栏、ETag 增量同步、虚拟列表与分屏 Markdown 编辑器，搭配零依赖 12 Agent 交互式安装向导、8 个自包含插件包与 3 个独立平台 npm 包。",
-      heroCta: "开始安装", heroTour: "界面预览", heroGithub: "GitHub",
+      heroCta: "开始安装", heroTour: "界面预览",
+      starCtaShort: "Star", starCtaTitle: "给 Memloom 点个 Star", starCtaAria: "给 Memloom 点个 Star",
+      starHeroCta: "去 GitHub 点 Star",
+      starBandKicker: "[ 开源项目 · 社区许可 ]",
+      starBandTitle: "觉得好用？点个 Star，让更多工程师看见 Memloom。",
+      starBandDesc: "不用注册、不用留邮箱，在 GitHub 上点一下就行。Star 是支持独立开源项目最直接的方式，也能帮项目在 GitHub 搜索与趋势里获得更多曝光。",
+      starBandCta: "去 GitHub 点个 Star",
+      starBandCountLabel: "人已 Star",
       metaRuntime: "运行环境", metaVersion: "版本", metaLicense: "许可",
       metaLicenseValue: "Memloom 社区许可协议 v2.0",
       metaRepo: "上游仓库",
@@ -2551,12 +2565,19 @@
   }
 
   function setStars(value) {
-    var node = document.getElementById("hudStars");
-    var row = document.getElementById("hudStarRow");
-    if (!node) return;
     var text = value === null ? null : starText(value);
-    node.textContent = text === null ? "\u2014" : text;
-    if (row) row.setAttribute("data-star-state", text === null ? "unavailable" : "ok");
+    var shown = text === null ? "\u2014" : text;
+    var state = text === null ? "unavailable" : "ok";
+    var node = document.getElementById("hudStars");
+    if (node) node.textContent = shown;
+    var row = document.getElementById("hudStarRow");
+    if (row) row.setAttribute("data-star-state", state);
+    // HUD 与三处 Star CTA 共用同一次读数，绝不让某个按钮显示写死的数字。
+    var counts = document.querySelectorAll("[data-star-count]");
+    for (var i = 0; i < counts.length; i++) {
+      counts[i].textContent = shown;
+      counts[i].setAttribute("data-star-state", state);
+    }
   }
 
   function readStarCache() {

@@ -97,7 +97,11 @@
         <button class="ctl" id="themeToggle" type="button" aria-label="Switch theme">
           <span class="theme-dark" data-i18n="themeLight">Light</span><span class="theme-light" data-i18n="themeDark">Dark</span>
         </button>
-        <a class="ctl ctl-github" href="https://github.com/hongmaple0820/memloom" target="_blank" rel="noopener">GitHub</a>
+        <a class="ctl ctl-star" id="mastStar" href="https://github.com/hongmaple0820/memloom" target="_blank" rel="noopener"
+          title="Star Memloom on GitHub" data-i18n-title="starCtaTitle"
+          aria-label="Star Memloom on GitHub" data-i18n-aria-label="starCtaAria">
+          <span class="star-glyph" aria-hidden="true">&#9733;</span><span data-i18n="starCtaShort">Star</span><span class="star-count" data-star-count data-star-state="pending">&#8212;</span>
+        </a>
       </div>
     </div>
   </header>
@@ -145,8 +149,12 @@
               </p>
               <div class="hero-actions">
                 <a class="btn btn-primary" href="#install" data-i18n="heroCta">Install</a>
+                <a class="btn btn-star" id="heroStar" href="https://github.com/hongmaple0820/memloom" target="_blank" rel="noopener"
+                  title="Star Memloom on GitHub" data-i18n-title="starCtaTitle"
+                  aria-label="Star Memloom on GitHub" data-i18n-aria-label="starCtaAria">
+                  <span class="star-glyph" aria-hidden="true">&#9733;</span><span data-i18n="starHeroCta">Star on GitHub</span><span class="star-count" data-star-count data-star-state="pending">&#8212;</span>
+                </a>
                 <a class="btn" href="#studio" data-i18n="heroTour">Studio tour</a>
-                <a class="btn btn-plain" href="https://github.com/hongmaple0820/memloom" target="_blank" rel="noopener" data-i18n="heroGithub">GitHub</a>
               </div>
             </div>
             <div class="spec-stack">
@@ -1058,6 +1066,26 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
               <a id="guestbookGithub" href="https://github.com/hongmaple0820/memloom/issues/new?labels=guestbook&title=%5BGuestbook%5D%20" target="_blank" rel="noopener" data-i18n="guestGithub">Open GitHub Issues</a>
             </p>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 16 STAR CTA — one in-flow ask before the footer. Every number here comes
+         from the same live fetch as the HUD row; nothing is hardcoded. -->
+    <section class="star-band" id="star" aria-labelledby="starBandTitle">
+      <div class="wrap star-band-inner">
+        <div class="star-band-copy">
+          <p class="tag mono" data-i18n="starBandKicker">[ OPEN SOURCE · COMMUNITY LICENSE ]</p>
+          <h2 class="star-band-title" id="starBandTitle" data-i18n="starBandTitle">Useful? A star helps more engineers find Memloom.</h2>
+          <p class="star-band-desc" data-i18n="starBandDesc">No signup, no email — one click on GitHub. Stars are the most direct way to support an independent open-source project and help it surface in GitHub search and trending.</p>
+        </div>
+        <div class="star-band-act">
+          <a class="btn btn-star btn-star-lg" id="starBandBtn" href="https://github.com/hongmaple0820/memloom" target="_blank" rel="noopener"
+            title="Star Memloom on GitHub" data-i18n-title="starCtaTitle"
+            aria-label="Star Memloom on GitHub" data-i18n-aria-label="starCtaAria">
+            <span class="star-glyph" aria-hidden="true">&#9733;</span><span data-i18n="starBandCta">Star Memloom on GitHub</span>
+          </a>
+          <p class="mono star-band-count"><strong data-star-count data-star-state="pending">&#8212;</strong> <span data-i18n="starBandCountLabel">stars so far</span></p>
         </div>
       </div>
     </section>

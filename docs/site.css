@@ -313,6 +313,22 @@ pre code { font-size: inherit; background: none; border: 0; padding: 0; }
 
 .ctl-github { border-color: var(--ink-soft); color: var(--ink); }
 .ctl-github:hover { border-color: var(--thread); color: var(--thread); }
+/* 顶栏 Star 入口：常驻全站，单强调色描边，hover 反白，读数等宽不抖。 */
+.ctl-star {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-color: var(--thread);
+  color: var(--thread);
+}
+.ctl-star:hover,
+.ctl-star:focus-visible {
+  background: var(--thread);
+  border-color: var(--thread);
+  color: var(--paper);
+}
+.ctl-star .star-glyph { font-size: 11px; line-height: 1; }
+.ctl-star .star-count { font-variant-numeric: tabular-nums; }
 
 .theme-light { display: none; }
 html[data-theme="light"] .theme-dark { display: none; }
@@ -481,6 +497,19 @@ html[data-theme="light"] .theme-light { display: inline; }
 .btn-primary:hover { background: var(--thread); border-color: var(--thread); color: var(--paper); }
 .btn-plain { border-color: var(--rule); color: var(--ink-soft); }
 .btn-plain:hover { border-color: var(--ink-soft); color: var(--ink); background: transparent; }
+.btn-star {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-color: var(--thread);
+  color: var(--thread);
+}
+.btn-star:hover { background: var(--thread); border-color: var(--thread); color: var(--paper); }
+.btn-star .star-count { font-variant-numeric: tabular-nums; }
+.btn-star-lg { padding: 13px 22px; font-size: 12px; }
+.star-glyph { font-size: 1.1em; line-height: 1; }
+[data-star-count][data-star-state="pending"],
+[data-star-count][data-star-state="unavailable"] { opacity: 0.55; }
 
 .spec {
   margin: 6px 0 0;
@@ -1251,6 +1280,58 @@ button.contact { width: 100%; font: inherit; }
   line-height: 1.68;
   color: var(--ink-soft);
   max-width: 74ch;
+}
+
+/* -------------------------------------------------------------------------
+   13 STAR CTA — one editorial ask before the footer
+   ------------------------------------------------------------------------- */
+.star-band {
+  border-top: 2px solid var(--thread);
+  border-bottom: 1px solid var(--ink);
+  padding: 34px 0;
+}
+.star-band-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 40px;
+  flex-wrap: wrap;
+}
+.star-band-copy { min-width: 0; max-width: 640px; }
+.star-band .tag { color: var(--thread); }
+.star-band-title {
+  margin: 0 0 10px;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(24px, 3.2vw, 34px);
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.star-band-desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ink-soft);
+}
+.star-band-act {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.star-band-count {
+  margin: 0;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.star-band-count strong {
+  color: var(--thread);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* -------------------------------------------------------------------------
@@ -2201,6 +2282,9 @@ body.search-open { overflow: hidden; }
   .quick-jump-btn { min-width: 34px; height: 32px; padding: 0 8px; }
   .quick-jump-label { display: none; }
   .ctl-search-text { display: none; }
+  .star-band { padding: 26px 0; }
+  .star-band-act { width: 100%; }
+  .star-band-act .btn-star-lg { width: 100%; justify-content: center; }
   .site-search-dialog { width: calc(100% - 16px); max-height: 88vh; margin: 4vh auto 0; }
   .site-search-foot { flex-wrap: wrap; row-gap: 4px; }
   .site-search-result-title { font-size: 15.5px; }
