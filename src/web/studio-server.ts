@@ -79,32 +79,34 @@ export function isAllowedHost(hostHeader: string | undefined, port: number): boo
   return false;
 }
 
-/** Strict origin allowlist: never accepts `Origin: null` or arbitrary external domains. */
+/** Strict origin allowlist: rejects `Origin: null` unless Magpie sandbox mode (`allowLocalhostOrigins`) is enabled. */
 export function isAllowedOrigin(origin: string | undefined, port: number, allowLocalhostOrigins = false): boolean {
   if (!origin) return true;
   const clean = origin.trim().toLowerCase();
-  if (!clean || clean === "null") return false;
-  if (clean === `http://127.0.0.1:${port}` || clean === `http://localhost:${port}`) {
+  if (!clean) return false;
+  if (clean === "null") return Boolean(allowLocalhostOrigins);
+  if (clean === `http://127.0.0.1:${port}` || clean === `http://localhost:${port}` || clean === `http://[::1]:${port}`) {
     return true;
   }
   if (!allowLocalhostOrigins) return false;
   return LOCALHOST_ORIGIN_RE.test(clean) || WAILS_ORIGIN_RE.test(clean);
 }
 
-/** Echoes only a pre-validated origin; never emits wildcard `Access-Control-Allow-Origin: *`. */
+/** Echoes a validated origin, or `*` only for opaque sandbox `Origin: null` under Magpie companion mode (no credentials). */
 function buildCorsHeaders(origin: string | undefined, port: number, allowLocalhostOrigins: boolean): Record<string, string> {
   if (!allowLocalhostOrigins || !origin) return {};
   if (!isAllowedOrigin(origin, port, true)) return {};
+  const isOpaqueNull = origin.trim().toLowerCase() === "null";
   return {
-    "Access-Control-Allow-Origin": origin.trim(),
+    "Access-Control-Allow-Origin": isOpaqueNull ? "*" : origin.trim(),
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, X-Memloom-Token",
     "Access-Control-Max-Age": "600",
-    Vary: "Origin",
+    ...(isOpaqueNull ? {} : { Vary: "Origin" }),
   };
 }
 
-function buildSecurityHeaders(isHtml: boolean, allowLocalhostOrigins: boolean): Record<string, string> {
+function buildSecurityHeaders(isHtml: boolean, allowLocalhostOrigins: boolean, port: number): Record<string, string> {
   const headers: Record<string, string> = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
@@ -112,11 +114,16 @@ function buildSecurityHeaders(isHtml: boolean, allowLocalhostOrigins: boolean): 
     "Cross-Origin-Resource-Policy": allowLocalhostOrigins ? "cross-origin" : "same-origin",
   };
   if (isHtml) {
-    const ancestors = allowLocalhostOrigins
-      ? "'self' http://127.0.0.1:* http://localhost:* wails://wails.localhost:* https://wails.localhost:*"
-      : "'none'";
-    headers["Content-Security-Policy"] =
-      `default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors ${ancestors};`;
+    if (allowLocalhostOrigins) {
+      // Omit frame-ancestors under Magpie companion mode so Wails desktop (`http://wails.localhost`
+      // or opaque sandbox) and Magpie Web proxy can embed/replace the plugin frame cleanly.
+      const selfOrigin = `http://127.0.0.1:${port} http://localhost:${port}`;
+      headers["Content-Security-Policy"] =
+        `default-src 'none'; script-src 'self' 'unsafe-inline' ${selfOrigin}; style-src 'self' 'unsafe-inline' ${selfOrigin}; img-src 'self' data: blob: ${selfOrigin}; connect-src 'self' ${selfOrigin}; font-src 'self' data: ${selfOrigin}; base-uri 'none'; form-action 'none';`;
+    } else {
+      headers["Content-Security-Policy"] =
+        "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none';";
+    }
   }
   return headers;
 }
@@ -291,7 +298,7 @@ export async function startStudioServer(options: StudioServerOptions = {}): Prom
 
   const server = http.createServer(async (req, res) => {
     const corsHeaders = buildCorsHeaders(req.headers.origin, port, allowLocalhostOrigins);
-    const baseSec = buildSecurityHeaders(false, allowLocalhostOrigins);
+    const baseSec = buildSecurityHeaders(false, allowLocalhostOrigins, port);
     const clientIp = req.socket.remoteAddress || "127.0.0.1";
     try {
       const urlObj = new URL(req.url || "/", `http://127.0.0.1:${port || 80}`);
@@ -381,6 +388,7 @@ export async function startStudioServer(options: StudioServerOptions = {}): Prom
             version: resolveCurrentVersion(),
             pid: process.pid,
             vaultHome: eng.paths.home,
+            allowLocalhostOrigins,
             storageScope: inspectStorageScope({ workspacePath: options.workspacePath }),
             queue: eng.queue.getStatus(),
           }),
@@ -398,7 +406,7 @@ export async function startStudioServer(options: StudioServerOptions = {}): Prom
         const headers: Record<string, string> = {
           "Content-Type": "text/html; charset=utf-8",
           "Cache-Control": "no-store",
-          ...buildSecurityHeaders(true, allowLocalhostOrigins),
+          ...buildSecurityHeaders(true, allowLocalhostOrigins, port),
           ...corsHeaders,
         };
         if (queryToken) {

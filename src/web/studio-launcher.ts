@@ -214,7 +214,11 @@ export function clearStudioSession(vaultHome: string, expectedPid?: number): voi
 /**
  * 探测已记录的本地 Studio 实例是否仍在响应且归属同一个 `vaultHome`。
  */
-export async function probeStudioSession(session: StudioSessionRecord, timeoutMs = 2500): Promise<boolean> {
+export async function probeStudioSession(
+  session: StudioSessionRecord,
+  timeoutMs = 2500,
+  options?: { requireLocalhostOrigins?: boolean },
+): Promise<boolean> {
   if (!session.port || !session.token) return false;
   try {
     const res = await fetch(`http://127.0.0.1:${session.port}/api/health`, {
@@ -223,8 +227,15 @@ export async function probeStudioSession(session: StudioSessionRecord, timeoutMs
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) return false;
-    const data = (await res.json()) as { ok?: boolean; vaultHome?: string };
+    const data = (await res.json()) as {
+      ok?: boolean;
+      vaultHome?: string;
+      allowLocalhostOrigins?: boolean;
+    };
     if (!data?.ok) return false;
+    if (options?.requireLocalhostOrigins && data.allowLocalhostOrigins !== true) {
+      return false;
+    }
     if (data.vaultHome && path.resolve(data.vaultHome) !== path.resolve(session.vaultHome)) {
       return false;
     }

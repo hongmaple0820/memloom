@@ -3081,39 +3081,6 @@ body {
   50% { transform: scale(1.12); opacity: 1; }
 }
 
-/* Magpie CSP fallback embedded Studio shell */
-.magpie-embed-shell {
-  display: flex;
-  flex-direction: column;
-  height: 100dvh;
-  width: 100%;
-  background: var(--surface-0);
-}
-.magpie-embed-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  height: 36px;
-  padding: 0 12px;
-  border-bottom: 1px solid var(--line-1);
-  background: var(--surface-2);
-}
-.magpie-embed-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink-1);
-}
-.magpie-embed-frame {
-  flex: 1;
-  width: 100%;
-  border: 0;
-  background: var(--surface-0);
-}
-
 /* Architectural refinement: flat hairline rhythm & restrained chrome */
 .rail {
   background: var(--surface-2);

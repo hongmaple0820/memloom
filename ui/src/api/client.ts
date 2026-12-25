@@ -175,23 +175,82 @@ export function getMagpieInitialDashboard(): Record<string, unknown> | null {
 }
 
 /**
- * Returns the authenticated local Studio URL for Magpie iframe fallback when
- * the host page CSP (`connect-src 'none'`) blocks direct loopback fetch calls.
+ * Resolves a Studio API path relative to the current page URL so Magpie Web's
+ * reverse-proxy prefix (`/_magpie/plugin/<token>/_magpie/service/`) is preserved.
  */
-export function getMagpieAuthenticatedStudioUrl(tab?: string): string | null {
+export function resolveStudioApiUrl(relPath: string): string {
+  const clean = relPath.replace(/^\/+/, "");
+  if (typeof window !== "undefined" && window.location?.href) {
+    try {
+      return new URL(clean, window.location.href).href;
+    } catch {
+      // fall through to root-relative path
+    }
+  }
+  return `/${clean}`;
+}
+
+function isSafeStudioTarget(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl, typeof window !== "undefined" ? window.location.href : "http://127.0.0.1/");
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
+    if (typeof window !== "undefined" && parsed.host === window.location.host) return true;
+    const host = parsed.hostname.toLowerCase();
+    return host === "127.0.0.1" || host === "localhost" || host === "::1" || host === "[::1]";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Returns the authenticated Studio URL for Magpie top-frame navigation (`location.replace`)
+ * when the host page CSP (`connect-src 'none'`) blocks direct loopback fetch calls.
+ * Prefers `magpie.service` (Magpie Web reverse proxy) over direct `127.0.0.1:<port>`.
+ */
+export function getMagpieAuthenticatedStudioUrl(
+  tab?: string,
+  opts?: { theme?: string; lang?: string },
+): string | null {
   const g = globalThis as unknown as {
+    magpie?: { service?: string };
     MemloomMagpieStudio?: { apiBase?: string; authenticatedUrl?: string; token?: string } | null;
   };
-  const hash = tab ? `#${encodeURIComponent(tab)}` : "#tiers";
+  const { apiBase, token } = getMagpieServiceConfig();
+  const proxyService = typeof g.magpie?.service === "string" ? g.magpie.service.trim() : "";
   const prebuilt = typeof g.MemloomMagpieStudio?.authenticatedUrl === "string"
     ? g.MemloomMagpieStudio.authenticatedUrl.trim()
     : "";
-  if (prebuilt) {
-    return prebuilt.includes("#") ? prebuilt : `${prebuilt}${hash}`;
+
+  let baseHref = "";
+  if (proxyService && token) {
+    baseHref = proxyService.endsWith("/") ? proxyService : `${proxyService}/`;
+  } else if (prebuilt) {
+    baseHref = prebuilt;
+  } else if (apiBase && token) {
+    baseHref = apiBase.endsWith("/") ? apiBase : `${apiBase}/`;
+  } else {
+    return null;
   }
-  const { apiBase, token } = getMagpieServiceConfig();
-  if (!apiBase || !token) return null;
-  return `${apiBase}/?token=${encodeURIComponent(token)}&embed=magpie${hash}`;
+
+  try {
+    const fallbackBase = typeof window !== "undefined" ? window.location.href : "http://127.0.0.1/";
+    const target = new URL(baseHref, fallbackBase);
+    if (token && !target.searchParams.has("token")) {
+      target.searchParams.set("token", token);
+    }
+    target.searchParams.set("embed", "magpie");
+    if (opts?.theme === "light" || opts?.theme === "dark") {
+      target.searchParams.set("theme", opts.theme);
+    }
+    if (opts?.lang && opts.lang.trim()) {
+      target.searchParams.set("lang", opts.lang.trim());
+    }
+    target.hash = tab ? `#${encodeURIComponent(tab)}` : "#tiers";
+    const href = target.href;
+    return isSafeStudioTarget(href) ? href : null;
+  } catch {
+    return null;
+  }
 }
 
 let magpieConnectBlocked = false;
@@ -341,8 +400,9 @@ async function invokeHttpTool(
   const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
   const timer = controller ? window.setTimeout(() => controller.abort(), timeoutMs) : 0;
   let resp: Response;
+  const toolUrl = baseUrl ? `${baseUrl}/api/tool` : resolveStudioApiUrl("api/tool");
   try {
-    resp = await fetch(`${baseUrl}/api/tool`, {
+    resp = await fetch(toolUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

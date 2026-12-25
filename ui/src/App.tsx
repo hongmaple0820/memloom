@@ -20,7 +20,7 @@ import {
   mcpApp,
   onMagpieConnectBlocked,
   reloadMagpieLiveScript,
-  requestMagpieOpenBrowserStudio,
+  resolveStudioApiUrl,
   saveCachedDashboard,
   saveThemeSetting,
   tEnum,
@@ -91,9 +91,25 @@ export function App() {
   const [tab, setTab] = useState<MainTab>(() => parseTabFromUrl() ?? "tiers");
   const [skillsSubTab, setSkillsSubTab] = useState<SkillsSubTab>("lib");
   const [localeSetting, setLocaleSetting] = useState<LocaleSetting>("auto");
-  const [hostLocale, setHostLocale] = useState<string | undefined>(undefined);
+  const [hostLocale, setHostLocale] = useState<string | undefined>(() => {
+    if (typeof window === "undefined") return undefined;
+    try {
+      const lang = new URLSearchParams(window.location.search).get("lang")?.trim();
+      return lang || undefined;
+    } catch {
+      return undefined;
+    }
+  });
   const [theme, setTheme] = useState<ThemeSetting>(() => loadSavedTheme());
-  const [hostTheme, setHostTheme] = useState<"light" | "dark" | undefined>(undefined);
+  const [hostTheme, setHostTheme] = useState<"light" | "dark" | undefined>(() => {
+    if (typeof window === "undefined") return undefined;
+    try {
+      const raw = new URLSearchParams(window.location.search).get("theme");
+      return raw === "light" || raw === "dark" ? raw : undefined;
+    } catch {
+      return undefined;
+    }
+  });
   const [spaceFilter, setSpaceFilter] = useState("");
   const [tierFilter, setTierFilter] = useState<"resident" | MemoryTier>("resident");
   const [newFactOpen, setNewFactOpen] = useState(false);
@@ -105,8 +121,8 @@ export function App() {
   const [cmdOpen, setCmdOpen] = useState(false);
   const [versionOpen, setVersionOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
-  const [magpieEmbedUrl, setMagpieEmbedUrl] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; err: boolean } | null>(null);
+  const magpieNavRef = useRef(false);
   const [govBusy, setGovBusy] = useState("");
   const [alertsCollapsed, setAlertsCollapsed] = useState(false);
   const [connState, setConnState] = useState<"live" | "reconnecting" | "offline">(() =>
@@ -161,18 +177,19 @@ export function App() {
         : `Memloom Studio v${ver} — Cognitive Memory & Skill Workbench`;
   }, [locale, data?.versionSummary?.currentVersion]);
 
-  // Magpie WebView CSP (`connect-src 'none'`) auto-fallback: embed authenticated Studio frame seamlessly
+  // Magpie WebView CSP (`connect-src 'none'`) auto-fallback: navigate plugin frame via location.replace
+  // (never nest a child <iframe>, which Magpie's sandbox CSP blocks with "已阻止此内容").
   useEffect(() => {
     if (!isMagpiePage) return;
     return onMagpieConnectBlocked((blocked) => {
-      if (!blocked) return;
-      const url = getMagpieAuthenticatedStudioUrl(tab);
-      if (url) {
-        setMagpieEmbedUrl(url);
-        markAppReady();
+      if (!blocked || magpieNavRef.current) return;
+      const targetUrl = getMagpieAuthenticatedStudioUrl(tab, { theme: hostTheme, lang: hostLocale });
+      if (targetUrl) {
+        magpieNavRef.current = true;
+        window.location.replace(targetUrl);
       }
     });
-  }, [tab]);
+  }, [tab, hostTheme, hostLocale]);
 
   const applyDashboardPayload = useCallback((payload: DashboardPayload) => {
     if (typeof payload.dashboardVersion === "string" && payload.dashboardVersion) {
@@ -283,7 +300,7 @@ export function App() {
         if (!active) return;
         es?.close();
         try {
-          es = new EventSource(`/api/events?token=${encodeURIComponent(getWebStudioToken())}`);
+          es = new EventSource(resolveStudioApiUrl(`api/events?token=${encodeURIComponent(getWebStudioToken())}`));
           es.onopen = () => {
             if (active) setConnState("live");
           };
@@ -630,33 +647,6 @@ export function App() {
     (verSum?.driftedPlugins ?? 0) +
     (verSum?.unhealthyAgents ? 1 : 0) +
     (verSum?.updateAvailable ? 1 : 0);
-
-  if (isMagpiePage && magpieEmbedUrl) {
-    return (
-      <div class="magpie-embed-shell">
-        <div class="magpie-embed-bar">
-          <span class="magpie-embed-title">
-            <span class="loop-dot" />
-            <span>{t("brandName")}</span>
-          </span>
-          <button
-            type="button"
-            class="btn btn-sm"
-            onClick={() => void requestMagpieOpenBrowserStudio(tab)}
-          >
-            <Icon name="arrowUp" size={12} />
-            <span>{locale === "zh-CN" ? "在浏览器打开" : "Open in browser"}</span>
-          </button>
-        </div>
-        <iframe
-          class="magpie-embed-frame"
-          src={magpieEmbedUrl}
-          title="Memloom Studio"
-          allow="clipboard-read; clipboard-write"
-        />
-      </div>
-    );
-  }
 
   return (
     <div id="app" class={`studio ${navOpen ? "nav-open" : ""}`}>

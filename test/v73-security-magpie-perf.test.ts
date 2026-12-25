@@ -8,10 +8,12 @@ import { describe, it } from "node:test";
 import zlib from "node:zlib";
 import {
   buildMagpieLiveSnapshot,
+  startMagpieHostLoop,
   writeMagpieLiveFile,
 } from "../src/opencode-magpie/magpie-hooks.js";
 import { buildDashboardPayload, createDashboardCache, createMemloomDispatcher } from "../src/mcp/dispatcher.js";
 import { resolveCurrentVersion } from "../src/system/version-info.js";
+import { probeStudioSession } from "../src/web/studio-launcher.js";
 import {
   isAllowedHost,
   isAllowedOrigin,
@@ -65,11 +67,13 @@ describe("Memloom v7.3: Security Hardening, Magpie CSP Fallback, Integrity & Das
     assert.equal(isAllowedHost("evil.example:19621", 19621), false);
     assert.equal(isAllowedHost("127.0.0.1.evil.example", 19621), false);
 
-    assert.equal(isAllowedOrigin("null", 19621, true), false, "Origin: null must never be trusted");
+    assert.equal(isAllowedOrigin("null", 19621, false), false, "Standalone Studio must reject Origin: null");
+    assert.equal(isAllowedOrigin("null", 19621, true), true, "Magpie sandbox companion allows opaque Origin: null with token");
     assert.equal(isAllowedOrigin("https://evil.example", 19621, true), false);
     assert.equal(isAllowedOrigin("http://127.0.0.1:1420", 19621, true), true);
     assert.equal(isAllowedOrigin("http://127.0.0.1:1420", 19621, false), false);
     assert.equal(isAllowedOrigin("wails://wails.localhost:34115", 19621, true), true);
+    assert.equal(isAllowedOrigin("http://wails.localhost", 19621, true), true);
 
     const poisoned = JSON.parse('{"ok":1,"__proto__":{"polluted":true},"nested":{"constructor":{"bad":1},"keep":"yes"}}');
     const clean = sanitizeArguments(poisoned) as Record<string, unknown>;
@@ -105,14 +109,41 @@ describe("Memloom v7.3: Security Hardening, Magpie CSP Fallback, Integrity & Das
       });
       assert.equal(badHost.status, 403);
 
-      // Origin: null -> 403 without ACAO: *
+      // Origin: null with valid token is allowed in Magpie companion mode (emits ACAO: * for opaque sandbox)
       const nullOrigin = await httpRequest({
         port: server.port,
         path: "/api/health",
         headers: { Origin: "null", "X-Memloom-Token": server.token },
       });
-      assert.equal(nullOrigin.status, 403);
-      assert.equal(nullOrigin.headers["access-control-allow-origin"], undefined);
+      assert.equal(nullOrigin.status, 200);
+      assert.equal(nullOrigin.headers["access-control-allow-origin"], "*");
+
+      // OPTIONS preflight with Origin: null -> 204
+      const nullPreflight = await httpRequest({
+        port: server.port,
+        method: "OPTIONS",
+        path: "/api/tool",
+        headers: { Origin: "null" },
+      });
+      assert.equal(nullPreflight.status, 204);
+      assert.equal(nullPreflight.headers["access-control-allow-origin"], "*");
+
+      // Origin: null with wrong token -> 401
+      const nullBadToken = await httpRequest({
+        port: server.port,
+        path: "/api/health",
+        headers: { Origin: "null", "X-Memloom-Token": "wrong-token" },
+      });
+      assert.equal(nullBadToken.status, 401);
+
+      // External origin -> 403 without ACAO
+      const evilOrigin = await httpRequest({
+        port: server.port,
+        path: "/api/health",
+        headers: { Origin: "https://evil.example", "X-Memloom-Token": server.token },
+      });
+      assert.equal(evilOrigin.status, 403);
+      assert.equal(evilOrigin.headers["access-control-allow-origin"], undefined);
 
       // Valid localhost Origin echoes exact origin (never *)
       const okOrigin = await httpRequest({
@@ -125,11 +156,12 @@ describe("Memloom v7.3: Security Hardening, Magpie CSP Fallback, Integrity & Das
       assert.equal(okOrigin.headers["x-content-type-options"], "nosniff");
       assert.equal(okOrigin.headers["referrer-policy"], "no-referrer");
       assert.ok(String(okOrigin.headers["permissions-policy"] || "").includes("camera=()"));
-      const health = JSON.parse(okOrigin.text) as { ok: boolean; version: string };
+      const health = JSON.parse(okOrigin.text) as { ok: boolean; version: string; allowLocalhostOrigins: boolean };
       assert.equal(health.ok, true);
       assert.equal(health.version, expectedVersion);
+      assert.equal(health.allowLocalhostOrigins, true);
 
-      // HTML serves CSP with frame-ancestors + gzip compression
+      // Magpie companion HTML omits frame-ancestors and explicitly names loopback origin in CSP + gzip
       const htmlRes = await httpRequest({
         port: server.port,
         path: `/?token=${encodeURIComponent(server.token)}`,
@@ -139,7 +171,8 @@ describe("Memloom v7.3: Security Hardening, Magpie CSP Fallback, Integrity & Das
       assert.equal(htmlRes.headers["content-encoding"], "gzip");
       const csp = String(htmlRes.headers["content-security-policy"] || "");
       assert.ok(csp.includes("default-src 'none'"));
-      assert.ok(csp.includes("frame-ancestors 'self' http://127.0.0.1:*"));
+      assert.ok(!csp.includes("frame-ancestors"), "Magpie companion HTML must omit frame-ancestors");
+      assert.ok(csp.includes(`http://127.0.0.1:${server.port}`));
 
       // Malformed JSON and invalid tool name -> 400 (never 500)
       const badJson = await httpRequest({
@@ -227,8 +260,89 @@ describe("Memloom v7.3: Security Hardening, Magpie CSP Fallback, Integrity & Das
       assert.ok(fs.existsSync(magpieAppJs), "dist/magpie-plugin/page/app.js must exist");
       const code = fs.readFileSync(magpieAppJs, "utf8");
       assert.ok(code.includes("securitypolicyviolation"));
-      assert.ok(code.includes("magpie-embed-frame"));
+      assert.ok(code.includes("location.replace"), "Magpie fallback must navigate top frame via location.replace");
+      assert.ok(!code.includes("magpie-embed-frame"), "Magpie fallback must not nest a blocked child iframe");
     } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("keeps standalone Studio strict (rejects Origin: null, emits frame-ancestors 'none') and prevents Magpie from adopting it", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "memloom-v73-standalone-"));
+    const prevAuto = process.env.MEMLOOM_DISABLE_AUTO_SYNC;
+    process.env.MEMLOOM_DISABLE_AUTO_SYNC = "1";
+    const standalone = await startStudioServer({ vaultHome: tmp, port: 0, allowLocalhostOrigins: false });
+    const companion = await startStudioServer({ vaultHome: tmp, port: 0, allowLocalhostOrigins: true });
+    try {
+      const nullRes = await httpRequest({
+        port: standalone.port,
+        path: "/api/health",
+        headers: { Origin: "null", "X-Memloom-Token": standalone.token },
+      });
+      assert.equal(nullRes.status, 403);
+
+      const htmlRes = await httpRequest({
+        port: standalone.port,
+        path: `/?token=${encodeURIComponent(standalone.token)}`,
+      });
+      assert.equal(htmlRes.status, 200);
+      assert.ok(String(htmlRes.headers["content-security-policy"] || "").includes("frame-ancestors 'none'"));
+
+      const standaloneRec = {
+        pid: process.pid,
+        port: standalone.port,
+        url: standalone.url,
+        authenticatedUrl: standalone.authenticatedUrl,
+        token: standalone.token,
+        vaultHome: tmp,
+        startedAt: new Date().toISOString(),
+      };
+      const companionRec = {
+        pid: process.pid,
+        port: companion.port,
+        url: companion.url,
+        authenticatedUrl: companion.authenticatedUrl,
+        token: companion.token,
+        vaultHome: tmp,
+        startedAt: new Date().toISOString(),
+      };
+      assert.equal(await probeStudioSession(standaloneRec, 1000), true);
+      assert.equal(await probeStudioSession(standaloneRec, 1000, { requireLocalhostOrigins: true }), false);
+      assert.equal(await probeStudioSession(companionRec, 1000, { requireLocalhostOrigins: true }), true);
+    } finally {
+      await standalone.close();
+      await companion.close();
+      if (prevAuto === undefined) delete process.env.MEMLOOM_DISABLE_AUTO_SYNC;
+      else process.env.MEMLOOM_DISABLE_AUTO_SYNC = prevAuto;
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("skips rewriting Magpie live.js on idle ticks when vault state is unchanged", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "memloom-v73-idle-"));
+    const pageDir = path.join(tmp, "page");
+    const livePath = path.join(pageDir, "live.js");
+    const prevAuto = process.env.MEMLOOM_DISABLE_AUTO_SYNC;
+    process.env.MEMLOOM_DISABLE_AUTO_SYNC = "1";
+    const loop = startMagpieHostLoop({
+      vaultHome: tmp,
+      pageDir,
+      intervalMs: 80,
+      startCompanionServer: false,
+    });
+    try {
+      for (let i = 0; i < 30 && !fs.existsSync(livePath); i++) {
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      assert.ok(fs.existsSync(livePath), "initial tick must write live.js");
+      const firstMtime = fs.statSync(livePath).mtimeMs;
+      await new Promise((r) => setTimeout(r, 280));
+      const secondMtime = fs.statSync(livePath).mtimeMs;
+      assert.equal(secondMtime, firstMtime, "idle ticks must not rewrite live.js when vault files are unchanged");
+    } finally {
+      loop.stop();
+      if (prevAuto === undefined) delete process.env.MEMLOOM_DISABLE_AUTO_SYNC;
+      else process.env.MEMLOOM_DISABLE_AUTO_SYNC = prevAuto;
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
