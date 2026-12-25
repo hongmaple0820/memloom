@@ -124,8 +124,23 @@ export function buildDeployPlan(opts, root = REPO_ROOT) {
   };
 }
 
-function runCmd({ cmd, args }) {
-  execFileSync(cmd, args, { cwd: REPO_ROOT, stdio: "inherit", shell: false });
+const WIN_CMD_SHIMS = new Set(["npx", "npm", "cf", "wrangler"]);
+
+/** Resolves Windows .cmd batch shims cleanly via ComSpec with shell: false (no ENOENT, no DEP0190). */
+export function resolveExecSpec({ cmd, args }, platform = process.platform, env = process.env) {
+  if (platform === "win32" && WIN_CMD_SHIMS.has(cmd.toLowerCase())) {
+    return {
+      file: env.ComSpec || "cmd.exe",
+      args: ["/d", "/c", `${cmd}.cmd`, ...args],
+      shell: false,
+    };
+  }
+  return { file: cmd, args, shell: false };
+}
+
+function runCmd(command) {
+  const spec = resolveExecSpec(command);
+  execFileSync(spec.file, spec.args, { cwd: REPO_ROOT, stdio: "inherit", shell: spec.shell });
 }
 
 export async function verifyHttps200(url, fetchImpl = globalThis.fetch, attempts = 10) {

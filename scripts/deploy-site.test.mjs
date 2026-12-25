@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildDeployPlan, detectCloudflareTool, parseArgs, REPO_ROOT } from "./deploy-site.mjs";
+import { buildDeployPlan, detectCloudflareTool, parseArgs, REPO_ROOT, resolveExecSpec } from "./deploy-site.mjs";
 
 test("deploy-site parses dual-host targets and rejects unknown values", () => {
   const defaults = parseArgs([]);
@@ -67,4 +67,30 @@ test("deploy plan covers GitHub Pages mirror and Cloudflare custom domain", () =
     pagesOnly.commands.map((c) => c.cmd),
     ["gh"],
   );
+});
+
+test("resolveExecSpec wraps Windows .cmd shims safely without shell: true", () => {
+  const winNpx = resolveExecSpec({ cmd: "npx", args: ["wrangler", "--version"] }, "win32", { ComSpec: "C:\\Windows\\System32\\cmd.exe" });
+  assert.deepEqual(winNpx, {
+    file: "C:\\Windows\\System32\\cmd.exe",
+    args: ["/d", "/c", "npx.cmd", "wrangler", "--version"],
+    shell: false,
+  });
+
+  const winCf = resolveExecSpec({ cmd: "cf", args: ["dns", "records"] }, "win32", {});
+  assert.deepEqual(winCf, {
+    file: "cmd.exe",
+    args: ["/d", "/c", "cf.cmd", "dns", "records"],
+    shell: false,
+  });
+
+  const winGh = resolveExecSpec({ cmd: "gh", args: ["workflow", "run"] }, "win32", {});
+  assert.deepEqual(winGh, {
+    file: "gh",
+    args: ["workflow", "run"],
+    shell: false,
+  });
+
+  const linuxNpx = resolveExecSpec({ cmd: "npx", args: ["wrangler"] }, "linux", {});
+  assert.deepEqual(linuxNpx, { file: "npx", args: ["wrangler"], shell: false });
 });
