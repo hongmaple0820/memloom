@@ -688,7 +688,7 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "changelog",
-      "hash": "919e0b7a63b2f9cc530dd442e57aef9a381219daa345ec687c4d4453a6a1b39a",
+      "hash": "768209e26ed726d4acef58a526b2116ff906e72e99476d89bbc7287012c7bdd9",
       "titleZh": "版本更新说明",
       "titleEn": "Changelog",
       "sections": [
@@ -719,26 +719,20 @@ window.MEMLOOM_DOC_SEARCH = {
         {
           "heading": "中文",
           "headingIndex": 5,
-          "text": "13 平台跨端实效闭环与真实冒烟探针 ：新增稳定 Node 解析（resolveStableNodeBinary() / isEphemeralNodeBinary()）杜绝临时或 IDE 内嵌 Node 污染宿主配置；补齐 Codex Hooks（ /.codex/hooks.json 的 SessionStart / Stop，无损保留第三方 Hook）与 stripUnfencedCodexMemloomBlock() 自动去重重复 TOML 块；支持 WorkBuddy 双目录（.workbuddy + .workbuddy-ai）同步与部分缺失告警；新增 MEMLOOM DISABLE AUTO SYNC 防止测试子进程污染真实宿主目录。新增真实端到端 Hook + MCP stdio 冒烟探针（smokeTestAgentPlatform() / memloom doctor --smoke），递归兼容 Antigravity（memloom-lifecycle.SessionStart）与 Cursor（hooks.sessionStart）嵌套键名，本机 7/7 Hook 双通道与 13/13 MCP 平台全部实测通过。Studio SyncView 升级为 13 大 Agent 实效矩阵，新增 KPI 概览条、状态筛选胶囊、逐卡实时遥测、一键修复与「真实冒烟 / 全量真实冒烟」回执条。 Smart Gate 2.0 噪声拦截诊断与审计轨迹 ：新增 diagnoseNoiseText() 与 extractByLocalRulesWithTrace()，按 7 类原因（too short / no reply / code block / markdown table / ai narration / interrogative question / assistant preference）拦截噪声并保留结构化记录；TurnAuditStore 新增合并式 noise blocked 回执（不计入 errorCount 与 writeCalls）；新增 isInternalOrEphemeralWorkspace() 阻止 .orca/bots/ 等内部/临时目录自动建空空间，并隔离 personal 中显式引用他仓路径的未置顶决策防串味。InspectorView 新增跨端覆盖横幅、可点击噪声拦截筛选项、双语原因标签、样本预览及历史表格噪声徽章。 幂等引擎、同空间去重与 Studio 治理打磨 ：WorkspaceBootstrapper 改为幂等更新与 supersede 并支持 duplicatesCleaned 历史去重，将 Tech stack 事实锚点收敛至根清单文件（消除普通 src/ 改动引起的 Anti-Rot 误报）；MemoryConsolidator 补齐运行时事实去重的同空间守卫，避免跨空间误合并；AntiRotEngine 新增 acknowledgeAllFresh() 与 memloom anti rot 的 ack all 操作；Studio 顶栏新增可点击的宿主生效状态胶囊，SpacesView 新增全部/召回开启/已静音筛选、实时搜索与「重新同步」一键幂等刷新；docs-pages.mjs / docs-health.mjs 统一 LF 换行归一化，根除 Windows/Linux 构建哈希漂移。 官网启用自定义域名 ：Cloudflare Pages 主站绑定 https://memloom.hongmaple.top/（根域已是鸿枫官网，故用独立子域），DNS CNAME 代理开启、SSL Full Strict，HTTPS 200 核验通过；GitHub Pages 镜像保留 gi",
+          "text": "Magpie CSP（connect-src 'none'）兼容修复（Issue #2） ：src/opencode-magpie/magpie-hooks.ts 补齐 authenticatedUrl（附 embed=magpie）并统一使用 resolveCurrentVersion() 替换硬编码版本；src/web/studio-server.ts 在 allowLocalhostOrigins 模式下通过 CSP frame-ancestors 放行本机 loopback 与 wails://wails.localhost: 嵌入；ui/src/api/client.ts 与 ui/src/App.tsx 仅在真实 securitypolicyviolation（connect-src）触发时自动切换内嵌 Studio iframe，瞬时离线时保留 live.js 快照回退，避免空白错误页（回归覆盖：test/v73-security-magpie-perf.test.ts）。 Studio 服务安全防攻击与产物完整性加固 ：src/web/studio-server.ts 新增严格 Host 白名单（防 DNS Rebinding）、禁用 Origin: null 与 Access-Control-Allow-Origin: 、统一下发 CSP / nosniff / no-referrer / Permissions-Policy / CORP、认证防爆破锁定（15 次失败/60s → HTTP 429 + Retry-After）、/api/tool 限流、sanitizeArguments() 原型链污染过滤与深度上限校验（>20 层返回 HTTP 400）、HTML <meta> token 转义、/favicon.ico 204 消除 404、>= 2048 B gzip 压缩与活跃 SSE 优雅停机（closeIdleConnections / closeAllConnections，实测 70 ms）；ui/src/main.tsx 启动后立即擦除 URL ?token=；scripts/build-ui.mjs 与 scripts/build-plugin.mjs 全量禁用 SourceMap 并生成 dist/ui/integrity.json SHA-256 完整性清单。 Studio UI「精密记忆织机」重塑、5 秒开机织机动效与响应式闭环 ：落地 DESIGN.md、AGENTS.md 与 .agents/ 治理规范；重构亮色 Archival Ivory / 暗色 Obsidian Instrument + 单一 Architectural Jade 强调色体系（补齐 color-scheme / accent-color，--ink-3 达标 WCAG AA 4.5:1+ 对比度）；升级 ui/boot-splash.html / ui/src/boot.ts / StudioSkeleton.tsx 为织机经纬 SVG 动效与 4 列骨架屏（保留 5000ms 下限、跳过、Esc 与 prefers-reduced-motion）；拆分 App.tsx（1,209 → 891 行）为 SidebarRail / GovBar / AntiRotBanner，补齐 768px / 390px 抽屉导航（含 × 关闭）与 .sub-tabs 淡出提示，SkillMarketTab 移除自定义源改为 <ConfirmButton> 二次确认；新增 17 项真实浏览器 Playwright E2E（scripts/e2e-studio.mjs，1440/768/390px × 亮暗双主题零横向溢出，0 控制台",
           "platforms": [
-            "antigravity",
-            "orca",
-            "codex",
-            "workbuddy",
-            "cursor"
+            "magpie",
+            "opencode"
           ],
           "versions": []
         },
         {
           "heading": "English",
           "headingIndex": 6,
-          "text": "13-platform effectiveness loop & live smoke probe : added stable Node resolution (resolveStableNodeBinary() / isEphemeralNodeBinary()) to prevent ephemeral/IDE-embedded runtimes from polluting host configs; added Codex Hooks ( /.codex/hooks.json SessionStart / Stop preserving third-party hooks) and stripUnfencedCodexMemloomBlock() TOML deduplication; added WorkBuddy dual-directory sync (.workbuddy + .workbuddy-ai) with partial-sync warnings; added MEMLOOM DISABLE AUTO SYNC to isolate test runs. Added smokeTestAgentPlatform() / memloom doctor --smoke performing live Hook + MCP stdio handshakes (initialize -> tools/list -> tools/call memloom compile view), recursively supporting nested Antigravity (memloom-lifecycle.SessionStart) and camelCase Cursor (hooks.sessionStart) hook schemas (7/7 Hook+MCP and 13/13 MCP verified). Upgraded Studio SyncView with a 13-agent effectiveness matrix, KPI strip, status filters, live telemetry, 1-click repair, and inline smoke receipts. Smart Gate 2.0 noise diagnostics & audit trace : added diagnoseNoiseText() and extractByLocalRulesWithTrace() covering 7 rejection reasons (too short / no reply / code block / markdown table / ai narration / interrogative question / assistant preference); added consolidated noise blocked receipts in TurnAuditStore (excluded from errorCount and writeCalls); added isInternalOrEphemeralWorkspace() to skip .orca/bots/ and worktree directories and scoped unpinned personal decisions away from unrelated repos. Enhanced InspectorView with a cross-platform coverage banner, clickable noise-blocked filter badge, bilingual ",
+          "text": "Magpie CSP (connect-src 'none') compatibility fix (Issue #2) : added authenticatedUrl (with embed=magpie) and resolveCurrentVersion() in src/opencode-magpie/magpie-hooks.ts; added loopback / wails://wails.localhost: CSP frame-ancestors allowance in src/web/studio-server.ts under allowLocalhostOrigins; updated ui/src/api/client.ts and ui/src/App.tsx to seamlessly switch to an embedded Studio iframe strictly on genuine securitypolicyviolation (connect-src) events while keeping the live.js offline snapshot fallback on transient outages (covered by test/v73-security-magpie-perf.test.ts). Studio server security hardening & artifact integrity : added strict Host validation (anti-DNS-rebinding), rejected Origin: null and removed wildcard Access-Control-Allow-Origin: , emitted CSP / nosniff / no-referrer / Permissions-Policy / CORP, added auth brute-force lockout (15 fails / 60s → HTTP 429 + Retry-After), /api/tool flood limiting, sanitizeArguments() prototype-pollution stripping with depth-limit rejection (>20 → HTTP 400), HTML <meta> token escaping, /favicon.ico 204, >= 2048 B gzip compression, and graceful SSE shutdown (closeIdleConnections / closeAllConnections, 70 ms); scrubbed ?token= from browser URL bar in ui/src/main.tsx; enforced sourcemap: false, legalComments: \"none\", drop: [\"debugger\"] across UI/plugin builds and emitted dist/ui/integrity.json (SHA-256). Studio \"Precision Memory Loom\" redesign, 5s boot splash & responsive closed-loop : added DESIGN.md, AGENTS.md, and .agents/; rebuilt Archival Ivory (light) / Obsidian Instrument (dark) tokens with a single Architectura",
           "platforms": [
-            "antigravity",
-            "orca",
-            "codex",
-            "workbuddy",
-            "cursor"
+            "magpie",
+            "opencode"
           ],
           "versions": []
         },

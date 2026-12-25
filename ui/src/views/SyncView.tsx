@@ -56,7 +56,6 @@ export function SyncView(props: {
         <div class="page-head">
           <div>
             <h1>{t("syncTitle")}</h1>
-            <p>{t("syncSub")}</p>
           </div>
           <div class="head-actions">
             <button type="button" class="btn btn-sm" onClick={props.onOpenVersions}>

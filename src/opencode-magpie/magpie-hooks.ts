@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { MemloomEngine } from "../index.js";
 import { atomicWriteFileSync, atomicWriteJsonSync, resolveMemloomHome } from "../config.js";
 import { buildDashboardPayload } from "../mcp/dispatcher.js";
+import { resolveCurrentVersion } from "../system/version-info.js";
 import { ensureStudioServer, probeStudioSession, readStudioSession } from "../web/studio-launcher.js";
 import { startStudioServer, type RunningStudioServer } from "../web/studio-server.js";
 
@@ -12,6 +13,7 @@ export const DEFAULT_MAGPIE_STUDIO_PORT = 19621;
 
 export interface MagpieStudioRuntimeMeta {
   apiBase: string;
+  authenticatedUrl?: string;
   token: string;
   port: number;
   version: string;
@@ -190,7 +192,7 @@ export function buildMagpieLiveSnapshot(vaultHome?: string): MagpieLiveSnapshot 
 
     return {
       generatedAt: new Date().toISOString(),
-      version: "5.0.0",
+      version: resolveCurrentVersion(),
       vaultHome: engine.paths.home,
       strategyMode: settings.mainStrategy || "three-tier",
       writePolicy: settings.writePolicy || "smart",
@@ -465,9 +467,10 @@ export function startMagpieHostLoop(options?: {
         companionServer = await startStudioServer({ ...startOpts, port: preferredPort });
         studioMeta = {
           apiBase: companionServer.url,
+          authenticatedUrl: `${companionServer.authenticatedUrl}&embed=magpie`,
           token: companionServer.token,
           port: companionServer.port,
-          version: "5.0.0",
+          version: resolveCurrentVersion(),
           vaultHome: resolvedHome,
           generatedAt: new Date().toISOString(),
         };
@@ -476,9 +479,10 @@ export function startMagpieHostLoop(options?: {
         if (existing && (await probeStudioSession(existing, 900))) {
           studioMeta = {
             apiBase: existing.url,
+            authenticatedUrl: `${existing.authenticatedUrl}&embed=magpie`,
             token: existing.token,
             port: existing.port,
-            version: "5.0.0",
+            version: resolveCurrentVersion(),
             vaultHome: existing.vaultHome,
             generatedAt: existing.startedAt,
           };
@@ -488,9 +492,10 @@ export function startMagpieHostLoop(options?: {
           companionServer = await startStudioServer({ ...startOpts, port: 0 });
           studioMeta = {
             apiBase: companionServer.url,
+            authenticatedUrl: `${companionServer.authenticatedUrl}&embed=magpie`,
             token: companionServer.token,
             port: companionServer.port,
-            version: "5.0.0",
+            version: resolveCurrentVersion(),
             vaultHome: resolvedHome,
             generatedAt: new Date().toISOString(),
           };

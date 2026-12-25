@@ -27,7 +27,6 @@ export function TimelineView(props: {
         <div class="page-head">
           <div>
             <h1>{t("timelineTitle")}</h1>
-            <p>{t("timelineSub")}</p>
           </div>
           <div class="head-actions">
             <button

@@ -20,34 +20,36 @@ const MIN_VISIBLE_MS = 5000;
 const STATUS_INTERVAL_MS = 1150;
 const LEAVE_MS = 620;
 
-const COPY: Record<BootLocale, { tagline: string; statuses: string[]; skip: string; hint: string; skipStatus: string }> = {
+const COPY: Record<BootLocale, { tagline: string; statuses: string[]; skip: string; hint: string; skipStatus: string; readyStatus: string }> = {
   "zh-CN": {
-    tagline: "本地优先 · 分层认知与程序性记忆 OS",
+    tagline: "分层认知与程序性记忆工作台",
     statuses: [
-      "初始化记忆引擎…",
-      "加载分层记忆 L0–L3…",
-      "挂载记忆空间与知识档案…",
-      "恢复技能中枢与代理状态…",
-      "校准防腐与会话快照…",
-      "即将就绪…",
+      "校验本地记忆库完整性…",
+      "挂载分层记忆 L0–L3…",
+      "同步记忆空间与索引…",
+      "恢复技能与跨端连接…",
+      "准备交互工作台…",
+      "已就绪",
     ],
-    skip: "跳过",
-    hint: "首次启动稍慢，可随时跳过",
-    skipStatus: "正在进入工作台…",
+    skip: "跳过 · Esc",
+    hint: "本地优先 · 零 SQLite 纯文件存储",
+    skipStatus: "进入工作台…",
+    readyStatus: "快照已水合，正在展开…",
   },
   en: {
-    tagline: "Local-first · tiered cognitive & procedural memory OS",
+    tagline: "Tiered cognitive & procedural memory workbench",
     statuses: [
-      "Booting memory engine…",
-      "Loading L0–L3 tiers…",
-      "Mounting spaces & vault…",
-      "Restoring skills and agents…",
-      "Calibrating anti-rot & snapshots…",
-      "Almost ready…",
+      "Verifying vault integrity…",
+      "Mounting L0–L3 tiers…",
+      "Syncing spaces & index…",
+      "Restoring skills & agents…",
+      "Preparing workspace…",
+      "Ready",
     ],
-    skip: "Skip",
-    hint: "First launch may take a moment — skip anytime",
+    skip: "Skip · Esc",
+    hint: "Local-first · zero-SQLite file store",
     skipStatus: "Entering workbench…",
+    readyStatus: "Snapshot hydrated, revealing…",
   },
 };
 
@@ -282,11 +284,16 @@ export function initBootLoader(): void {
   start(locale);
 }
 
-/** App 首次拿到 dashboard 数据后调用：满 5 秒即淡出，未满则等满再淡出。 */
+/** App 首次拿到 dashboard 数据后调用：满 5 秒即淡出，未满则提示已水合等待收尾。 */
 export function markAppReady(): void {
+  const firstReady = !state.ready;
   state.ready = true;
   if (!state.started || state.finished) return;
-  if (performance.now() - state.startedAt >= MIN_VISIBLE_MS) finish("ready");
+  if (performance.now() - state.startedAt >= MIN_VISIBLE_MS) {
+    finish("ready");
+    return;
+  }
+  if (firstReady) setStatus(COPY[state.locale].readyStatus);
 }
 
 export function isBootActive(): boolean {

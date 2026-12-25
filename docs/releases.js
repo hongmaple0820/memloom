@@ -2,7 +2,7 @@
    Mirrors ROADMAP.md and CHANGELOG.md in the repository root. Update both together. */
 window.MEMLOOM_RELEASES = {
   current: "5.1.0",
-  updated: "2026-12-19",
+  updated: "2026-12-25",
   delivered: [
     {
       titleZh: "交互式 CLI 2.0",
@@ -102,15 +102,23 @@ window.MEMLOOM_RELEASES = {
   changelog: [
     {
       version: "5.1.0",
-      date: "2026-12-19",
+      date: "2026-12-25",
       current: true,
       itemsZh: [
+        "Magpie CSP 兼容修复（Issue #2）：magpie-hooks.ts 补齐 authenticatedUrl（embed=magpie）与动态版本号，studio-server.ts 下发受控 frame-ancestors，ui/src/api/client.ts 仅在真实 connect-src CSP 违规时自动切换内嵌 Studio iframe 并保留离线 live.js 快照回退。",
+        "Studio 服务安全加固与产物完整性：严格 Host 白名单、禁用 Origin: null 与 wildcard CORS、CSP/nosniff/no-referrer/Permissions-Policy、认证防爆破锁定（429 + Retry-After）、sanitizeArguments() 防原型链污染与深度上限、URL Token 擦除、无 SourceMap 构建与 dist/ui/integrity.json（SHA-256）、活跃 SSE 优雅停机（~70 ms）。",
+        "Studio「精密记忆织机」UI 重塑、5 秒开机动效与 Playwright E2E：落地 DESIGN.md 与 AGENTS.md，亮色 Archival Ivory / 暗色 Obsidian Instrument + Architectural Jade 单一强调色（WCAG AA 4.5:1+）；升级织机经纬 5s 可跳过开机动画与 4 列骨架屏，拆分 SidebarRail / GovBar / AntiRotBanner，补齐 768/390px 抽屉导航与二次确认；新增 17 项真实浏览器 Playwright E2E 全视口双主题零溢出验收。",
+        "Dashboard 20.2x 缓存加速与原生零 SQLite 原文溯源：新增 storeSnapshot 与派生分桶缓存（Warm 578.19ms → 28.64ms，gzip -85.0%）；新增跨平台零 SQLite OriginalHistoryStore（默认密钥脱敏、SHA-256 校验、嵌套子代理过滤），接入 memloom_pack_action 与 Inspector「原文溯源」标签页；并纳入 DSH agent/pre-step 轮内自动召回与 200+ 查询召回基准。",
         "13 平台跨端实效闭环与真实冒烟探针：稳定 Node 解析防临时路径污染、Codex Hooks 接入与 config.toml 自动去重、WorkBuddy 双目录同步、MEMLOOM_DISABLE_AUTO_SYNC 测试隔离；新增真实 Hook + MCP stdio 冒烟探针（memloom doctor --smoke），递归兼容 Antigravity 与 Cursor 嵌套 Hook 键名（7/7 hook+mcp 与 13/13 MCP 全部通过）。Studio SyncView 升级为 13 大 Agent 实效矩阵，新增 KPI 条、筛选胶囊、一键修复与实时冒烟回执。",
         "Smart Gate 2.0 噪声拦截诊断与审计轨迹：新增 diagnoseNoiseText() / extractByLocalRulesWithTrace() 7 类噪声拦截原因、合并式 noise_blocked 审计回执（不污染错误与写入计数）、临时/Bot 工作区隔离与跨项目防串味；InspectorView 新增覆盖横幅、可点击噪声筛选项、双语原因标签与历史表格噪声徽章。",
         "幂等引擎、同空间去重与 Studio 治理打磨：WorkspaceBootstrapper 幂等更新与清单级锚点（自动清理历史重复记录、消除 Anti-Rot 误报），MemoryConsolidator 补齐同空间去重守卫，AntiRotEngine 新增 acknowledgeAllFresh() / ack_all；顶栏新增宿主生效胶囊，SpacesView 新增状态筛选、搜索与一键重同步；文档构建统一 LF 换行归一化。",
         "双托管部署、自定义域名与 CI-First 发版防线：Cloudflare Pages 主站绑定 https://memloom.hongmaple.top/（保留 GitHub Pages 镜像），新增快速顶/底跳转与窄屏横向滚动导航、R12 双托管部署脚本、Cloudflare Secrets 一键初始化、CI-First waitCi + 15 项 Release 资产 SHA-256 核验与 docs:health 门禁。"
       ],
       itemsEn: [
+        "Magpie CSP fix (Issue #2): added authenticatedUrl (embed=magpie) and resolveCurrentVersion() in magpie-hooks.ts, scoped CSP frame-ancestors in studio-server.ts, and automatic embedded Studio iframe fallback triggered strictly on connect-src CSP violations while keeping live.js offline fallback.",
+        "Studio security hardening & artifact integrity: strict Host allowlist, rejected Origin: null and wildcard CORS, CSP/nosniff/no-referrer/Permissions-Policy, auth brute-force lockout (429 + Retry-After), sanitizeArguments() prototype-pollution & depth-limit checks, URL token scrubbing, sourcemap-free builds with dist/ui/integrity.json (SHA-256), and ~70 ms SSE graceful shutdown.",
+        "Studio 'Precision Memory Loom' redesign, 5s boot splash & Playwright E2E: added DESIGN.md and AGENTS.md, Archival Ivory / Obsidian Instrument palettes with single Architectural Jade accent (WCAG AA 4.5:1+), SVG warp/weft 5s skippable boot splash and 4-column skeletons, modular SidebarRail / GovBar / AntiRotBanner, responsive 768/390px drawer with close button, ConfirmButton for source removal, and 17 real-browser Playwright E2E checks.",
+        "20.2x dashboard cache & native zero-SQLite verbatim history: storeSnapshot + derived caches cut warm latency from 578.19ms to 28.64ms (-95.0%) and gzip payload by 85.0%; added cross-platform zero-SQLite OriginalHistoryStore (default secret redaction, SHA-256 checks, nested subagent filtering) wired into memloom_pack_action and Inspector Verbatim History tab; plus DSH agent/pre-step auto-recall and 200+ query recall benchmark.",
         "13-platform effectiveness loop & live smoke probe: stable Node resolution, Codex Hooks with TOML deduplication, WorkBuddy dual-dir sync, and MEMLOOM_DISABLE_AUTO_SYNC test isolation; added live Hook + MCP stdio smoke testing (memloom doctor --smoke) recursively supporting Antigravity and Cursor hook schemas (7/7 hook+mcp and 13/13 MCP verified). Upgraded Studio SyncView into a 13-agent effectiveness matrix with KPIs, filters, 1-click repair, and inline smoke receipts.",
         "Smart Gate 2.0 noise diagnostics & audit trace: added diagnoseNoiseText() / extractByLocalRulesWithTrace() with 7 rejection reasons, consolidated noise_blocked receipts (excluded from errorCount and writeCalls), ephemeral/bot workspace isolation, and cross-project decision guards; added coverage banner, clickable noise filter, bilingual tags, and legacy table-noise hints in InspectorView.",
         "Idempotent engine, same-space dedup & Studio polish: made WorkspaceBootstrapper idempotent with manifest-scoped anchors and duplicate cleanup, guarded MemoryConsolidator runtime dedup to same-space pairs, added AntiRotEngine.acknowledgeAllFresh() / ack_all, added a governance-bar host status pill, added filters/search/Resync in SpacesView, and normalized docs build EOL to LF.",

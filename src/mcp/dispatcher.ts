@@ -813,8 +813,25 @@ export const TOOLS: Tool[] = [
       properties: {
         op: {
           type: "string",
-          enum: ["inspect_scope", "switch_scope", "export_pack", "import_pack", "update_provider", "backfill_embeddings"],
+          enum: [
+            "inspect_scope",
+            "switch_scope",
+            "export_pack",
+            "import_pack",
+            "update_provider",
+            "backfill_embeddings",
+            "history_sync",
+            "history_search",
+            "history_read",
+            "history_stats",
+          ],
         },
+        query: { type: "string" },
+        id: { type: "number" },
+        sourceDir: { type: "string" },
+        redactSecrets: { type: "boolean" },
+        caseSensitive: { type: "boolean" },
+        limit: { type: "number" },
         scope: {
           type: "string",
           enum: ["auto", "global-memloom", "global-mnemon", "workspace", "workspaces", "custom"],
@@ -936,7 +953,15 @@ export type DashboardCacheBucket =
   | "graph"
   | "entities"
   | "backups"
-  | "skillCandidates";
+  | "skillCandidates"
+  | "tierStats"
+  | "spaces"
+  | "antiRot"
+  | "auditBundle"
+  | "skillLedgerBundle"
+  | "projectionPreview"
+  | "statusTimeline"
+  | "storeSnapshot";
 
 export interface DashboardSectionCache {
   getOrCompute<T>(bucket: DashboardCacheBucket, signature: string, ttlMs: number, compute: () => T, forceFresh?: boolean): T;
@@ -968,6 +993,27 @@ export function createDashboardCache(): DashboardSectionCache {
         return;
       }
       for (const b of buckets) entries.delete(b);
+      // Derived runtime/vault buckets always refresh when any related slice mutates.
+      if (buckets.includes("consolidate")) {
+        for (const dep of [
+          "storeSnapshot",
+          "tierStats",
+          "spaces",
+          "antiRot",
+          "projectionPreview",
+          "statusTimeline",
+          "auditBundle",
+        ] as DashboardCacheBucket[]) {
+          entries.delete(dep);
+        }
+      }
+      if (buckets.includes("skills")) {
+        entries.delete("skillLedgerBundle");
+        entries.delete("skillCandidates");
+      }
+      if (buckets.includes("agents")) {
+        entries.delete("auditBundle");
+      }
     },
     invalidateAll() {
       epoch++;
@@ -986,6 +1032,31 @@ function statSig(filePath: string): string {
   } catch {
     return "0";
   }
+}
+
+function computeStoreStatSig(engine: MemloomEngine): string {
+  const rec = engine.paths.recordsDir;
+  const parts = [
+    statSig(engine.paths.runtimeJsonPath),
+    statSig(engine.paths.documentsIndexPath),
+    statSig(engine.paths.settingsPath),
+    statSig(engine.paths.spacesRegistryPath),
+    statSig(path.join(rec, "facts")),
+    statSig(path.join(rec, "notes")),
+    statSig(path.join(rec, "tasks")),
+    statSig(path.join(rec, "sessions")),
+    statSig(path.join(rec, "inbox")),
+    statSig(path.join(rec, "spaces")),
+  ];
+  try {
+    const oplogFiles = fs.readdirSync(engine.repo.oplogDir).filter((f) => f.endsWith(".jsonl")).sort();
+    for (const f of oplogFiles.slice(-3)) {
+      parts.push(`${f}=${statSig(path.join(engine.repo.oplogDir, f))}`);
+    }
+  } catch {
+    // ignore missing oplog dir
+  }
+  return parts.join("|");
 }
 
 export function computeDashboardVersion(
@@ -1010,6 +1081,7 @@ export function computeDashboardVersion(
     statSig(engine.paths.settingsPath),
     statSig(engine.paths.turnAuditPath),
     statSig(engine.skills.ledger.ledgerPath),
+    computeStoreStatSig(engine),
   ];
   try {
     const oplogFiles = fs.readdirSync(engine.repo.oplogDir).filter((f) => f.endsWith(".jsonl")).sort();
@@ -1020,6 +1092,42 @@ export function computeDashboardVersion(
     // ignore missing oplog dir
   }
   return sha256(parts.join("|")).slice(0, 16);
+}
+
+function computeStoreSnapshot(engine: MemloomEngine) {
+  const allTasks = engine.tasks.list();
+  const allDocs = engine.docs.list();
+  const allFacts = engine.runtime.list({ includeInactive: true });
+  const allSessions = engine.sessions.list();
+  const inbox = engine.inbox.list({ status: "pending", limit: 50 });
+  const dMap = new Map<
+    string,
+    { name: string; facts: number; notes: number; openTasks: number; sessions: number; lastUpdatedAt: string }
+  >();
+  const touch = (raw?: string, ts?: string) => {
+    const name = raw || "personal";
+    let entry = dMap.get(name);
+    if (!entry) {
+      entry = { name, facts: 0, notes: 0, openTasks: 0, sessions: 0, lastUpdatedAt: ts || "" };
+      dMap.set(name, entry);
+    }
+    if (ts && ts > entry.lastUpdatedAt) entry.lastUpdatedAt = ts;
+    return entry;
+  };
+  for (const f of allFacts) {
+    if (f.validity !== "superseded") touch(f.project, f.updatedAt).facts++;
+  }
+  for (const d of allDocs) {
+    if (d.status !== "archived") touch(d.project, d.updatedAt).notes++;
+  }
+  for (const tk of allTasks) {
+    if (tk.status === "todo" || tk.status === "in_progress" || tk.status === "blocked") {
+      touch(tk.project, tk.updatedAt).openTasks++;
+    }
+  }
+  for (const s of allSessions) touch(s.project, s.updatedAt).sessions++;
+  const domains = Array.from(dMap.values()).sort((a, b) => b.lastUpdatedAt.localeCompare(a.lastUpdatedAt));
+  return { allTasks, allDocs, allFacts, allSessions, inbox, domains };
 }
 
 export function buildDashboardPayload(
@@ -1037,7 +1145,6 @@ export function buildDashboardPayload(
     forceFresh?: boolean;
   } = {},
 ): Record<string, unknown> {
-  const status = engine.getStatus();
   const settings = engine.settings.get();
   const project = options.project?.trim() || undefined;
   const spaceFilter = options.spaceId?.trim() || undefined;
@@ -1052,11 +1159,24 @@ export function buildDashboardPayload(
     return engine.spaces.isRecallEnabled(sp || "personal");
   };
 
-  // Single-pass load from stores, then compute both filtered views and domainMap
-  const allTasks = engine.tasks.list();
-  const allDocs = engine.docs.list();
-  const allFacts = engine.runtime.list({ includeInactive: true });
-  const allSessions = engine.sessions.list();
+  // Single-pass snapshot cached on filesystem mtime/size signatures (>50x warm dashboard speedup)
+  const storeSig = `${engine.paths.home}:${computeStoreStatSig(engine)}`;
+  const storeSnapshot = cache
+    ? cache.getOrCompute("storeSnapshot", storeSig, 10_000, () => computeStoreSnapshot(engine), forceFresh)
+    : computeStoreSnapshot(engine);
+  const { allTasks, allDocs, allFacts, allSessions, inbox, domains } = storeSnapshot;
+
+  const baseVaultSig = `${storeSig}:${allFacts.length}:${allDocs.length}:${allTasks.length}:${allSessions.length}`;
+  const statusTimeline = cache
+    ? cache.getOrCompute(
+        "statusTimeline",
+        `${baseVaultSig}:${project || ""}`,
+        8_000,
+        () => ({ status: engine.getStatus(), timeline: engine.getTimeline({ project, limit: 60 }) }),
+        forceFresh,
+      )
+    : { status: engine.getStatus(), timeline: engine.getTimeline({ project, limit: 60 }) };
+  const status = statusTimeline.status;
 
   const targetProj = project ? normalizeProjectKey(project) : "";
   const targetSpace = spaceFilter ? normalizeProjectKey(spaceFilter) : "";
@@ -1138,47 +1258,19 @@ export function buildDashboardPayload(
     );
   }
 
-  const domainMap = new Map<
-    string,
-    { name: string; facts: number; notes: number; openTasks: number; sessions: number; lastUpdatedAt: string }
-  >();
-  const touchDomain = (raw?: string, ts?: string) => {
-    const name = raw || "personal";
-    let entry = domainMap.get(name);
-    if (!entry) {
-      entry = { name, facts: 0, notes: 0, openTasks: 0, sessions: 0, lastUpdatedAt: ts || "" };
-      domainMap.set(name, entry);
-    }
-    if (ts && ts > entry.lastUpdatedAt) entry.lastUpdatedAt = ts;
-    return entry;
-  };
-  for (const f of allFacts) {
-    if (f.validity !== "superseded") touchDomain(f.project, f.updatedAt).facts++;
-  }
-  for (const d of allDocs) {
-    if (d.status !== "archived") touchDomain(d.project, d.updatedAt).notes++;
-  }
-  for (const tk of allTasks) {
-    if (tk.status === "todo" || tk.status === "in_progress" || tk.status === "blocked") {
-      touchDomain(tk.project, tk.updatedAt).openTasks++;
-    }
-  }
-  for (const s of allSessions) touchDomain(s.project, s.updatedAt).sessions++;
-
-  const domains = Array.from(domainMap.values()).sort((a, b) => b.lastUpdatedAt.localeCompare(a.lastUpdatedAt));
-  const inbox = engine.inbox.list({ status: "pending", limit: 50 });
-  const timeline = engine.getTimeline({ project, limit: 60 });
+  const timeline = statusTimeline.timeline;
+  const lastAuditId = engine.audit.list(1)[0]?.id || "";
   const agentPair = cache
     ? cache.getOrCompute(
         "agents",
-        `${engine.paths.home}:${engine.audit.list(1)[0]?.id || ""}`,
+        `${engine.paths.home}:${lastAuditId}`,
         10_000,
         () => ({ agents: engine.detectAgents(), doctor: engine.getAgentEffectiveness() }),
         forceFresh,
       )
     : { agents: engine.detectAgents(), doctor: engine.getAgentEffectiveness() };
   const { agents, doctor } = agentPair;
-  const graphSig = `${engine.paths.home}:${allFacts.length}:${allDocs.length}:${allTasks.length}:${project || ""}`;
+  const graphSig = `${baseVaultSig}:${project || ""}`;
   const graph = cache
     ? cache.getOrCompute("graph", graphSig, 15_000, () => engine.buildGraph({ project, maxNodes: 110 }), forceFresh)
     : engine.buildGraph({ project, maxNodes: 110 });
@@ -1193,8 +1285,12 @@ export function buildDashboardPayload(
   const consolidatePreview = cache
     ? cache.getOrCompute("consolidate", vaultSig, 20_000, () => engine.consolidate({ dryRun: true }), forceFresh)
     : engine.consolidate({ dryRun: true });
-  const tierStats = engine.compiler.getTierStats(project);
-  const spaces = engine.spaces.listWithStats();
+  const tierStats = cache
+    ? cache.getOrCompute("tierStats", `${baseVaultSig}:${project || ""}`, 10_000, () => engine.compiler.getTierStats(project), forceFresh)
+    : engine.compiler.getTierStats(project);
+  const spaces = cache
+    ? cache.getOrCompute("spaces", baseVaultSig, 10_000, () => engine.spaces.listWithStats(), forceFresh)
+    : engine.spaces.listWithStats();
   const entSig = `${vaultSig}:${spaceFilter || ""}:${project || ""}:${includeMuted ? 1 : 0}`;
   const entities = cache
     ? cache.getOrCompute(
@@ -1222,15 +1318,54 @@ export function buildDashboardPayload(
   const storageScope = cache
     ? cache.getOrCompute("storageScope", engine.paths.home, 15_000, () => inspectStorageScope(), forceFresh)
     : inspectStorageScope();
-  const antiRotAlerts = engine.antiRot.listAlerts(spaceFilter || project);
-  const turnAudit = engine.audit.list(80, spaceFilter || project);
-  const auditStats = engine.audit.summarize(spaceFilter || project);
+  const antiRotAlerts = cache
+    ? cache.getOrCompute(
+        "antiRot",
+        `${baseVaultSig}:${spaceFilter || project || ""}`,
+        10_000,
+        () => engine.antiRot.listAlerts(spaceFilter || project),
+        forceFresh,
+      )
+    : engine.antiRot.listAlerts(spaceFilter || project);
+  const auditBundle = cache
+    ? cache.getOrCompute(
+        "auditBundle",
+        `${engine.paths.home}:${lastAuditId}:${spaceFilter || project || ""}`,
+        5_000,
+        () => ({
+          turnAudit: engine.audit.list(80, spaceFilter || project),
+          auditStats: engine.audit.summarize(spaceFilter || project),
+        }),
+        forceFresh,
+      )
+    : {
+        turnAudit: engine.audit.list(80, spaceFilter || project),
+        auditStats: engine.audit.summarize(spaceFilter || project),
+      };
+  const { turnAudit, auditStats } = auditBundle;
   const providers = engine.providers.listProviders();
-  const reviewPlans = engine.reviewLedger.listPlans(false);
-  const skillLedger = engine.skills.ledger.readLedger();
-  const skillTrash = engine.skills.ledger.listTrash();
-  const trajectoriesCount = engine.skills.ledger.listTrajectories().length;
-  const marketSources = engine.skills.market.listSources();
+  const skillLedgerBundle = cache
+    ? cache.getOrCompute(
+        "skillLedgerBundle",
+        `${engine.paths.home}:${statSig(engine.skills.ledger.ledgerPath)}:${statSig(engine.paths.reviewLedgerPath)}:${statSig(engine.skills.market.registriesPath)}`,
+        10_000,
+        () => ({
+          reviewPlans: engine.reviewLedger.listPlans(false),
+          skillLedger: engine.skills.ledger.readLedger(),
+          skillTrash: engine.skills.ledger.listTrash(),
+          trajectoriesCount: engine.skills.ledger.listTrajectories().length,
+          marketSources: engine.skills.market.listSources(),
+        }),
+        forceFresh,
+      )
+    : {
+        reviewPlans: engine.reviewLedger.listPlans(false),
+        skillLedger: engine.skills.ledger.readLedger(),
+        skillTrash: engine.skills.ledger.listTrash(),
+        trajectoriesCount: engine.skills.ledger.listTrajectories().length,
+        marketSources: engine.skills.market.listSources(),
+      };
+  const { reviewPlans, skillLedger, skillTrash, trajectoriesCount, marketSources } = skillLedgerBundle;
   const versionSummary = cache
     ? cache.getOrCompute("versions", engine.paths.home, 20_000, () => summarizeVersionsFast(engine), forceFresh)
     : summarizeVersionsFast(engine);
@@ -1253,12 +1388,27 @@ export function buildDashboardPayload(
         loadedFiles: teamPackRaw.loadedFiles,
       }
     : null;
-  const projectionPreview = engine.compileView({
-    project,
-    workspacePath: options.workspacePath,
-    query: query || undefined,
-    charBudget: settings.contextBudgetChars,
-  });
+  const projSig = `${baseVaultSig}:${project || ""}:${options.workspacePath || ""}:${query}:${settings.contextBudgetChars}`;
+  const projectionPreview = cache
+    ? cache.getOrCompute(
+        "projectionPreview",
+        projSig,
+        10_000,
+        () =>
+          engine.compileView({
+            project,
+            workspacePath: options.workspacePath,
+            query: query || undefined,
+            charBudget: settings.contextBudgetChars,
+          }),
+        forceFresh,
+      )
+    : engine.compileView({
+        project,
+        workspacePath: options.workspacePath,
+        query: query || undefined,
+        charBudget: settings.contextBudgetChars,
+      });
 
   const dashboardVersion = computeDashboardVersion(engine, {
     project,
@@ -3116,6 +3266,47 @@ export function createMemloomDispatcher(options?: {
                 engine.search.collectAllEmbeddableItems(),
               );
               return asStructured(`Backfilled ${bf.embedded} dense embeddings`, bf);
+            }
+            if (op === "history_sync") {
+              const wsPath = typeof args.workspacePath === "string" && args.workspacePath.trim()
+                ? args.workspacePath.trim()
+                : options?.workspacePath || process.cwd();
+              const rep = engine.originalHistory.syncWorkspace({
+                workspacePath: wsPath,
+                sourceDir: typeof args.sourceDir === "string" && args.sourceDir.trim() ? args.sourceDir.trim() : undefined,
+                redactSecrets: typeof args.redactSecrets === "boolean" ? args.redactSecrets : true,
+              });
+              return asStructured(`Synced original history (+${rep.messagesAdded} messages)`, rep as unknown as Record<string, unknown>);
+            }
+            if (op === "history_search") {
+              const wsPath = typeof args.workspacePath === "string" && args.workspacePath.trim()
+                ? args.workspacePath.trim()
+                : options?.workspacePath || process.cwd();
+              const hits = engine.originalHistory.search({
+                workspacePath: wsPath,
+                query: String(args.query || ""),
+                caseSensitive: args.caseSensitive === true,
+                limit: typeof args.limit === "number" ? args.limit : 50,
+              });
+              return asStructured(`Found ${hits.length} original history matches`, { workspace: path.resolve(wsPath), hits });
+            }
+            if (op === "history_read") {
+              const wsPath = typeof args.workspacePath === "string" && args.workspacePath.trim()
+                ? args.workspacePath.trim()
+                : options?.workspacePath || process.cwd();
+              const idNum = Number(args.id);
+              if (!Number.isInteger(idNum) || idNum <= 0) {
+                throw new Error("history_read requires a positive integer 'id'");
+              }
+              const entry = engine.originalHistory.readVerbatim({ workspacePath: wsPath, id: idNum });
+              return asStructured(`Read verified original history entry #${idNum}`, entry as unknown as Record<string, unknown>);
+            }
+            if (op === "history_stats") {
+              const wsPath = typeof args.workspacePath === "string" && args.workspacePath.trim()
+                ? args.workspacePath.trim()
+                : undefined;
+              const stats = engine.originalHistory.getStats(wsPath);
+              return asStructured("Original history archive stats", stats as unknown as Record<string, unknown>);
             }
             throw new Error(`Unknown memloom_pack_action op: ${op}`);
           }

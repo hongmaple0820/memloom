@@ -82,7 +82,6 @@ export function VaultView(props: {
         <div class="page-head">
           <div>
             <h1>{t("vaultTitle")}</h1>
-            <p>{t("vaultSub")}</p>
           </div>
           <div class="head-actions">
             <button

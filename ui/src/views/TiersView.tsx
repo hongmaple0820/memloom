@@ -121,7 +121,6 @@ export function TiersView(props: {
         <div class="page-head">
           <div>
             <h1>{t("tiersTitle")}</h1>
-            <p>{t("tiersSub")}</p>
           </div>
           <div class="head-actions">
             <button
@@ -325,15 +324,15 @@ export function TiersView(props: {
                         <span class={`chip ${f.kind === "guardrail" || f.kind === "pitfall" ? "chip-danger" : f.kind === "decision" ? "chip-indigo" : "chip-brand"}`}>
                           {tEnum(t, "kind_", f.kind)}
                         </span>
-                        <span class="chip">{f.spaceId || f.domain || "personal"}</span>
                         {f.pinned && (
                           <span class="chip chip-warn">
                             <Icon name="pin" size={11} /> <span>{t("btnPinned")}</span>
                           </span>
                         )}
+                        <span class="mono" style={{ fontSize: "11px", color: "var(--ink-3)" }}>{f.spaceId || f.domain || "personal"}</span>
                         {hits > 0 && (
-                          <span class="chip chip-ok">
-                            <Icon name="zap" size={11} /> <span class="num">{hits}</span>
+                          <span class="mono num" style={{ fontSize: "11px", color: "var(--ok)" }}>
+                            {hits}×
                           </span>
                         )}
                       </div>

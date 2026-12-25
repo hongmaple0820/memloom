@@ -100,6 +100,12 @@ import {
 import { RevisionConflictError, withFileLock, withFileLockSync } from "./store/file-lock.js";
 import { InboxStore } from "./store/inbox.js";
 import { migrateV1ToV2IfNeeded, type MigrationReport } from "./store/migrate.js";
+import {
+  OriginalHistoryStore,
+  type OriginalHistoryEntry,
+  type OriginalHistorySearchHit,
+  type OriginalHistorySyncResult,
+} from "./store/original-history.js";
 import { getOrCreateVaultMeta, RecordRepository, type VaultMetaFile } from "./store/repository.js";
 import { RuntimeMemoryStore } from "./store/runtime.js";
 import { lexicalSearchTokens, SearchEngine } from "./store/search.js";
@@ -296,6 +302,12 @@ export {
   type MarketSkillItem,
   type MarketSkillPreview,
   type MarketSourceEntry,
+};
+export {
+  OriginalHistoryStore,
+  type OriginalHistoryEntry,
+  type OriginalHistorySearchHit,
+  type OriginalHistorySyncResult,
 };
 export { embedTextLocal, cosineSimilarity } from "./engine/vectors.js";
 export { buildKnowledgeGraph, getFactLineage } from "./engine/graph.js";
@@ -516,6 +528,7 @@ export class MemloomEngine {
   readonly tasks: TaskStore;
   readonly sessions: SessionStore;
   readonly inbox: InboxStore;
+  readonly originalHistory: OriginalHistoryStore;
   readonly audit: TurnAuditStore;
   readonly antiRot: AntiRotEngine;
   readonly embeddings: DenseEmbeddingEngine;
@@ -549,6 +562,7 @@ export class MemloomEngine {
     this.tasks = new TaskStore(this.paths, this.repo, this.settings);
     this.sessions = new SessionStore(this.paths, this.repo, this.settings);
     this.inbox = new InboxStore(this.repo, this.settings, this.runtime, this.docs, this.tasks);
+    this.originalHistory = new OriginalHistoryStore(this.paths, this.settings, this.spaces);
     this.audit = new TurnAuditStore(this.paths);
     this.antiRot = new AntiRotEngine(this.runtime, this.docs);
     this.embeddings = new DenseEmbeddingEngine(this.paths);

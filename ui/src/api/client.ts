@@ -103,7 +103,7 @@ export const isMagpiePage =
   typeof document !== "undefined" && Boolean(document.querySelector('meta[name="memloom-magpie-page"]'));
 export const isOrcaPanel =
   typeof document !== "undefined" && Boolean(document.querySelector('meta[name="memloom-orca-panel"]'));
-export const mcpApp = new App({ name: "Memloom Studio", version: "5.0.0" });
+export const mcpApp = new App({ name: "Memloom Studio", version: "5.1.0" });
 
 interface MagpieThemePayload {
   dark?: boolean;
@@ -172,6 +172,58 @@ export function getMagpieInitialDashboard(): Record<string, unknown> | null {
   return g.MemloomMagpieDashboard && typeof g.MemloomMagpieDashboard === "object"
     ? g.MemloomMagpieDashboard
     : null;
+}
+
+/**
+ * Returns the authenticated local Studio URL for Magpie iframe fallback when
+ * the host page CSP (`connect-src 'none'`) blocks direct loopback fetch calls.
+ */
+export function getMagpieAuthenticatedStudioUrl(tab?: string): string | null {
+  const g = globalThis as unknown as {
+    MemloomMagpieStudio?: { apiBase?: string; authenticatedUrl?: string; token?: string } | null;
+  };
+  const hash = tab ? `#${encodeURIComponent(tab)}` : "#tiers";
+  const prebuilt = typeof g.MemloomMagpieStudio?.authenticatedUrl === "string"
+    ? g.MemloomMagpieStudio.authenticatedUrl.trim()
+    : "";
+  if (prebuilt) {
+    return prebuilt.includes("#") ? prebuilt : `${prebuilt}${hash}`;
+  }
+  const { apiBase, token } = getMagpieServiceConfig();
+  if (!apiBase || !token) return null;
+  return `${apiBase}/?token=${encodeURIComponent(token)}&embed=magpie${hash}`;
+}
+
+let magpieConnectBlocked = false;
+const magpieBlockedListeners = new Set<(blocked: boolean) => void>();
+let magpieCspListenerBound = false;
+
+function notifyMagpieConnectBlocked(): void {
+  if (magpieConnectBlocked) return;
+  magpieConnectBlocked = true;
+  for (const cb of magpieBlockedListeners) cb(true);
+}
+
+/** Subscribes to Magpie `connect-src` CSP / loopback-fetch blockage signals. */
+export function onMagpieConnectBlocked(cb: (blocked: boolean) => void): () => void {
+  if (typeof window !== "undefined" && !magpieCspListenerBound) {
+    magpieCspListenerBound = true;
+    window.addEventListener("securitypolicyviolation", (ev) => {
+      const dir = String((ev as SecurityPolicyViolationEvent).violatedDirective || "");
+      if (dir.startsWith("connect-src") && getMagpieAuthenticatedStudioUrl()) {
+        notifyMagpieConnectBlocked();
+      }
+    });
+  }
+  magpieBlockedListeners.add(cb);
+  if (magpieConnectBlocked) cb(true);
+  return () => {
+    magpieBlockedListeners.delete(cb);
+  };
+}
+
+export function isMagpieConnectBlocked(): boolean {
+  return magpieConnectBlocked;
 }
 
 let liveReloadInFlight: Promise<void> | null = null;
@@ -359,6 +411,9 @@ export async function callServer(name: string, args: Record<string, unknown> = {
               // Fall through to live.js snapshot or error below
             }
           }
+        } else if (status === undefined && typeof navigator !== "undefined" && navigator.onLine !== false) {
+          // Wait a microtask for `securitypolicyviolation` (`connect-src 'none'`) before deciding fallback.
+          await new Promise((r) => window.setTimeout(r, 0));
         }
       }
     }

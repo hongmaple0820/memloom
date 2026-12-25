@@ -34,7 +34,7 @@ const require = __memloomCreateRequire(import.meta.url);`;
 
 async function buildPluginBundle() {
   const pkgJson = JSON.parse(fs.readFileSync(path.join(rootDir, "package.json"), "utf8"));
-  const version = pkgJson.version || "5.0.0";
+  const version = pkgJson.version || "5.1.0";
   const BUILD_DEFINE = {
     __MEMLOOM_BUILD_VERSION__: JSON.stringify(version),
   };
@@ -62,6 +62,9 @@ async function buildPluginBundle() {
     entryPoints: [path.join(rootDir, "src", "mcp", "server.ts")],
     bundle: true,
     minify: true,
+    sourcemap: false,
+    legalComments: "none",
+    drop: ["debugger"],
     platform: "node",
     format: "esm",
     target: ["node20"],
@@ -77,6 +80,9 @@ async function buildPluginBundle() {
     entryPoints: [path.join(rootDir, "src", "hooks", "antigravity.ts")],
     bundle: true,
     minify: true,
+    sourcemap: false,
+    legalComments: "none",
+    drop: ["debugger"],
     platform: "node",
     format: "esm",
     target: ["node20"],
@@ -363,6 +369,9 @@ async function buildPluginBundle() {
     entryPoints: [path.join(rootDir, "src", "dsh-bridge", "host.ts")],
     bundle: true,
     minify: true,
+    sourcemap: false,
+    legalComments: "none",
+    drop: ["debugger"],
     platform: "node",
     format: "esm",
     target: ["node20"],
@@ -376,6 +385,9 @@ async function buildPluginBundle() {
     entryPoints: [path.join(rootDir, "src", "dsh-bridge", "client.ts")],
     bundle: true,
     minify: true,
+    sourcemap: false,
+    legalComments: "none",
+    drop: ["debugger"],
     write: false,
     platform: "browser",
     format: "cjs",
@@ -468,6 +480,9 @@ async function buildPluginBundle() {
     entryPoints: [path.join(rootDir, "src", "opencode-magpie", "plugin.ts")],
     bundle: true,
     minify: true,
+    sourcemap: false,
+    legalComments: "none",
+    drop: ["debugger"],
     platform: "node",
     format: "esm",
     target: ["node20"],
@@ -506,6 +521,9 @@ async function buildPluginBundle() {
     entryPoints: [path.join(rootDir, "src", "opencode-magpie", "magpie-hooks.ts")],
     bundle: true,
     minify: true,
+    sourcemap: false,
+    legalComments: "none",
+    drop: ["debugger"],
     platform: "node",
     format: "esm",
     target: ["node20"],
@@ -579,6 +597,9 @@ async function buildPluginBundle() {
     entryPoints: [path.join(rootDir, "src", "orca-bridge", "worker.ts")],
     bundle: true,
     minify: true,
+    sourcemap: false,
+    legalComments: "none",
+    drop: ["debugger"],
     platform: "node",
     format: "esm",
     target: ["node20"],

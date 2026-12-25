@@ -6,6 +6,7 @@ import {
   callServer,
   detectMagpieTheme,
   detectOrcaTheme,
+  getMagpieAuthenticatedStudioUrl,
   getMagpieInitialDashboard,
   getMagpieServiceConfig,
   getWebStudioToken,
@@ -17,17 +18,21 @@ import {
   loadSavedTheme,
   makeTranslator,
   mcpApp,
+  onMagpieConnectBlocked,
   reloadMagpieLiveScript,
+  requestMagpieOpenBrowserStudio,
   saveCachedDashboard,
   saveThemeSetting,
-  tAntiRotStatus,
   tEnum,
   type OrcaBridgeApi,
   type ThemeSetting,
 } from "./api/client.js";
+import { AntiRotBanner } from "./components/AntiRotBanner.js";
 import { CommandPalette } from "./components/CommandPalette.js";
 import { ErrorBoundary } from "./components/ErrorBoundary.js";
+import { GovBar } from "./components/GovBar.js";
 import { Icon } from "./components/Icon.js";
+import { SidebarRail } from "./components/SidebarRail.js";
 import { StudioSkeleton } from "./components/StudioSkeleton.js";
 import { markAppReady } from "./boot.js";
 import { VersionDialog } from "./components/VersionDialog.js";
@@ -99,6 +104,8 @@ export function App() {
 
   const [cmdOpen, setCmdOpen] = useState(false);
   const [versionOpen, setVersionOpen] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
+  const [magpieEmbedUrl, setMagpieEmbedUrl] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; err: boolean } | null>(null);
   const [govBusy, setGovBusy] = useState("");
   const [alertsCollapsed, setAlertsCollapsed] = useState(false);
@@ -146,12 +153,26 @@ export function App() {
 
   // Apply HTML language & document title cleanly
   useEffect(() => {
+    const ver = data?.versionSummary?.currentVersion || "5.1.0";
     document.documentElement.lang = locale;
     document.title =
       locale === "zh-CN"
-        ? "Memloom Studio v5.0 — 认知与技能记忆工作台"
-        : "Memloom Studio v5.0 — Cognitive Memory & Skill Workbench";
-  }, [locale]);
+        ? `Memloom Studio v${ver} — 认知与技能记忆工作台`
+        : `Memloom Studio v${ver} — Cognitive Memory & Skill Workbench`;
+  }, [locale, data?.versionSummary?.currentVersion]);
+
+  // Magpie WebView CSP (`connect-src 'none'`) auto-fallback: embed authenticated Studio frame seamlessly
+  useEffect(() => {
+    if (!isMagpiePage) return;
+    return onMagpieConnectBlocked((blocked) => {
+      if (!blocked) return;
+      const url = getMagpieAuthenticatedStudioUrl(tab);
+      if (url) {
+        setMagpieEmbedUrl(url);
+        markAppReady();
+      }
+    });
+  }, [tab]);
 
   const applyDashboardPayload = useCallback((payload: DashboardPayload) => {
     if (typeof payload.dashboardVersion === "string" && payload.dashboardVersion) {
@@ -487,6 +508,7 @@ export function App() {
   const navigateTab = useCallback(
     (next: MainTab) => {
       setTab(next);
+      setNavOpen(false);
       try {
         window.history.replaceState(null, "", `#${next}`);
       } catch {
@@ -513,6 +535,7 @@ export function App() {
       if (ev.key === "Escape") {
         setCmdOpen(false);
         setVersionOpen(false);
+        setNavOpen(false);
         return;
       }
       if (ev.altKey && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) {
@@ -608,441 +631,115 @@ export function App() {
     (verSum?.unhealthyAgents ? 1 : 0) +
     (verSum?.updateAvailable ? 1 : 0);
 
-  return (
-    <div id="app" class="studio">
-      <aside class="rail" id="rail">
-        <div class="rail-brand">
-          <div class="rail-logo" aria-hidden="true">
-            <svg viewBox="0 0 28 28" width="26" height="26">
-              <defs>
-                <linearGradient id="ml-s" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#0f766e" />
-                  <stop offset="100%" stop-color="#4338ca" />
-                </linearGradient>
-              </defs>
-              <rect width="28" height="28" rx="8" fill="url(#ml-s)" />
-              <path d="M6 9 C11 9, 11 14, 14 14 C17 14, 17 9, 22 9" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" />
-              <path d="M6 19 C11 19, 11 14, 14 14 C17 14, 17 19, 22 19" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" />
-              <circle cx="14" cy="14" r="2.6" fill="#5eead4" />
-            </svg>
-          </div>
-          <div class="rail-brand-text">
-            <span class="rail-title">{t("brandName")}</span>
-            <span class="rail-ver">{t("brandTag")}</span>
-          </div>
-        </div>
-
-        <button type="button" id="cmd-trigger" class="cmd-trigger" title="Ctrl+K / Cmd+K" onClick={() => setCmdOpen(true)}>
-          <Icon name="search" size={14} />
-          <span>{t("cmdSearchPlaceholder")}</span>
-          <kbd>⌘K</kbd>
-        </button>
-
-        <nav class="rail-nav" role="tablist">
-          {NAV_TABS.map((item) => {
-            const cnt = badgeCount(item.id);
-            const accent = item.id === "inspector" || (item.id === "composition" && Boolean(cnt));
-            return (
-              <button
-                type="button"
-                key={item.id}
-                class={`rail-item ${tab === item.id ? "active" : ""}`}
-                role="tab"
-                onClick={() => navigateTab(item.id)}
-              >
-                <Icon name={item.icon} size={15} />
-                <span class="rail-label">{t(item.key)}</span>
-                {cnt !== null && <span class={`rail-badge ${accent ? "accent" : ""}`}>{cnt}</span>}
-              </button>
-            );
-          })}
-        </nav>
-
-        <div class="rail-foot">
-          <select
-            class="rail-select"
-            aria-label="Space filter"
-            value={spaceFilter}
-            onChange={(e) => {
-              const val = (e.currentTarget as HTMLSelectElement).value;
-              setSpaceFilter(val);
-              void refreshDashboard(val);
-            }}
+  if (isMagpiePage && magpieEmbedUrl) {
+    return (
+      <div class="magpie-embed-shell">
+        <div class="magpie-embed-bar">
+          <span class="magpie-embed-title">
+            <span class="loop-dot" />
+            <span>{t("brandName")}</span>
+          </span>
+          <button
+            type="button"
+            class="btn btn-sm"
+            onClick={() => void requestMagpieOpenBrowserStudio(tab)}
           >
-            <option value="">{t("allSpaces")}</option>
-            {(data?.spaces ?? []).map((sp) => (
-              <option key={sp.id} value={sp.id}>
-                {sp.name} ({sp.stats.l0Facts + sp.stats.l1Facts + sp.stats.l2Notes})
-              </option>
-            ))}
-          </select>
-
-          <div class="rail-foot-row">
-            <select
-              class="rail-select compact"
-              aria-label="Language"
-              value={localeSetting}
-              onChange={async (e) => {
-                const next = ((e.currentTarget as HTMLSelectElement).value as LocaleSetting) || "auto";
-                setLocaleSetting(next);
-                await callServer("memloom_app_settings_update", { locale: next });
-              }}
-            >
-              <option value="auto">{t("langAuto")}</option>
-              <option value="zh-CN">{t("langZh")}</option>
-              <option value="en">{t("langEn")}</option>
-            </select>
-
-            <div class="theme-seg" role="group" aria-label="Theme">
-              <button type="button" id="theme-btn-auto" class={`theme-btn ${theme === "auto" ? "active" : ""}`} title={t("themeAuto")} onClick={() => setTheme("auto")}>
-                <Icon name="monitor" size={13} />
-              </button>
-              <button type="button" id="theme-btn-light" class={`theme-btn ${theme === "light" ? "active" : ""}`} title={t("themeLight")} onClick={() => setTheme("light")}>
-                <Icon name="sun" size={13} />
-              </button>
-              <button type="button" id="theme-btn-dark" class={`theme-btn ${theme === "dark" ? "active" : ""}`} title={t("themeDark")} onClick={() => setTheme("dark")}>
-                <Icon name="moon" size={13} />
-              </button>
-            </div>
-          </div>
-          <div class="rail-kbd-hint">{t("kbdShortcutHint")}</div>
+            <Icon name="arrowUp" size={12} />
+            <span>{locale === "zh-CN" ? "在浏览器打开" : "Open in browser"}</span>
+          </button>
         </div>
-      </aside>
+        <iframe
+          class="magpie-embed-frame"
+          src={magpieEmbedUrl}
+          title="Memloom Studio"
+          allow="clipboard-read; clipboard-write"
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div id="app" class={`studio ${navOpen ? "nav-open" : ""}`}>
+      <SidebarRail
+        data={data}
+        t={t}
+        navTabs={NAV_TABS}
+        tab={tab}
+        navOpen={navOpen}
+        spaceFilter={spaceFilter}
+        localeSetting={localeSetting}
+        theme={theme}
+        badgeCount={badgeCount}
+        onCloseNav={() => setNavOpen(false)}
+        onOpenCmd={() => setCmdOpen(true)}
+        onNavigate={navigateTab}
+        onSpaceChange={(val) => {
+          setSpaceFilter(val);
+          void refreshDashboard(val);
+        }}
+        onLocaleChange={async (next) => {
+          setLocaleSetting(next);
+          await callServer("memloom_app_settings_update", { locale: next });
+        }}
+        onThemeChange={setTheme}
+      />
 
       <main class="stage">
         {data && (
-          <div class="gov-bar-wrap">
-            <div id="global-gov-bar" class="gov-bar">
-              <div class="gov-left">
-                <button
-                  type="button"
-                  class={`chip conn-btn ${connState === "live" ? "chip-ok" : connState === "reconnecting" ? "chip-warn" : "chip-danger"}`}
-                  title={t("connClickReconnect")}
-                  onClick={() => {
-                    setConnState("reconnecting");
-                    reconnectTriggerRef.current?.();
-                    void refreshDashboard(undefined, true).catch((err) => showToast(String(err), true));
-                  }}
-                >
-                  <span class={`loop-dot ${connState === "reconnecting" ? "warn" : connState === "offline" ? "err" : ""}`} />
-                  <span>
-                    {connState === "live"
-                      ? t("connLive")
-                      : connState === "reconnecting"
-                        ? t("connReconnecting")
-                        : t("connOffline")}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  class={`ver-pill ${verSum?.hasAttention ? "attention" : ""}`}
-                  onClick={() => setVersionOpen(true)}
-                >
-                  <Icon name="zap" size={11} />
-                  <span>
-                    {verSum?.updateAvailable && verSum.remoteLatest
-                      ? `v${verSum.currentVersion} → v${verSum.remoteLatest}`
-                      : t("verPillLabel", { ver: verSum?.currentVersion || "5.0.0" })}
-                  </span>
-                  {attentionCount > 0 && <span>· {t("verPillAttention", { count: attentionCount })}</span>}
-                </button>
-                <button
-                  type="button"
-                  class="chip mono"
-                  style={{ border: "1px solid var(--line-1)", cursor: "pointer", background: "var(--surface-2)" }}
-                  title={data.storageScope?.effectiveRoot || ""}
-                  onClick={() => navigateTab("sync")}
-                >
-                  <Icon name="folder" size={12} /> <span>{scopeName}</span>
-                </button>
-                {(() => {
-                  const connectedDocs = (data.doctor ?? []).filter((doc) => Boolean(doc.connected));
-                  if (connectedDocs.length === 0) return null;
-                  const hostMap = new Map(
-                    (data.auditStats?.byHost ?? []).map((h) => [String(h.sourceAgent || "").toLowerCase(), h]),
-                  );
-                  const activeCount = connectedDocs.filter((doc) => {
-                    const id = String(doc.agentId || "").toLowerCase();
-                    const calls =
-                      typeof doc.totalCalls === "number" ? doc.totalCalls : (hostMap.get(id)?.totalCalls ?? 0);
-                    return calls > 0;
-                  }).length;
-                  const repairCount = connectedDocs.filter(
-                    (doc) => Array.isArray(doc.issues) && (doc.issues as unknown[]).length > 0,
-                  ).length;
-                  const cls = repairCount > 0 ? "chip-danger" : activeCount === connectedDocs.length ? "chip-ok" : "chip-warn";
-                  const label =
-                    repairCount > 0
-                      ? t("govAgentsRepairPill", { active: activeCount, total: connectedDocs.length, repair: repairCount })
-                      : t("govAgentsActivePill", { active: activeCount, total: connectedDocs.length });
-                  return (
-                    <button
-                      type="button"
-                      class={`chip num ${cls}`}
-                      style={{ cursor: "pointer" }}
-                      title={t("auditCoverageSummary", {
-                        active: activeCount,
-                        connected: connectedDocs.length,
-                        repair: repairCount,
-                      })}
-                      onClick={() => navigateTab("sync")}
-                    >
-                      <Icon name="radar" size={11} /> <span>{label}</span>
-                    </button>
-                  );
-                })()}
-                {activeSpace && (
-                  <span class={`chip ${activeSpace.recallEnabled ? "chip-brand" : ""}`}>
-                    {activeSpace.name}: {activeSpace.recallEnabled ? t("recallSwitchOn") : t("recallSwitchOff")}
-                  </span>
-                )}
-                {data.teamPack && (
-                  <span class="chip chip-indigo" title={data.teamPack.teamDir}>
-                    {data.teamPack.teamDir.split(/[/\\]/).pop() || "team"}: {data.teamPack.factsCount}/{data.teamPack.docsCount}
-                  </span>
-                )}
-              </div>
-
-              <div class="gov-right">
-                <select
-                  class="rail-select compact"
-                  style={{ width: "auto" }}
-                  value={curPolicy}
-                  onChange={async (e) => {
-                    try {
-                      await callServer("memloom_app_settings_update", { writePolicy: (e.currentTarget as HTMLSelectElement).value });
-                      await refreshDashboard(undefined, true);
-                    } catch (err) {
-                      showToast(String(err), true);
-                    }
-                  }}
-                >
-                  <option value="smart_gate">{t("policySmartGate")}</option>
-                  <option value="confirm_all">{t("policyConfirmAll")}</option>
-                  <option value="auto">{t("policyAuto")}</option>
-                  <option value="readonly">{t("policyReadonly")}</option>
-                </select>
-                <button type="button" class="btn btn-sm" onClick={() => navigateTab("spaces")}>
-                  <Icon name="radar" size={13} />
-                  <span>{t("btnQuickBootstrap")}</span>
-                </button>
-                <button type="button" class={`btn btn-soft btn-sm ${govBusy === "sleep" ? "is-loading" : ""}`} onClick={() => void runSleepCycle()}>
-                  <Icon name="moon" size={13} />
-                  <span>{t("btnQuickSleep")}</span>
-                </button>
-                <button type="button" class={`btn btn-sm ${govBusy === "antirot" ? "is-loading" : ""}`} onClick={() => void scanAntiRot()}>
-                  <Icon name="shield" size={13} />
-                  <span>{t("btnScanAntiRot")}</span>
-                </button>
-                <button
-                  type="button"
-                  class={`btn btn-sm ${govBusy === "refresh" ? "is-loading" : ""}`}
-                  onClick={async () => {
-                    setGovBusy("refresh");
-                    try {
-                      await refreshDashboard(undefined, true);
-                      showToast(t("toastRefreshed"));
-                    } catch (err) {
-                      showToast(String(err), true);
-                    } finally {
-                      setGovBusy("");
-                    }
-                  }}
-                >
-                  <Icon name="refresh" size={13} />
-                  <span>{t("btnRefresh")}</span>
-                </button>
-              </div>
-            </div>
-          </div>
+          <GovBar
+            data={data}
+            t={t}
+            connState={connState}
+            scopeName={scopeName}
+            activeSpaceName={activeSpace?.name}
+            curPolicy={curPolicy}
+            attentionCount={attentionCount}
+            govBusy={govBusy}
+            onToggleNav={() => setNavOpen((v) => !v)}
+            onReconnect={() => {
+              setConnState("reconnecting");
+              reconnectTriggerRef.current?.();
+              void refreshDashboard(undefined, true).catch((err) => showToast(String(err), true));
+            }}
+            onOpenVersions={() => setVersionOpen(true)}
+            onOpenSync={() => navigateTab("sync")}
+            onPolicyChange={async (nextPolicy) => {
+              try {
+                await callServer("memloom_app_settings_update", { writePolicy: nextPolicy });
+                await refreshDashboard(undefined, true);
+              } catch (err) {
+                showToast(String(err), true);
+              }
+            }}
+            onRunSleep={() => void runSleepCycle()}
+            onScanAntiRot={() => void scanAntiRot()}
+            onRefresh={async () => {
+              setGovBusy("refresh");
+              try {
+                await refreshDashboard(undefined, true);
+                showToast(t("toastRefreshed"));
+              } catch (err) {
+                showToast(String(err), true);
+              } finally {
+                setGovBusy("");
+              }
+            }}
+          />
         )}
 
-        {data && (data.antiRotAlerts?.length ?? 0) > 0 && (() => {
-          const alerts = data.antiRotAlerts!;
-          const healableCount = alerts.filter((a) => Object.keys(a.suggestedAnchors || {}).length > 0).length;
-          const staleCount = alerts.filter((a) => a.rotStatus === "suspect_stale").length;
-          return (
-            <div class="antirot-bar-wrap">
-              {alertsCollapsed ? (
-                <div class="antirot-collapsed">
-                  <span class="chip chip-danger">
-                    <Icon name="alert" size={12} />
-                    <span>{t("antiRotAlertTitle", { count: alerts.length })}</span>
-                  </span>
-                  <div class="row">
-                    {healableCount > 0 && (
-                      <button
-                        type="button"
-                        class={`btn btn-primary btn-sm ${govBusy === "heal_all" ? "is-loading" : ""}`}
-                        onClick={async () => {
-                          setGovBusy("heal_all");
-                          try {
-                            const rep = await callServer("memloom_anti_rot", {
-                              op: "heal_all",
-                              spaceId: spaceFilter || undefined,
-                            });
-                            showToast(t("toastHealedAll", { count: String(rep.healedCount ?? healableCount) }));
-                            await refreshDashboard(undefined, true);
-                          } catch (err) {
-                            showToast(String(err), true);
-                          } finally {
-                            setGovBusy("");
-                          }
-                        }}
-                      >
-                        <Icon name="sparkles" size={12} />
-                        <span>{t("btnHealAll", { count: healableCount })}</span>
-                      </button>
-                    )}
-                    {staleCount > 0 && (
-                      <button
-                        type="button"
-                        class={`btn btn-sm ${govBusy === "ack_all" ? "is-loading" : ""}`}
-                        onClick={async () => {
-                          setGovBusy("ack_all");
-                          try {
-                            const rep = await callServer("memloom_anti_rot", {
-                              op: "ack_all",
-                              spaceId: spaceFilter || undefined,
-                            });
-                            showToast(t("toastAckedAll", { count: String(rep.acknowledgedCount ?? staleCount) }));
-                            await refreshDashboard(undefined, true);
-                          } catch (err) {
-                            showToast(String(err), true);
-                          } finally {
-                            setGovBusy("");
-                          }
-                        }}
-                      >
-                        <Icon name="check" size={12} />
-                        <span>{t("btnAckAll", { count: staleCount })}</span>
-                      </button>
-                    )}
-                    <button type="button" class="btn btn-sm" onClick={() => setAlertsCollapsed(false)}>
-                      {t("btnExpandAlerts", { count: alerts.length })}
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div class="antirot-bar">
-                  <div class="row" style={{ justifyContent: "space-between", marginBottom: "6px", flexWrap: "wrap", gap: "8px" }}>
-                    <div class="row" style={{ flexWrap: "wrap" }}>
-                      <span class="chip chip-danger"><Icon name="alert" size={12} /> <span>{t("antiRotAlertTitle", { count: alerts.length })}</span></span>
-                      <span style={{ fontSize: "12px", color: "var(--ink-2)" }}>{t("antiRotAlertDesc")}</span>
-                    </div>
-                    <div class="row">
-                      {healableCount > 0 && (
-                        <button
-                          type="button"
-                          class={`btn btn-primary btn-sm ${govBusy === "heal_all" ? "is-loading" : ""}`}
-                          onClick={async () => {
-                            setGovBusy("heal_all");
-                            try {
-                              const rep = await callServer("memloom_anti_rot", {
-                                op: "heal_all",
-                                spaceId: spaceFilter || undefined,
-                              });
-                              showToast(t("toastHealedAll", { count: String(rep.healedCount ?? healableCount) }));
-                              await refreshDashboard(undefined, true);
-                            } catch (err) {
-                              showToast(String(err), true);
-                            } finally {
-                              setGovBusy("");
-                            }
-                          }}
-                        >
-                          <Icon name="sparkles" size={12} />
-                          <span>{t("btnHealAll", { count: healableCount })}</span>
-                        </button>
-                      )}
-                      {staleCount > 0 && (
-                        <button
-                          type="button"
-                          class={`btn btn-sm ${govBusy === "ack_all" ? "is-loading" : ""}`}
-                          onClick={async () => {
-                            setGovBusy("ack_all");
-                            try {
-                              const rep = await callServer("memloom_anti_rot", {
-                                op: "ack_all",
-                                spaceId: spaceFilter || undefined,
-                              });
-                              showToast(t("toastAckedAll", { count: String(rep.acknowledgedCount ?? staleCount) }));
-                              await refreshDashboard(undefined, true);
-                            } catch (err) {
-                              showToast(String(err), true);
-                            } finally {
-                              setGovBusy("");
-                            }
-                          }}
-                        >
-                          <Icon name="check" size={12} />
-                          <span>{t("btnAckAll", { count: staleCount })}</span>
-                        </button>
-                      )}
-                      <button type="button" class="btn btn-sm" onClick={() => setAlertsCollapsed(true)}>
-                        {t("btnCollapseAlerts")}
-                      </button>
-                    </div>
-                  </div>
-                  <div class="antirot-list">
-                    {alerts.slice(0, 6).map((a) => (
-                      <div key={a.id} class="antirot-item">
-                        <div class="row" style={{ minWidth: 0, flex: 1, overflow: "hidden" }}>
-                          <span class="chip chip-danger">{tAntiRotStatus(t, a.rotStatus)}</span>
-                          <span class="mono">{a.brokenAnchors.join(", ") || a.brokenSymbols?.join(", ") || a.id}</span>
-                          <span style={{ fontSize: "12px", color: "var(--ink-2)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                            {a.rotReason || a.title}
-                          </span>
-                        </div>
-                        <div class="row" style={{ flexShrink: 0 }}>
-                          {Object.keys(a.suggestedAnchors || {}).length > 0 && (
-                            <button
-                              type="button"
-                              class="btn btn-primary btn-sm"
-                              onClick={async () => {
-                                try {
-                                  await callServer("memloom_anti_rot", { op: "heal", recordKind: a.recordKind, id: a.id });
-                                  showToast(t("toastHealed"));
-                                  await refreshDashboard(undefined, true);
-                                } catch (err) {
-                                  showToast(String(err), true);
-                                }
-                              }}
-                            >
-                              <Icon name="sparkles" size={12} />
-                              <span>{t("btnSelfHeal")}</span>
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            class="btn btn-sm"
-                            onClick={async () => {
-                              try {
-                                await callServer("memloom_anti_rot", { op: "ack", recordKind: a.recordKind, id: a.id });
-                                showToast(t("toastAcked"));
-                                await refreshDashboard(undefined, true);
-                              } catch (err) {
-                                showToast(String(err), true);
-                              }
-                            }}
-                          >
-                            <Icon name="check" size={12} />
-                            <span>{t("btnAckFresh")}</span>
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                    {alerts.length > 6 && (
-                      <div class="mono" style={{ fontSize: "11px", color: "var(--ink-3)", padding: "2px 4px" }}>
-                        {t("antiRotMoreAlerts", { count: alerts.length - 6 })}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-          );
-        })()}
+        {data && (data.antiRotAlerts?.length ?? 0) > 0 && (
+          <AntiRotBanner
+            alerts={data.antiRotAlerts!}
+            t={t}
+            spaceFilter={spaceFilter}
+            collapsed={alertsCollapsed}
+            govBusy={govBusy}
+            onSetBusy={setGovBusy}
+            onSetCollapsed={setAlertsCollapsed}
+            onRefresh={() => refreshDashboard(undefined, true)}
+            onToast={showToast}
+          />
+        )}
 
         <div class="stage-body">
           {!data ? (

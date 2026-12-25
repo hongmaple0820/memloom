@@ -275,7 +275,6 @@ export function CompositionView(props: {
         <div class="page-head">
           <div>
             <h1>{t("compTitle")}</h1>
-            <p>{t("compSub")}</p>
           </div>
           <div class="head-actions">
             <button type="button" class="btn btn-soft btn-sm" onClick={() => setDrawer("extensions")}>

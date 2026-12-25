@@ -83,7 +83,6 @@ export function SkillsView(props: {
         <div class="page-head">
           <div>
             <h1>{t("skillsTitle")}</h1>
-            <p>{t("skillsSub")}</p>
           </div>
           <div class="head-actions">
             <button

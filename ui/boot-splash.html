@@ -1,27 +1,25 @@
 <!-- Memloom Studio boot splash — single source, injected into every panel entry by scripts/build-ui.mjs & scripts/build-plugin.mjs -->
 <div id="memloom-boot" class="ml-boot" role="status" aria-live="polite" aria-busy="true"
      aria-label="Memloom Studio 正在载入 / Memloom Studio is loading">
-  <div class="ml-boot-aurora" aria-hidden="true">
-    <span class="ml-boot-orb ml-boot-orb-a"></span>
-    <span class="ml-boot-orb ml-boot-orb-b"></span>
-    <span class="ml-boot-grid"></span>
+  <div class="ml-boot-frame" aria-hidden="true">
+    <span class="ml-boot-corner tl"></span>
+    <span class="ml-boot-corner tr"></span>
+    <span class="ml-boot-corner bl"></span>
+    <span class="ml-boot-corner br"></span>
   </div>
 
   <div class="ml-boot-card">
     <div class="ml-boot-head">
       <div class="ml-boot-logo" aria-hidden="true">
         <span class="ml-boot-ring"></span>
-        <svg viewBox="0 0 28 28" width="34" height="34">
-          <defs>
-            <linearGradient id="ml-boot-s" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#0f766e" />
-              <stop offset="100%" stop-color="#4338ca" />
-            </linearGradient>
-          </defs>
-          <rect width="28" height="28" rx="8" fill="url(#ml-boot-s)" />
-          <path d="M6 9 C11 9, 11 14, 14 14 C17 14, 17 9, 22 9" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" />
-          <path d="M6 19 C11 19, 11 14, 14 14 C17 14, 17 19, 22 19" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" />
-          <circle cx="14" cy="14" r="2.6" fill="#5eead4" />
+        <svg viewBox="0 0 36 36" width="38" height="38" class="ml-boot-loom">
+          <rect x="2" y="2" width="32" height="32" rx="7" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.24" />
+          <line x1="11" y1="6" x2="11" y2="30" class="ml-warp" stroke="currentColor" stroke-width="1" opacity="0.2" />
+          <line x1="18" y1="6" x2="18" y2="30" class="ml-warp" stroke="currentColor" stroke-width="1" opacity="0.2" />
+          <line x1="25" y1="6" x2="25" y2="30" class="ml-warp" stroke="currentColor" stroke-width="1" opacity="0.2" />
+          <path d="M7 12 C13 12, 13 18, 18 18 C23 18, 23 12, 29 12" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linecap="round" class="ml-weft ml-weft-a" />
+          <path d="M7 24 C13 24, 13 18, 18 18 C23 18, 23 24, 29 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" class="ml-weft ml-weft-b" opacity="0.85" />
+          <circle cx="18" cy="18" r="2.6" fill="var(--brand)" class="ml-node" />
         </svg>
       </div>
       <div class="ml-boot-titles">
@@ -54,13 +52,13 @@
         <i class="ml-boot-bar-fill" id="ml-boot-fill"></i>
       </div>
       <div class="ml-boot-meta">
-        <span class="ml-boot-status" id="ml-boot-status" data-ml-boot="status">初始化记忆引擎…</span>
+        <span class="ml-boot-status" id="ml-boot-status" data-ml-boot="status">初始化记忆织机…</span>
         <span class="ml-boot-pct" id="ml-boot-pct">0%</span>
       </div>
     </div>
 
     <div class="ml-boot-foot">
-      <span class="ml-boot-hint" data-ml-boot="hint">首次启动稍慢，可随时跳过</span>
+      <span class="ml-boot-hint" data-ml-boot="hint">ESC 或点击跳过</span>
       <button id="ml-boot-skip" type="button" class="ml-boot-skip" data-ml-boot="skip"
               aria-label="跳过开机动画 / Skip boot animation">跳过</button>
     </div>

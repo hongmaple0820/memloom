@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { callServer, copyToClipboard, tEnum, type TranslatorFn } from "../api/client.js";
 import { Icon } from "../components/Icon.js";
 import { fmtDate, type DashboardPayload, type SearchHitItem } from "../../ui-helpers.js";
+import { OriginalHistoryTab } from "./OriginalHistoryTab.js";
 
 export function InspectorView(props: {
   data: DashboardPayload;
@@ -15,7 +16,7 @@ export function InspectorView(props: {
   const rq = (d.settings?.recallQuality ?? {}) as Record<string, unknown>;
   const curPolicy = String(rq.policy || "strict-v1");
 
-  const [subTab, setSubTab] = useState<"projection" | "feed" | "inbox">("projection");
+  const [subTab, setSubTab] = useState<"projection" | "feed" | "inbox" | "history">("projection");
   const [simQuery, setSimQuery] = useState(props.initialSimQuery || "");
   const [simBudget, setSimBudget] = useState(d.projectionPreview?.charBudget || 6500);
   const [simPromptMd, setSimPromptMd] = useState(d.projectionPreview?.renderedMarkdown || "");
@@ -74,7 +75,6 @@ export function InspectorView(props: {
         <div class="page-head">
           <div>
             <h1>{t("inspectorTitle")}</h1>
-            <p>{t("inspectorSub")}</p>
           </div>
         </div>
 
@@ -87,6 +87,9 @@ export function InspectorView(props: {
           </button>
           <button type="button" class={`sub-tab ${subTab === "inbox" ? "active" : ""}`} onClick={() => setSubTab("inbox")}>
             {t("subTabGateInbox")} ({d.inbox.length})
+          </button>
+          <button type="button" class={`sub-tab ${subTab === "history" ? "active" : ""}`} onClick={() => setSubTab("history")}>
+            {t("subTabOriginalHistory")}
           </button>
         </div>
       </div>
@@ -623,6 +626,9 @@ export function InspectorView(props: {
               )}
             </div>
           </div>
+        )}
+        {subTab === "history" && (
+          <OriginalHistoryTab data={d} t={t} onToast={props.onToast} />
         )}
       </div>
     </div>

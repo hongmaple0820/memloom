@@ -63,7 +63,6 @@ export function SpacesView(props: {
         <div class="page-head">
           <div>
             <h1>{t("spacesTitle")}</h1>
-            <p>{t("spacesSub")}</p>
           </div>
           <div class="head-actions">
             <button

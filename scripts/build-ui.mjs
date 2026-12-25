@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,11 +9,19 @@ const rootDir = path.resolve(__dirname, "..");
 const uiDir = path.join(rootDir, "ui");
 const outDir = path.join(rootDir, "dist", "ui");
 
+function sha256Hex(buf) {
+  return crypto.createHash("sha256").update(buf).digest("hex");
+}
+
 async function buildUi() {
+  const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, "package.json"), "utf8"));
   const result = await esbuild.build({
     entryPoints: [path.join(uiDir, "src", "main.tsx")],
     bundle: true,
     minify: true,
+    sourcemap: false,
+    legalComments: "none",
+    drop: ["debugger"],
     format: "iife",
     target: ["es2022"],
     platform: "browser",
@@ -49,8 +58,24 @@ async function buildUi() {
   fs.writeFileSync(path.join(outDir, "workbench.css"), cssCode, "utf8");
   fs.writeFileSync(path.join(outDir, "workbench.js"), jsCode, "utf8");
 
+  // Remove any stale sourcemaps and emit SHA-256 integrity manifest for tamper detection.
+  for (const name of fs.readdirSync(outDir)) {
+    if (name.endsWith(".map")) fs.unlinkSync(path.join(outDir, name));
+  }
+  const files = {};
+  for (const fileName of ["workbench.html", "workbench.css", "workbench.js"]) {
+    const buf = fs.readFileSync(path.join(outDir, fileName));
+    files[fileName] = { bytes: buf.byteLength, sha256: sha256Hex(buf) };
+  }
+  const integrity = {
+    version: pkg.version || "5.1.0",
+    algorithm: "sha256",
+    files,
+  };
+  fs.writeFileSync(path.join(outDir, "integrity.json"), `${JSON.stringify(integrity, null, 2)}\n`, "utf8");
+
   const kb = (Buffer.byteLength(finalHtml, "utf8") / 1024).toFixed(1);
-  console.log(`Built MCP App bundle: ${outPath} (${kb} KiB)`);
+  console.log(`Built MCP App bundle: ${outPath} (${kb} KiB) + integrity.json`);
 }
 
 buildUi().catch((err) => {

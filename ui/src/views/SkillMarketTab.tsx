@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { callServer, type TranslatorFn } from "../api/client.js";
+import { ConfirmButton } from "../components/ConfirmButton.js";
 import { Drawer } from "../components/Drawer.js";
 import { Icon } from "../components/Icon.js";
 import { Switch } from "../components/Switch.js";
@@ -807,21 +808,23 @@ export function SkillMarketTab(props: {
                     }}
                   />
                   {!src.builtin && (
-                    <button
-                      type="button"
-                      class="btn btn-sm"
-                      onClick={async () => {
-                        const res = await callServer("memloom_app_skill_action", {
-                          op: "market_remove_source",
-                          id: src.id,
-                        });
-                        if (Array.isArray(res.sources)) setSources(res.sources as typeof sources);
-                        cacheRef.current.clear();
-                        await runSearch(query, category, 1, stateFilter, sortBy, true);
+                    <ConfirmButton
+                      label={t("btnRemoveSource")}
+                      t={t}
+                      onConfirm={async () => {
+                        try {
+                          const res = await callServer("memloom_app_skill_action", {
+                            op: "market_remove_source",
+                            id: src.id,
+                          });
+                          if (Array.isArray(res.sources)) setSources(res.sources as typeof sources);
+                          cacheRef.current.clear();
+                          await runSearch(query, category, 1, stateFilter, sortBy, true);
+                        } catch (err) {
+                          props.onToast(String(err), true);
+                        }
                       }}
-                    >
-                      {t("btnRemoveSource")}
-                    </button>
+                    />
                   )}
                 </div>
               </div>
