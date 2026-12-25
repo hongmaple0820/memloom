@@ -9,6 +9,17 @@ English | [简体中文](../README.md)
 > **Changelog:** [CHANGELOG.md](../CHANGELOG.md) · [primary #changelog](https://memloom.hongmaple.top/#changelog) · **Roadmap:** [ROADMAP.md](../ROADMAP.md) · [primary #roadmap](https://memloom.hongmaple.top/#roadmap)
 > **Tutorials:** [TUTORIALS.md](../TUTORIALS.md) · [primary #learn](https://memloom.hongmaple.top/#learn) · **FAQ:** [FAQ.md](../FAQ.md) · [primary #faq](https://memloom.hongmaple.top/#faq) · **Docs & guestbook:** [primary #guestbook](https://memloom.hongmaple.top/#guestbook)
 
+[![License](https://img.shields.io/badge/License-Community%20v2.0-10b981.svg)](../LICENSE)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22-339933.svg)](https://nodejs.org/)
+[![Stars](https://img.shields.io/github/stars/hongmaple0820/memloom?style=flat&logo=github&label=Stars)](https://github.com/hongmaple0820/memloom/stargazers)
+[![Star](https://img.shields.io/badge/Star-Support%20the%20project-f59e0b.svg)](https://github.com/hongmaple0820/memloom/stargazers)
+
+> **⭐ If Memloom remembers what you would have forgotten, please Star the repo — [one click on GitHub](https://github.com/hongmaple0820/memloom/stargazers) helps more developers find it and keeps maintenance going.**
+>
+> **Why it's worth a Star:** ① **More developers find it** — GitHub search and recommendations weigh Stars, so one click helps the next person who needs it; ② **It tells the author to keep going** — Stars are the clearest "this is useful" signal, and new features follow real needs (public [Roadmap](../ROADMAP.md)); ③ **Free, and unlocks nothing** — starring costs nothing and unlocks nothing; it is simply a nod that this is worth continuing.
+>
+> **Three things to do after starring:** click **Watch → Custom → Releases only** to follow releases (or bookmark [CHANGELOG.md](../CHANGELOG.md)) · pick a `good first issue` in [Issues](https://github.com/hongmaple0820/memloom/issues?q=is%3Aissue+label%3A%22good+first+issue%22) or [open an issue](https://github.com/hongmaple0820/memloom/issues/new) with your need · share the [live docs](https://memloom.hongmaple.top/) with your team.
+
 **Patron of this release:** [OpenDesign](https://go.open-design.ai/?utm_source=affiliate&utm_medium=creator&utm_campaign=affiliate_evergreen&utm_content=aff_097&ref=899f3749b63f4190961a5d37396e860a) — design work for the coding agent you already run (20+ agents · 150+ design systems · Apache-2.0 · free desktop app). A tool the maintainer uses; see [why it is listed and how affiliate links work](https://memloom.hongmaple.top/#patrons).
 
 ## Visual Tour of Memloom Studio v5.8

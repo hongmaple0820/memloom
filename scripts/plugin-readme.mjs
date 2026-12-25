@@ -721,6 +721,7 @@ function faqList(lang, version, platform) {
 
 function heroBadges(platform, version, lang) {
   const enc = (s) => encodeURIComponent(s).replace(/-/g, "--");
+  const starBadge = `[![GitHub Stars](https://img.shields.io/github/stars/${REPO_SLUG}?style=social)](${REPO_URL}/stargazers)`;
   const versionBadge = `[![Version](https://img.shields.io/badge/version-${version}-2563eb)](${REPO_URL}/releases)`;
   const nodeBadge = `[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-3c873a)](https://nodejs.org/)`;
   const licenseBadge = `[![License](https://img.shields.io/badge/license-Memloom%20Community%20License%20v2.0-f59e0b)](LICENSE)`;
@@ -728,7 +729,7 @@ function heroBadges(platform, version, lang) {
   const npmBadge = platform.pkgName
     ? `[![npm](https://img.shields.io/npm/v/${platform.pkgName}?color=cb3837)](https://www.npmjs.com/package/${platform.pkgName})`
     : "";
-  return [versionBadge, nodeBadge, licenseBadge, platformBadge, npmBadge].filter(Boolean).join(" ");
+  return [starBadge, versionBadge, nodeBadge, licenseBadge, platformBadge, npmBadge].filter(Boolean).join(" ");
 }
 
 function authorSection(lang, version) {
@@ -773,17 +774,45 @@ function authorSection(lang, version) {
 
 function starSection(lang) {
   if (lang === "en") {
-    return `## ⭐ A small ask
+    return `## ⭐ Star
 
-If Memloom saves you time, consider giving the [GitHub repository](${REPO_URL}) a **⭐ Star**. It helps more agent users discover the project — and it is completely optional. Using Memloom is already the best support.
+**If Memloom saves you time, a Star means a lot** — [click Star on GitHub](${REPO_URL}/stargazers). Every Star helps more agent users discover the project and tells us what to keep building. Starring is free and unlocks nothing extra.
 
-[![GitHub](https://img.shields.io/badge/GitHub-hongmaple0820%2Fmemloom-181717?logo=github)](${REPO_URL})`;
+Why developers star it:
+
+- **Zero-SQLite, local-first memory OS** — tiered memory, knowledge vault, eval-gated skills and E2EE sync, running entirely on your machine with no API key required.
+- **One vault, many hosts** — the same memory works across Antigravity, Claude Code, Codex, DSH, CodeBuddy, ZCode, OpenCode, Magpie and Orca.
+- **Actively maintained** — releases ship against a public roadmap and changelog, with data-preserving uninstall.
+
+After starring, three small things you can do next:
+
+1. **Pick up something to work on** — filter [open issues by \`good first issue\`](${REPO_URL}/issues?q=is%3Aissue+label%3A%22good+first+issue%22), or [open an issue](${REPO_URL}/issues/new) with a use case you want supported; real usage shapes the next release.
+2. **Follow new releases** — choose **Watch → Custom → Releases only** on the repository, or bookmark the [changelog](${REPO_URL}/blob/main/CHANGELOG.md); new versions land there first.
+3. **Pass the support on** — send the [live docs](${SITE_URL}) to a teammate or your group chat; the [community section](${SITE_URL}#community) lists author channels and voluntary sponsorship options — always optional and never changes the license.
+
+> Thank you for using Memloom — every Star, issue and idea counts.
+
+[![GitHub Stars](https://img.shields.io/github/stars/${REPO_SLUG}?style=social)](${REPO_URL}/stargazers)`;
   }
-  return `## ⭐ 一个小小的请求
+  return `## ⭐ Star
 
-如果 Memloom 帮你省了时间，欢迎给 [GitHub 仓库](${REPO_URL}) 点个 **⭐ Star**，让更多 Agent 用户发现它 —— 完全自愿，不点也没关系，用得顺手就是最好的支持。
+**如果 Memloom 帮你省了时间，欢迎点个 Star** —— [在 GitHub 一键 Star](${REPO_URL}/stargazers)。每个 Star 都会让更多 Agent 用户发现它，也是我们继续迭代的最直接信号。Star 免费，且不解锁任何功能。
 
-[![GitHub](https://img.shields.io/badge/GitHub-hongmaple0820%2Fmemloom-181717?logo=github)](${REPO_URL})`;
+为什么值得点一个 Star：
+
+- **零 SQLite 的本地优先记忆 OS** —— 分层记忆、知识档案、Eval 门控技能与端到端加密同步，全部在本机运行，无需任何 API Key。
+- **一个记忆库，多个宿主** —— 同一份记忆可在 Antigravity、Claude Code、Codex、DSH、CodeBuddy、ZCode、OpenCode、Magpie 与 Orca 之间共享。
+- **持续维护** —— 按公开路线图与更新日志发版，卸载默认 100% 保留个人数据。
+
+点完 Star 后，还有三件小事可以顺手做：
+
+1. **认领一件事做** —— 筛选 [\`good first issue\` 开放 Issue](${REPO_URL}/issues?q=is%3Aissue+label%3A%22good+first+issue%22)，或 [新开 Issue](${REPO_URL}/issues/new) 提你想要的使用场景；真实需求决定下一个版本。
+2. **跟进新版本** —— 在仓库选择 **Watch → Custom → Releases only**，或收藏 [更新日志](${REPO_URL}/blob/main/CHANGELOG.md)，新版本第一时间可见。
+3. **把帮助传下去** —— 把 [在线文档](${SITE_URL}) 转给同事或群聊；[社区章节](${SITE_URL}#community) 列出了作者渠道与自愿赞助方式 —— 完全可选，且不影响许可证。
+
+> 感谢使用 Memloom —— 每一个 Star、Issue 与想法都算数。
+
+[![GitHub Stars](https://img.shields.io/github/stars/${REPO_SLUG}?style=social)](${REPO_URL}/stargazers)`;
 }
 
 function licenseSection(lang) {

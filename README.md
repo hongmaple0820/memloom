@@ -9,6 +9,17 @@
 > **更新日志：** [CHANGELOG.md](CHANGELOG.md) · [主站 #changelog](https://memloom.hongmaple.top/#changelog) · **更新路线图：** [ROADMAP.md](ROADMAP.md) · [主站 #roadmap](https://memloom.hongmaple.top/#roadmap)
 > **教程：** [TUTORIALS.md](TUTORIALS.md) · [主站 #learn](https://memloom.hongmaple.top/#learn) · **常见问题：** [FAQ.md](FAQ.md) · [主站 #faq](https://memloom.hongmaple.top/#faq) · **站内文档 / 留言：** [主站 #guestbook](https://memloom.hongmaple.top/#guestbook)
 
+[![License](https://img.shields.io/badge/License-Community%20v2.0-10b981.svg)](LICENSE)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22-339933.svg)](https://nodejs.org/)
+[![Stars](https://img.shields.io/github/stars/hongmaple0820/memloom?style=flat&logo=github&label=Stars)](https://github.com/hongmaple0820/memloom/stargazers)
+[![Star](https://img.shields.io/badge/Star-Support%20the%20project-f59e0b.svg)](https://github.com/hongmaple0820/memloom/stargazers)
+
+> **⭐ 如果 Memloom 帮你记住了本来会忘的事，请去仓库点个 Star —— [在 GitHub 点一下](https://github.com/hongmaple0820/memloom/stargazers)，让更多开发者发现它，也是作者持续维护的最大动力。**
+>
+> **为什么值得 Star：** ① **让更多开发者搜到它** —— GitHub 搜索与推荐看 Star 数，一次点击会让下一个需要它的人更容易发现；② **告诉作者值得继续做** —— Star 是最直接的「有用」信号，新功能围绕真实需求迭代（[路线图](ROADMAP.md) 公开）；③ **免费且不解锁任何功能** —— 点 Star 不花钱，也不解锁任何东西，纯粹是一句「值得做下去」的认可。
+>
+> **Star 之后顺手三件事：** 在仓库点 **Watch → Custom → Releases only** 订阅新版本（或收藏 [CHANGELOG.md](CHANGELOG.md)）· 到 [Issues](https://github.com/hongmaple0820/memloom/issues?q=is%3Aissue+label%3A%22good+first+issue%22) 挑一个 `good first issue` 或[开一条 Issue](https://github.com/hongmaple0820/memloom/issues/new) 说需求 · 把[在线文档](https://memloom.hongmaple.top/)转给同事或群友。
+
 **本期赞助商：** [OpenDesign](https://go.open-design.ai/?utm_source=affiliate&utm_medium=creator&utm_campaign=affiliate_evergreen&utm_content=aff_097&ref=899f3749b63f4190961a5d37396e860a) —— 把设计稿交给已经在用的编码 Agent（20+ 宿主 · 150+ 开源设计系统 · Apache-2.0 · 桌面端免费）。作者自己在用的工具，[上榜原则与返佣说明](https://memloom.hongmaple.top/#patrons)。
 
 ## Memloom Studio v5.8 核心界面一览

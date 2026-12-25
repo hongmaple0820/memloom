@@ -306,14 +306,14 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "readme",
-      "hash": "4692b00ba1f6b0c1508c35035cffa1fa611d5b5c81485b6890d95bc32895ccc5",
+      "hash": "6fdfa02253b1e516a0d8480889b404e5557a04767a309e0af98e3a6348a9a667",
       "titleZh": "项目说明",
       "titleEn": "README",
       "sections": [
         {
           "heading": "Memloom v5.1.1 (Studio v5.8)",
           "headingIndex": 0,
-          "text": "English 简体中文 站点入口（双托管 · 内容同步） ：Cloudflare 主站 https://memloom.hongmaple.top/ · GitHub Pages 镜像 https://hongmaple0820.github.io/memloom/（任一不可达请切换另一处，文档与更新日志两站一致；官网页脚同样同时列出两个入口） 作者： 鸿枫 / hongmaple · 上游仓库： github.com/hongmaple0820/memloom 许可证： Memloom 社区许可协议 v2.0（使用发布的制品免费，含商业使用；源码商用需付费授权） 问题反馈： https://github.com/hongmaple0820/memloom/issues · 商业授权： 2496155694@qq.com 更新日志： CHANGELOG.md · 主站 #changelog · 更新路线图： ROADMAP.md · 主站 #roadmap 教程： TUTORIALS.md · 主站 #learn · 常见问题： FAQ.md · 主站 #faq · 站内文档 / 留言： 主站 #guestbook 本期赞助商： OpenDesign —— 把设计稿交给已经在用的编码 Agent（20+ 宿主 · 150+ 开源设计系统 · Apache-2.0 · 桌面端免费）。作者自己在用的工具，上榜原则与返佣说明。",
+          "text": "English 简体中文 站点入口（双托管 · 内容同步） ：Cloudflare 主站 https://memloom.hongmaple.top/ · GitHub Pages 镜像 https://hongmaple0820.github.io/memloom/（任一不可达请切换另一处，文档与更新日志两站一致；官网页脚同样同时列出两个入口） 作者： 鸿枫 / hongmaple · 上游仓库： github.com/hongmaple0820/memloom 许可证： Memloom 社区许可协议 v2.0（使用发布的制品免费，含商业使用；源码商用需付费授权） 问题反馈： https://github.com/hongmaple0820/memloom/issues · 商业授权： 2496155694@qq.com 更新日志： CHANGELOG.md · 主站 #changelog · 更新路线图： ROADMAP.md · 主站 #roadmap 教程： TUTORIALS.md · 主站 #learn · 常见问题： FAQ.md · 主站 #faq · 站内文档 / 留言： 主站 #guestbook ⭐ 如果 Memloom 帮你记住了本来会忘的事，请去仓库点个 Star —— 在 GitHub 点一下，让更多开发者发现它，也是作者持续维护的最大动力。 为什么值得 Star： ① 让更多开发者搜到它 —— GitHub 搜索与推荐看 Star 数，一次点击会让下一个需要它的人更容易发现；② 告诉作者值得继续做 —— Star 是最直接的「有用」信号，新功能围绕真实需求迭代（路线图 公开）；③ 免费且不解锁任何功能 —— 点 Star 不花钱，也不解锁任何东西，纯粹是一句「值得做下去」的认可。 Star 之后顺手三件事： 在仓库点 Watch → Custom → Releases only 订阅新版本（或收藏 CHANGELOG.md）· 到 Issues 挑一个 good first issue 或开一条 Issue 说需求 · 把在线文档转给同事或群友。 本期赞助商： OpenDesign —— 把设计稿交给已经在用的编码 Agent（20+ 宿主 · 150+ 开源设计系统 · Apache-2.0 · 桌面端免费）。作者自己在用的工具，上榜原则与返佣说明。",
           "platforms": [],
           "versions": [
             "5.1.1",
