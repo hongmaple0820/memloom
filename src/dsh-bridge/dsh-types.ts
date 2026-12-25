@@ -38,6 +38,8 @@ export interface DshBridgeConfig {
   vaultHome?: string;
   workspacePath?: string;
   registerTools?: boolean;
+  /** 是否通过 `agent/pre-step` 注入轮内自动召回（默认开启，显式传 false 关闭）。 */
+  perTurnRecall?: boolean;
 }
 
 export interface DshToolDefinition {
@@ -56,6 +58,26 @@ export interface DshToolsService {
   get?(name: string, scope?: unknown): unknown;
 }
 
+/** DSH `agent/pre-step` 消息中 Memloom 召回需要的字段子集（不耦合 DSH 内部类型）。 */
+export interface DshPreStepMessage {
+  id?: string;
+  role?: string;
+  content?: Array<{ type?: string; text?: string } & Record<string, unknown>>;
+  source?: { kind?: string; form?: string } & Record<string, unknown>;
+}
+
+export interface DshPreStepPayload {
+  agent?: { id?: string; session?: { id?: string } };
+  messages?: DshPreStepMessage[];
+  turn?: number;
+  step?: number;
+  signal?: AbortSignal;
+}
+
+export type DshPreStepDecision =
+  | { kind: "reject" }
+  | { kind: "enter"; messages: DshPreStepMessage[]; startsRequestSeries?: true };
+
 export interface DshHostContext {
   connection?: HostConnectionHandle;
   tools?: DshToolsService;
@@ -64,7 +86,8 @@ export interface DshHostContext {
   extend?(props: Record<string, unknown>): DshHostContext;
   inject?(deps: string[], callback: (ctx: DshHostContext) => unknown): unknown;
   effect?(callback: () => unknown, label?: string): unknown;
-  on?(event: "dispose", listener: () => void): unknown;
+  // Cordis 事件总线：除 dispose 外还要监听 agent/pre-step 等 waterfall 事件，因此放宽事件名与监听器签名
+  on?(event: string, listener: (...args: any[]) => unknown): unknown;
 }
 
 export interface DshClientContext {

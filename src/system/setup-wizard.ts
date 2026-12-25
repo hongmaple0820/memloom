@@ -7,6 +7,7 @@ import {
   type AgentConnectionResult,
   type SupportedAgentId,
 } from "../agents/connector.js";
+import { detectLocalEmbedding } from "../engine/embedding-detect.js";
 import { MemloomEngine } from "../index.js";
 import { inspectStorageScope, switchStorageScope, type StorageScopeKind } from "../store/storage-scope.js";
 import { ensureStudioServer } from "../web/studio-launcher.js";
@@ -546,6 +547,28 @@ export async function executeSetupPlan(
   const connectedAgents: AgentConnectionResult[] = [];
   const warnings: string[] = [];
   let antigravityPlugin: string | null = null;
+
+  // 语义通道默认启用：仅当用户未显式配置嵌入 provider 时探测本机 Ollama；
+  // 没装/未启动 Ollama 时静默跳过，不把探测失败变成 setup 噪音或错误。
+  try {
+    const currentSettings = engine.settings.get();
+    if (currentSettings.embedding.provider === "none") {
+      const detected = await detectLocalEmbedding({ endpoint: currentSettings.embedding.endpoint });
+      if (detected.available && detected.model) {
+        engine.settings.update({
+          embedding: {
+            ...currentSettings.embedding,
+            provider: "ollama",
+            endpoint: detected.endpoint,
+            model: detected.model,
+          },
+        });
+        warnings.push(`embedding: local Ollama detected, semantic embeddings enabled (${detected.model})`);
+      }
+    }
+  } catch {
+    // 探测或写设置失败不影响初始化主流程
+  }
 
   // 进度总数：每个选中宿主 1 步 + 运行时同步 1 步 + 可选 Studio 1 步
   const totalSteps = Math.max(1, plan.selectedAgents.length) + 1 + (plan.openStudio ? 1 : 0);

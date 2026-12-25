@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { MemloomEngine } from "../index.js";
+import { normalizeProjectKey } from "../config.js";
 import { createMemloomDispatcher, loadWorkbenchHtml, TOOLS, type MemloomToolDispatcher } from "../mcp/dispatcher.js";
 import { ensureStudioServer, normalizeStudioTab } from "../web/studio-launcher.js";
 import { injectDshBridgeMeta } from "./bridge-core.js";
@@ -7,6 +8,9 @@ import {
   DSH_MEMLOOM_CHANNEL,
   type DshBridgeConfig,
   type DshHostContext,
+  type DshPreStepDecision,
+  type DshPreStepMessage,
+  type DshPreStepPayload,
   type DshToolsService,
   type HostConnectionHandle,
 } from "./dsh-types.js";
@@ -238,6 +242,144 @@ export function registerDshMemloomTools(
   };
 }
 
+const PRE_STEP_RECALL_QUERY_LIMIT = 500;
+const PRE_STEP_RECALL_DEFAULT_BUDGET = 800;
+
+export interface DshPerTurnRecallOptions {
+  workspacePath?: string;
+  charBudget?: number;
+}
+
+/** 从 DSH 工作目录服务解析 Agent 当前工作目录；服务缺失或 ensure 失败时回退到配置路径。 */
+async function resolveDshWorkspace(
+  ctx: DshHostContext,
+  agent: DshPreStepPayload["agent"],
+  signal: AbortSignal | undefined,
+  fallback?: string,
+): Promise<string | undefined> {
+  try {
+    const service = ctx.get?.("workingDirectory") as
+      | { ensure?: (agent: unknown, signal?: AbortSignal) => unknown }
+      | undefined;
+    if (typeof service?.ensure === "function") {
+      const resolved = await service.ensure(agent, signal);
+      if (typeof resolved === "string" && resolved.trim()) return resolved;
+    }
+  } catch {
+    // 会话未就绪或步骤已取消时 ensure 会抛错，此时回退静态配置避免阻断模型步骤
+  }
+  return fallback;
+}
+
+/**
+ * 通过 DSH `agent/pre-step` waterfall 实现轮内自动召回：
+ * 每一步前用最后一条用户消息查询 Memloom，并把有界召回上下文追加为 recall 消息（不改 DSH 内核）。
+ * 返回幂等 disposer；宿主不支持该事件或监听器注册失败时为 no-op。
+ */
+export function registerDshPerTurnRecall(
+  ctx: DshHostContext,
+  engine: MemloomEngine,
+  options?: DshPerTurnRecallOptions,
+): () => void {
+  if (typeof ctx.on !== "function") return () => {};
+
+  const charBudget = options?.charBudget ?? PRE_STEP_RECALL_DEFAULT_BUDGET;
+
+  const buildRecallMessage = async (payload: DshPreStepPayload): Promise<DshPreStepMessage | undefined> => {
+    const messages = Array.isArray(payload.messages) ? payload.messages : [];
+    if (messages.length === 0) return undefined;
+
+    const last = messages[messages.length - 1];
+    const query = (Array.isArray(last?.content) ? last.content : [])
+      .filter((block) => block?.type === "text" && typeof block.text === "string")
+      .map((block) => block.text as string)
+      .join(" ")
+      .trim()
+      .slice(0, PRE_STEP_RECALL_QUERY_LIMIT);
+    if (!query) return undefined;
+
+    const agent = payload.agent;
+    const sessionId = String(agent?.id ?? agent?.session?.id ?? "");
+    const workspace = await resolveDshWorkspace(ctx, agent, payload.signal, options?.workspacePath);
+    const project = workspace ? normalizeProjectKey(workspace) : undefined;
+
+    // 先声明为局部变量再传入：p0-core 正在为 CompileViewOptions 增加 recallReason，
+    // 变量形式不触发“多余属性”检查，同时保留契约字段，待类型落地后自动受检。
+    const viewOptions = {
+      project,
+      workspacePath: workspace,
+      sessionId,
+      query,
+      recallReason: "turn",
+      charBudget,
+      maxRuntime: 3,
+      maxTasks: 0,
+      maxDocs: 1,
+      maxSessions: 0,
+    };
+    const view = engine.compileView(viewOptions);
+    const markdown = view.renderedMarkdown.trim();
+    const hitCount = view.runtimeFacts.length + view.relevantDocs.length;
+    // 编译器在零命中时仍会渲染固定标题与自动捕获引导语，这里只注入真正有召回内容的结果，避免污染提示词
+    if (!markdown || hitCount === 0) return undefined;
+
+    engine.audit.record({
+      operation: "compile_view",
+      targetSpace: project || "personal",
+      summary: `Per-turn recall (pre-step) injected ${view.runtimeFacts.length} facts & ${view.relevantDocs.length} docs`,
+      hitCount,
+      hitIds: [...view.runtimeFacts.map((f) => f.id), ...view.relevantDocs.map((d) => d.id)],
+      sourceAgent: "deepseek-harness",
+      sessionId,
+      channel: "dsh-native",
+      ok: true,
+    });
+
+    return {
+      id: crypto.randomUUID(),
+      role: "user",
+      content: [{ type: "text", text: `## Memloom recall (auto)\n${markdown.slice(0, charBudget)}` }],
+      source: { kind: "memloom", form: "recall" },
+    };
+  };
+
+  const handler = async (
+    payload: DshPreStepPayload,
+    next: () => Promise<DshPreStepDecision>,
+  ): Promise<DshPreStepDecision> => {
+    let ours: DshPreStepMessage | undefined;
+    try {
+      ours = await buildRecallMessage(payload);
+    } catch {
+      // 召回只是增强而非门禁：编译/审计异常只丢弃本次注入，下游 next 必须照常执行且只执行一次
+      ours = undefined;
+    }
+    const downstream = await next();
+    if (!ours || downstream.kind !== "enter") return downstream;
+    return { ...downstream, messages: [...downstream.messages, ours] };
+  };
+
+  let disposeListener: (() => void) | undefined;
+  try {
+    const registered = ctx.on("agent/pre-step", handler);
+    if (typeof registered === "function") disposeListener = registered as () => void;
+  } catch {
+    // 旧宿主可能不认识该事件名；注册失败时保持 no-op，插件其余能力不受影响
+    return () => {};
+  }
+
+  let disposed = false;
+  return () => {
+    if (disposed) return;
+    disposed = true;
+    try {
+      disposeListener?.();
+    } catch {
+      // Cordis 可能已随插件卸载自动清理监听器，重复释放忽略即可
+    }
+  };
+}
+
 /**
  * Cordis 后端入口：挂载 `/memloom-studio` RPC 桥接与核心记忆工具，并在插件卸载时自动清理队列与句柄。
  */
@@ -261,6 +403,14 @@ export function apply(ctx: DshHostContext, config?: DshBridgeConfig): void {
   ctx.on?.("dispose", () => {
     sharedEngine.queue.stop();
   });
+
+  if (config?.perTurnRecall !== false) {
+    const disposeRecall = registerDshPerTurnRecall(ctx, sharedEngine, {
+      workspacePath: config?.workspacePath,
+    });
+    // 显式挂到 dispose：即便宿主不会自动回收监听器，卸载时也不会泄漏 pre-step 回调
+    ctx.on?.("dispose", disposeRecall);
+  }
 
   const attachConnection = (connection: HostConnectionHandle | undefined, targetCtx: DshHostContext) => {
     if (!connection) return;

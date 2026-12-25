@@ -138,7 +138,7 @@ import {
   type MnemonPackScope,
 } from "./sync/mnemon-pack.js";
 import { ReviewLedgerStore, type ReviewPlanOperation, type ReviewPlanRecord } from "./sync/review-ledger.js";
-import type { AuditChannel, DetectedAgent, FactKind, InboxRecord, MemoryTier, RuntimeMemoryEntry, VaultPaths } from "./types.js";
+import type { AuditChannel, DetectedAgent, FactKind, InboxRecord, MemoryTier, RuntimeMemoryEntry, SearchResultKind, VaultPaths } from "./types.js";
 
 export * from "./types.js";
 export * from "./config.js";
@@ -931,6 +931,41 @@ export class MemloomEngine {
     }
 
     return { ...fb, planId };
+  }
+
+  /**
+   * 记录召回后被真正采纳的记忆（正向闭环信号）：只对存在的 runtime 事实或 document 计数并写审计。
+   */
+  recordMemoryAdoption(ids: string[], evidence?: string): { adopted: number } {
+    const seen = new Set<string>();
+    const adoptedEntries: Array<{ id: string; kind: SearchResultKind; spaceId: string }> = [];
+    for (const rawId of ids) {
+      const id = typeof rawId === "string" ? rawId.trim() : "";
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      const fact = this.runtime.get(id);
+      if (fact) {
+        this.search.recordAdoption("runtime", id);
+        adoptedEntries.push({ id, kind: "runtime", spaceId: fact.spaceId || fact.project || "personal" });
+        continue;
+      }
+      const doc = this.docs.get(id);
+      if (doc) {
+        this.search.recordAdoption("document", id);
+        adoptedEntries.push({ id, kind: "document", spaceId: doc.spaceId || doc.project || "personal" });
+      }
+    }
+    const evidenceText = evidence?.trim();
+    const evidenceNote = evidenceText ? `; evidence: ${evidenceText.slice(0, 160)}` : "";
+    this.audit.record({
+      operation: "memory_adoption",
+      targetSpace: adoptedEntries[0]?.spaceId || "personal",
+      hitIds: adoptedEntries.map((e) => e.id),
+      summary: `Adopted ${adoptedEntries.length} memory item(s) via positive recall signal${evidenceNote}`,
+      sourceAgent: "memloom-adoption",
+      ok: true,
+    });
+    return { adopted: adoptedEntries.length };
   }
 
   async detectContradictions(

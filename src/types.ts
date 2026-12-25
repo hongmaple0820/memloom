@@ -428,6 +428,7 @@ export interface CompiledContextView {
   project?: string;
   workspacePath?: string;
   gitBranch?: string;
+  recallReason?: string;
   mainStrategy?: MainStrategyId;
   snapshotFrozen?: boolean;
   driftedExcludedCount?: number;
@@ -476,6 +477,7 @@ export interface MemoryReceipt {
     | "sync"
     | "anti_rot"
     | "negative_feedback"
+    | "memory_adoption"
     | "auto_sync"
     | "auto_update"
     | "contradiction"

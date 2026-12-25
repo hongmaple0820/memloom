@@ -8,6 +8,7 @@ import {
   type BlockedMemoryCandidate,
 } from "../engine/extractor.js";
 import { lexicalSearchTokens } from "../store/search.js";
+import type { MemoryReceipt } from "../types.js";
 
 export type HookAgentId = "antigravity" | "claude-code" | "codex" | "cursor" | "gemini-cli" | "codebuddy" | "workbuddy";
 
@@ -38,10 +39,46 @@ export interface ParsedTranscriptDigest {
   userSnippets: string[];
   assistantSnippets: string[];
   touchedFiles: string[];
+  /** 窗口内实际读取的非空行数（上限 600） */
+  coverageLines?: number;
+  segments?: TranscriptSegmentDigest[];
+}
+
+export interface TranscriptSnippetHighlight {
+  role: "user" | "assistant";
+  text: string;
+}
+
+export interface TranscriptSegmentDigest {
+  index: number;
+  /** 1-based 行号，相对于本次读取的尾部窗口（最多 600 行） */
+  startLine: number;
+  endLine: number;
+  hasSubstantiveContent: boolean;
+  userCount: number;
+  assistantCount: number;
+  /** 段内关键词锚点：即使该段摘要被尾部上限挤出，也能保留早段关键词 */
+  keywords: string[];
+  /** 被摘要上限挤出、但值得进入 Stop 规则抽取的早段高信号摘要 */
+  highlights: TranscriptSnippetHighlight[];
 }
 
 const CORRECTION_INTENT_RE =
   /(?:不对|错了|不是这样|过时了|不要按之前|别再用|已经改了|早就不是|actually no|that's wrong|that is wrong|outdated|stop using|no longer use)/i;
+
+const TRANSCRIPT_WINDOW_LINES = 600;
+const TRANSCRIPT_SEGMENT_LINES = 40;
+const MAX_USER_SNIPPETS = 12;
+const MAX_ASSISTANT_SNIPPETS = 6;
+const MAX_TOUCHED_FILES = 12;
+const MAX_SEGMENT_KEYWORDS = 24;
+const MAX_SEGMENT_HIGHLIGHTS = 4;
+const MIN_SUBSTANTIVE_CHARS = 8;
+const MAX_SEGMENT_TOKEN_CHARS = 4000;
+const TOUCHED_FILE_RE = /\b(?:src|ui|scripts|test|plugin|docs)\/[a-zA-Z0-9_./-]+\.[a-z]{2,5}\b/g;
+// 与 extractor 规则同向的轻量信号：只用于在摘要被上限挤出时挑出值得保留的早段句子
+const DURABLE_SIGNAL_RE =
+  /(?:最终决定|架构决策|确定采用|技术选型|统一采用|偏好|习惯|喜欢用|倾向于|以后都用|踩坑|根因|严禁|避免再次|待办|后续需要|下一步|TODO|Next step|decided to|decision:|architecture choice|standardized on|pitfall|gotcha|root cause|always use|never use|prefer)/i;
 
 export function normalizeHookAgentId(raw?: string): HookAgentId {
   const clean = (raw || "").trim().toLowerCase();
@@ -91,47 +128,133 @@ function extractTextFromMessageContent(raw: unknown): string {
   return "";
 }
 
-export function parseTranscriptDigest(transcriptPath?: string): ParsedTranscriptDigest {
-  const userSnippets: string[] = [];
-  const assistantSnippets: string[] = [];
-  const touchedFiles = new Set<string>();
+interface TranscriptSnippetRecord {
+  role: "user" | "assistant";
+  text: string;
+  segmentIndex: number;
+  segmentOffset: number;
+}
 
-  if (!transcriptPath || !fs.existsSync(transcriptPath)) {
-    return { userSnippets, assistantSnippets, touchedFiles: [] };
+export function parseTranscriptDigest(transcriptPath?: string): ParsedTranscriptDigest {
+  const empty: ParsedTranscriptDigest = {
+    userSnippets: [],
+    assistantSnippets: [],
+    touchedFiles: [],
+    coverageLines: 0,
+    segments: [],
+  };
+  if (!transcriptPath || !fs.existsSync(transcriptPath)) return empty;
+
+  let lines: string[];
+  try {
+    // 只 split 一次，后续分段扫描复用同一数组，避免长 transcript 上重复全文切分
+    lines = fs.readFileSync(transcriptPath, "utf8").split(/\r?\n/).filter(Boolean).slice(-TRANSCRIPT_WINDOW_LINES);
+  } catch {
+    return empty;
   }
 
-  try {
-    const raw = fs.readFileSync(transcriptPath, "utf8");
-    const lines = raw.split(/\r?\n/).filter(Boolean).slice(-40);
-    for (const line of lines) {
+  const allSnippets: TranscriptSnippetRecord[] = [];
+  const touchedSeen = new Set<string>();
+  const touchedOrder: string[] = [];
+  const segments: TranscriptSegmentDigest[] = [];
+
+  for (let segStart = 0; segStart < lines.length; segStart += TRANSCRIPT_SEGMENT_LINES) {
+    const segEnd = Math.min(segStart + TRANSCRIPT_SEGMENT_LINES, lines.length);
+    const segmentIndex = segments.length;
+    let userCount = 0;
+    let assistantCount = 0;
+    let hasSubstantiveContent = false;
+    const segmentTexts: string[] = [];
+
+    for (let i = segStart; i < segEnd; i++) {
+      const line = lines[i]!;
+      let obj: Record<string, unknown>;
       try {
-        const obj = JSON.parse(line) as Record<string, unknown>;
-        const content =
-          extractTextFromMessageContent(obj.content) ||
-          extractTextFromMessageContent(obj.message) ||
-          extractTextFromMessageContent(obj.text);
-        const type = String(obj.type || obj.role || "").toLowerCase();
-        if (type.includes("user") && content) {
-          const cleaned = content.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-          if (cleaned) userSnippets.push(cleaned.slice(0, 500));
-        } else if ((type.includes("planner") || type.includes("assistant") || type.includes("model")) && content) {
-          assistantSnippets.push(content.slice(0, 700));
-        }
-        const fileMatches =
-          content.match(/\b(?:src|ui|scripts|test|plugin|docs)\/[a-zA-Z0-9_./-]+\.[a-z]{2,5}\b/g) ?? [];
-        for (const fm of fileMatches.slice(0, 12)) touchedFiles.add(fm);
+        const parsed: unknown = JSON.parse(line);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) continue;
+        obj = parsed as Record<string, unknown>;
       } catch {
-        // ignore non-JSON line
+        continue; // 坏行忽略：半截写入或非 JSON 的 transcript 行不应拖垮整轮摘要
+      }
+
+      const content =
+        extractTextFromMessageContent(obj.content) ||
+        extractTextFromMessageContent(obj.message) ||
+        extractTextFromMessageContent(obj.text);
+      const type = String(obj.type || obj.role || "").toLowerCase();
+      if (type.includes("user") && content) {
+        const cleaned = content.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+        if (cleaned) {
+          const snippet = cleaned.slice(0, 500);
+          userCount++;
+          if (cleaned.length >= MIN_SUBSTANTIVE_CHARS) hasSubstantiveContent = true;
+          allSnippets.push({ role: "user", text: snippet, segmentIndex, segmentOffset: i - segStart });
+          segmentTexts.push(snippet);
+        }
+      } else if ((type.includes("planner") || type.includes("assistant") || type.includes("model")) && content) {
+        assistantCount++;
+        if (content.trim().length >= MIN_SUBSTANTIVE_CHARS) hasSubstantiveContent = true;
+        const snippet = content.slice(0, 700);
+        allSnippets.push({ role: "assistant", text: snippet, segmentIndex, segmentOffset: i - segStart });
+        segmentTexts.push(snippet);
+      }
+
+      // touchedFiles 从全部解析内容（含 tool/system 行）汇总，与旧行为保持一致
+      const fileMatches = content.match(TOUCHED_FILE_RE) ?? [];
+      for (const fm of fileMatches.slice(0, MAX_TOUCHED_FILES)) {
+        if (!touchedSeen.has(fm)) {
+          touchedSeen.add(fm);
+          touchedOrder.push(fm);
+        }
       }
     }
-  } catch {
-    // ignore unreadable transcript
+
+    segments.push({
+      index: segmentIndex,
+      startLine: segStart + 1,
+      endLine: segEnd,
+      hasSubstantiveContent,
+      userCount,
+      assistantCount,
+      keywords: lexicalSearchTokens(segmentTexts.join(" ").slice(0, MAX_SEGMENT_TOKEN_CHARS), MAX_SEGMENT_KEYWORDS),
+      highlights: [],
+    });
+  }
+
+  const userAll = allSnippets.filter((s) => s.role === "user");
+  const assistantAll = allSnippets.filter((s) => s.role === "assistant");
+  const retainedUsers = userAll.slice(-MAX_USER_SNIPPETS);
+  const retainedAssistants = assistantAll.slice(-MAX_ASSISTANT_SNIPPETS);
+  const retained = new Set<TranscriptSnippetRecord>([...retainedUsers, ...retainedAssistants]);
+
+  // 被尾部上限挤出的早段摘要不能直接丢弃：按段挑出高信号句子随 digest 带给 Stop 规则抽取
+  const displacedBySegment = new Map<number, TranscriptSnippetRecord[]>();
+  for (const snip of allSnippets) {
+    if (retained.has(snip) || snip.text.trim().length < MIN_SUBSTANTIVE_CHARS) continue;
+    const bucket = displacedBySegment.get(snip.segmentIndex) ?? [];
+    bucket.push(snip);
+    displacedBySegment.set(snip.segmentIndex, bucket);
+  }
+  for (const [segIndex, bucket] of displacedBySegment) {
+    const segment = segments[segIndex];
+    if (!segment) continue;
+    segment.highlights = bucket
+      .map((snip) => ({
+        snip,
+        score: (DURABLE_SIGNAL_RE.test(snip.text) ? 2 : 0) + (snip.text.length >= 40 ? 1 : 0),
+      }))
+      .sort((a, b) => b.score - a.score || a.snip.segmentOffset - b.snip.segmentOffset)
+      .slice(0, MAX_SEGMENT_HIGHLIGHTS)
+      .sort((a, b) => a.snip.segmentOffset - b.snip.segmentOffset)
+      .map(({ snip }) => ({ role: snip.role, text: snip.text }));
   }
 
   return {
-    userSnippets: userSnippets.slice(-3),
-    assistantSnippets: assistantSnippets.slice(-2),
-    touchedFiles: Array.from(touchedFiles).slice(0, 12),
+    userSnippets: retainedUsers.map((s) => s.text),
+    assistantSnippets: retainedAssistants.map((s) => s.text),
+    touchedFiles: touchedOrder.slice(-MAX_TOUCHED_FILES),
+    coverageLines: lines.length,
+    segments,
   };
 }
 
@@ -205,6 +328,7 @@ export function runSessionStart(
     sessionId: convId,
     isSubagent,
     query,
+    recallReason: isSubagent ? "hook-subagent-session-start" : "hook-session-start",
     charBudget: budget,
     maxRuntime: 7,
     maxTasks: 6,
@@ -240,26 +364,31 @@ export function runSessionStart(
   return formatSessionStartResponse(agent, view.renderedMarkdown);
 }
 
-function detectAndApplyCorrectionFeedback(
+function findLatestCompileView(
   agent: HookAgentId,
   convId: string | undefined,
-  lastUser: string,
   engine: MemloomEngine,
-): void {
-  if (!lastUser || !CORRECTION_INTENT_RE.test(lastUser)) return;
-  const userTokens = lexicalSearchTokens(lastUser, 24);
-  if (userTokens.length === 0) return;
-
+): MemoryReceipt | undefined {
   const recentViews = engine.audit.list(20).filter((r) => {
     if (r.operation !== "compile_view" || !r.hitIds?.length) return false;
     if (convId && r.sessionId) return r.sessionId === convId;
     return r.sourceAgent === agent;
   });
-  const latest = recentViews[0];
-  if (!latest?.hitIds?.length) return;
+  return recentViews[0];
+}
+
+function detectAndApplyCorrectionFeedback(
+  lastUser: string,
+  latestView: MemoryReceipt | undefined,
+  engine: MemloomEngine,
+): void {
+  if (!lastUser || !CORRECTION_INTENT_RE.test(lastUser)) return;
+  const userTokens = lexicalSearchTokens(lastUser, 24);
+  if (userTokens.length === 0) return;
+  if (!latestView?.hitIds?.length) return;
 
   const tokenSet = new Set(userTokens);
-  for (const hitId of latest.hitIds) {
+  for (const hitId of latestView.hitIds) {
     const fact = engine.runtime.get(hitId);
     if (fact) {
       const factTokens = lexicalSearchTokens(fact.content, 24);
@@ -280,6 +409,100 @@ function detectAndApplyCorrectionFeedback(
   }
 }
 
+const ADOPTION_TOKEN_OVERLAP = 3;
+const ADOPTION_EVIDENCE = "cited-in-assistant-output";
+const ADOPTION_RECORD_TOKEN_LIMIT = 400;
+const ADOPTION_ASSISTANT_TOKEN_LIMIT = 6000;
+
+/**
+ * 正向采纳闭环：assistant 输出引用了本轮 compile_view 注入的记忆才记采纳。
+ * 用户本轮在纠正时跳过，避免与负反馈互相抵消。
+ */
+function detectAndApplyAdoptionFeedback(
+  latestView: MemoryReceipt | undefined,
+  digest: ParsedTranscriptDigest,
+  isCorrectionRound: boolean,
+  engine: MemloomEngine,
+): void {
+  if (isCorrectionRound) return;
+  const hitIds = latestView?.hitIds ?? [];
+  if (hitIds.length === 0) return;
+  const assistantCorpus = digest.assistantSnippets.filter(Boolean).join("\n").trim();
+  if (!assistantCorpus) return;
+
+  const assistantTokens = new Set(lexicalSearchTokens(assistantCorpus, ADOPTION_ASSISTANT_TOKEN_LIMIT));
+  if (assistantTokens.size === 0) return;
+  const normalizedAssistant = assistantCorpus.toLowerCase();
+  const adopted = new Set<string>();
+
+  for (const hitId of hitIds) {
+    if (!hitId || adopted.has(hitId)) continue;
+
+    const fact = engine.runtime.get(hitId);
+    if (fact) {
+      const factTokens = lexicalSearchTokens(fact.content, ADOPTION_RECORD_TOKEN_LIMIT);
+      let overlap = 0;
+      for (const tok of factTokens) {
+        if (assistantTokens.has(tok)) overlap++;
+        if (overlap >= ADOPTION_TOKEN_OVERLAP) break;
+      }
+      if (overlap >= ADOPTION_TOKEN_OVERLAP) {
+        adopted.add(hitId);
+        engine.recordMemoryAdoption([hitId], ADOPTION_EVIDENCE);
+      }
+      continue;
+    }
+
+    const doc = engine.docs.get(hitId);
+    if (!doc) continue;
+    const title = (doc.title || "").trim();
+    const titleCited = title.length >= 4 && normalizedAssistant.includes(title.toLowerCase());
+    let cited = titleCited;
+    if (!cited) {
+      const docTokens = lexicalSearchTokens(`${doc.title} ${doc.description}`, ADOPTION_RECORD_TOKEN_LIMIT);
+      let overlap = 0;
+      for (const tok of docTokens) {
+        if (assistantTokens.has(tok)) overlap++;
+        if (overlap >= ADOPTION_TOKEN_OVERLAP) break;
+      }
+      cited = overlap >= ADOPTION_TOKEN_OVERLAP;
+    }
+    if (cited) {
+      adopted.add(hitId);
+      engine.recordMemoryAdoption([hitId], ADOPTION_EVIDENCE);
+    }
+  }
+}
+
+/**
+ * 汇总某一角色的规则抽取语料：被挤出尾部的早段高信号摘要在前（保持时间顺序），
+ * 再接尾部保留的摘要；lastUser 作为引导项去重后拼入，避免与 transcript 重复。
+ */
+function buildRuleCorpus(
+  digest: ParsedTranscriptDigest,
+  role: "user" | "assistant",
+  tailSnippets: string[],
+  leading?: string,
+): string {
+  const seen = new Set<string>();
+  const parts: string[] = [];
+  const push = (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed || seen.has(trimmed)) return;
+    seen.add(trimmed);
+    parts.push(trimmed);
+  };
+
+  if (leading) push(leading);
+  for (const seg of digest.segments ?? []) {
+    for (const hl of seg.highlights) {
+      if (hl.role === role) push(hl.text);
+    }
+  }
+  for (const snippet of tailSnippets) push(snippet);
+  return parts.join("\n");
+}
+
 export function runSessionStop(
   agent: HookAgentId,
   payload: UniversalHookInput,
@@ -297,19 +520,32 @@ export function runSessionStop(
   const lastUser = (payload.lastUserInput || payload.prompt || payload.user_prompt || digest.userSnippets.at(-1) || "").trim();
   if (!convId && !lastUser && digest.assistantSnippets.length === 0) return {};
 
+  // 同一轮 Stop 先快照最近一次 compile_view 命中：后续反馈/写审计不能把这次命中挤出 20 条窗口
+  const latestCompileView = findLatestCompileView(agent, convId, engine);
+  const isCorrectionRound = Boolean(lastUser) && CORRECTION_INTENT_RE.test(lastUser);
+
   // Recall negative feedback detection: downgrade injected facts contradicted by user correction
   try {
-    detectAndApplyCorrectionFeedback(agent, convId, lastUser, engine);
+    detectAndApplyCorrectionFeedback(lastUser, latestCompileView, engine);
+  } catch {
+    // non-blocking
+  }
+
+  // 正向采纳反馈：assistant 引用本轮注入的记忆才算采纳；纠正轮次不计
+  try {
+    detectAndApplyAdoptionFeedback(latestCompileView, digest, isCorrectionRound, engine);
   } catch {
     // non-blocking
   }
 
   if (isInternalOrEphemeralWorkspace(workspace)) return {};
 
-  const userTrace = lastUser
-    ? extractByLocalRulesWithTrace(lastUser, project, agent, { role: "user" })
+  // 规则抽取改用跨段的合并语料：早期被挤出尾部窗口的决策经 highlights 进入语料
+  const userCorpus = buildRuleCorpus(digest, "user", digest.userSnippets, lastUser);
+  const userTrace = userCorpus
+    ? extractByLocalRulesWithTrace(userCorpus, project, agent, { role: "user" })
     : { candidates: [], blocked: [] };
-  const assistantCorpus = digest.assistantSnippets.filter(Boolean).join("\n");
+  const assistantCorpus = buildRuleCorpus(digest, "assistant", digest.assistantSnippets);
   const assistantTrace = assistantCorpus
     ? extractByLocalRulesWithTrace(assistantCorpus, project, agent, { role: "assistant" })
     : { candidates: [], blocked: [] };

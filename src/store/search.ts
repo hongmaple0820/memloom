@@ -109,7 +109,7 @@ interface SearchCacheFile {
   version: 3;
   updatedAt: string;
   entries: Record<string, CachedEntry>;
-  vitality: Record<string, { hits: number; lastHitAt: string; negativeFeedback?: number; lastNegativeAt?: string }>;
+  vitality: Record<string, { hits: number; lastHitAt: string; adopted?: number; negativeFeedback?: number; lastNegativeAt?: string }>;
 }
 
 const BM25_K1 = 1.2;
@@ -219,6 +219,25 @@ export class SearchEngine {
       key,
       negativeCount: nextNeg,
       needsReview: nextNeg >= 2,
+    };
+  }
+
+  /**
+   * 记录「被采纳」这一正向信号：与曝光计数 hits 分离，避免仅被检索/注入就自我强化排序。
+   */
+  recordAdoption(kind: SearchResultKind, id: string): { key: string; adoptedCount: number } {
+    const cache = this.loadCacheIfNeeded();
+    const key = `${kind}:${id}`;
+    const prev = cache.vitality[key] ?? { hits: 0, lastHitAt: nowIso() };
+    const nextAdopted = (prev.adopted ?? 0) + 1;
+    cache.vitality[key] = {
+      ...prev,
+      adopted: nextAdopted,
+    };
+    this.persistCache(cache);
+    return {
+      key,
+      adoptedCount: nextAdopted,
     };
   }
 
@@ -452,11 +471,11 @@ export class SearchEngine {
       if (!item.readOnlyTeamPack && !options?.includeMutedSpaces && this.spaces && !this.spaces.isRecallEnabled(item.spaceId)) {
         return false;
       }
-      if (projectFilter && item.project !== "personal" && normalizeProjectKey(item.project) !== projectFilter) {
-        if (
-          !item.title.toLowerCase().includes(projectFilter) &&
-          !item.body.toLowerCase().includes(projectFilter)
-        ) {
+      if (projectFilter) {
+        // 项目归属只看结构化字段，标题/正文提到项目名不代表属于该项目（避免跨项目串味）
+        const itemProject = normalizeProjectKey(item.project);
+        const itemSpace = normalizeProjectKey(item.spaceId);
+        if (itemProject !== "personal" && itemProject !== projectFilter && itemSpace !== projectFilter) {
           return false;
         }
       }
@@ -596,9 +615,10 @@ export class SearchEngine {
 
       const ageDays = Math.max(0, (nowMs - (Date.parse(s.item.updatedAt) || nowMs)) / 86_400_000);
       const decay = s.item.pinned ? 1.15 : Math.exp(-0.0035 * ageDays);
-      const hits = cache.vitality[s.key]?.hits ?? 0;
+      const adopted = cache.vitality[s.key]?.adopted ?? 0;
       const negCount = cache.vitality[s.key]?.negativeFeedback ?? 0;
-      const reinforcement = 1 + 0.18 * Math.log(1 + hits);
+      // 只有被采纳才强化排序；hits 仅作为曝光计数保留
+      const reinforcement = 1 + 0.18 * Math.log(1 + adopted);
       const negPenalty = negCount > 0 ? Math.pow(0.72, negCount) : 1;
       const vitMult = Math.max(0.55, decay) * reinforcement * negPenalty;
       fused *= vitMult;
@@ -694,8 +714,10 @@ export class SearchEngine {
       const now = nowIso();
       for (const f of filtered.slice(0, 3)) {
         const key = `${f.item.kind}:${f.item.id}`;
-        const prev = cache.vitality[key]?.hits ?? 0;
-        cache.vitality[key] = { hits: prev + 1, lastHitAt: now };
+        const prevEntry = cache.vitality[key];
+        const prev = prevEntry?.hits ?? 0;
+        // 保留 adopted / negativeFeedback 等既有信号，避免一次曝光把采纳记录覆盖掉
+        cache.vitality[key] = { ...(prevEntry ?? { hits: 0, lastHitAt: now }), hits: prev + 1, lastHitAt: now };
       }
       this.persistCache(cache);
     }

@@ -26,6 +26,7 @@ export interface CompileViewOptions {
   isSubagent?: boolean;
   mainStrategy?: MainStrategyId;
   query?: string;
+  recallReason?: string;
   charBudget?: number;
   maxRuntime?: number;
   maxTasks?: number;
@@ -177,6 +178,7 @@ export class ContextCompiler {
       return {
         project,
         workspacePath: options.workspacePath,
+        recallReason: options.recallReason,
         mainStrategy,
         snapshotFrozen: false,
         driftedExcludedCount: 0,
@@ -371,6 +373,7 @@ export class ContextCompiler {
       project,
       workspacePath: options.workspacePath,
       gitBranch,
+      recallReason: options.recallReason,
       mainStrategy,
       snapshotFrozen,
       driftedExcludedCount,
