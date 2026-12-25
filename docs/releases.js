@@ -105,6 +105,20 @@ window.MEMLOOM_RELEASES = {
       date: "2026-12-25",
       current: true,
       itemsZh: [
+        "Magpie 宿主「已阻止此内容」修复：移除被沙箱 CSP 拦截的子 iframe，改为顶帧 window.location.replace() 跳转（优先走 Magpie Web magpie.service 反代）；studio-server.ts 仅在 Magpie 伴随模式下放行 Origin: null（ACAO: *）、省略 frame-ancestors 并显式列出回环源；新增 resolveStudioApiUrl() 与 requireLocalhostOrigins 守卫防止收养独立会话。",
+        "Magpie 后台循环 CPU 饿死修复：magpie-hooks.ts 新增轻量 computeVaultStateDigest()、单引擎 buildMagpieBundle()、tickInFlight 重入保护、默认 15s 轮询与信号清理，根治每 3 秒同步新建双冷引擎压满 magpie-bun.exe 导致的端口超时。",
+        "发版工具与 README 增强：verifyGithubReleaseAssets() 自动携带 GITHUB_TOKEN / GH_TOKEN / gh auth token 规避 HTTP 403；修复 syncRepoVersions() 先覆写 package.json 再读旧版本导致文档未对齐的问题；补齐 README 与 9 平台插件包的 Star 徽章与引导。"
+      ],
+      itemsEn: [
+        "Fix Magpie host blocked-content error: replaced the blocked nested child iframe with top-frame window.location.replace() navigation (preferring magpie.service on Magpie Web); scoped Origin: null (ACAO: *), omitted frame-ancestors, and explicit loopback CSP strictly to Magpie companion mode; added resolveStudioApiUrl() and requireLocalhostOrigins session guards.",
+        "Fix Magpie background loop CPU starvation: added computeVaultStateDigest(), single-engine buildMagpieBundle(), tickInFlight re-entrancy guard, 15s default interval, and signal cleanup in magpie-hooks.ts to stop constructing two cold engines every 3s.",
+        "Release tooling & README polish: verifyGithubReleaseAssets() now sends GITHUB_TOKEN / GH_TOKEN / gh auth token to avoid HTTP 403 rate limits; fixed syncRepoVersions() reading previous version after overwriting package.json (plus header alignment on re-run); enriched Star badges and CTAs across READMEs and platform plugin bundles."
+      ]
+    },
+    {
+      version: "5.1.1",
+      date: "2026-12-25",
+      itemsZh: [
         "Magpie CSP 兼容修复（Issue #2）：magpie-hooks.ts 补齐 authenticatedUrl（embed=magpie）与动态版本号，studio-server.ts 下发受控 frame-ancestors，ui/src/api/client.ts 仅在真实 connect-src CSP 违规时自动切换内嵌 Studio iframe 并保留离线 live.js 快照回退。",
         "Studio 服务安全加固与产物完整性：严格 Host 白名单、禁用 Origin: null 与 wildcard CORS、CSP/nosniff/no-referrer/Permissions-Policy、认证防爆破锁定（429 + Retry-After）、sanitizeArguments() 防原型链污染与深度上限、URL Token 擦除、无 SourceMap 构建与 dist/ui/integrity.json（SHA-256）、活跃 SSE 优雅停机（~70 ms）。",
         "Studio「精密记忆织机」UI 重塑、5 秒开机动效与 Playwright E2E：落地 DESIGN.md 与 AGENTS.md，亮色 Archival Ivory / 暗色 Obsidian Instrument + Architectural Jade 单一强调色（WCAG AA 4.5:1+）；升级织机经纬 5s 可跳过开机动画与 4 列骨架屏，拆分 SidebarRail / GovBar / AntiRotBanner，补齐 768/390px 抽屉导航与二次确认；新增 17 项真实浏览器 Playwright E2E 全视口双主题零溢出验收。",

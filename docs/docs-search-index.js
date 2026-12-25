@@ -306,17 +306,17 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "readme",
-      "hash": "6fdfa02253b1e516a0d8480889b404e5557a04767a309e0af98e3a6348a9a667",
+      "hash": "3e5d2377ada31783619338ea3b1066e2c182abb19e3935bd41e9f77612e4190f",
       "titleZh": "项目说明",
       "titleEn": "README",
       "sections": [
         {
-          "heading": "Memloom v5.1.1 (Studio v5.8)",
+          "heading": "Memloom v5.1.2 (Studio v5.8)",
           "headingIndex": 0,
           "text": "English 简体中文 站点入口（双托管 · 内容同步） ：Cloudflare 主站 https://memloom.hongmaple.top/ · GitHub Pages 镜像 https://hongmaple0820.github.io/memloom/（任一不可达请切换另一处，文档与更新日志两站一致；官网页脚同样同时列出两个入口） 作者： 鸿枫 / hongmaple · 上游仓库： github.com/hongmaple0820/memloom 许可证： Memloom 社区许可协议 v2.0（使用发布的制品免费，含商业使用；源码商用需付费授权） 问题反馈： https://github.com/hongmaple0820/memloom/issues · 商业授权： 2496155694@qq.com 更新日志： CHANGELOG.md · 主站 #changelog · 更新路线图： ROADMAP.md · 主站 #roadmap 教程： TUTORIALS.md · 主站 #learn · 常见问题： FAQ.md · 主站 #faq · 站内文档 / 留言： 主站 #guestbook ⭐ 如果 Memloom 帮你记住了本来会忘的事，请去仓库点个 Star —— 在 GitHub 点一下，让更多开发者发现它，也是作者持续维护的最大动力。 为什么值得 Star： ① 让更多开发者搜到它 —— GitHub 搜索与推荐看 Star 数，一次点击会让下一个需要它的人更容易发现；② 告诉作者值得继续做 —— Star 是最直接的「有用」信号，新功能围绕真实需求迭代（路线图 公开）；③ 免费且不解锁任何功能 —— 点 Star 不花钱，也不解锁任何东西，纯粹是一句「值得做下去」的认可。 Star 之后顺手三件事： 在仓库点 Watch → Custom → Releases only 订阅新版本（或收藏 CHANGELOG.md）· 到 Issues 挑一个 good first issue 或开一条 Issue 说需求 · 把在线文档转给同事或群友。 本期赞助商： OpenDesign —— 把设计稿交给已经在用的编码 Agent（20+ 宿主 · 150+ 开源设计系统 · Apache-2.0 · 桌面端免费）。作者自己在用的工具，上榜原则与返佣说明。",
           "platforms": [],
           "versions": [
-            "5.1.1",
+            "5.1.2",
             "5.8"
           ]
         },
@@ -589,17 +589,17 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "roadmap",
-      "hash": "0703d27983992d1b37cc0539771cecd18411ca05f28a8650fef8f455195e27cf",
+      "hash": "0423a18a06e955e8e27b33b55b63d2633b9c510c74f84d3daa023378727ec274",
       "titleZh": "更新路线图",
       "titleEn": "Roadmap",
       "sections": [
         {
           "heading": "更新路线图 / Roadmap",
           "headingIndex": 0,
-          "text": "最后更新：2026-12-25 · 当前版本：v5.1.1 站点入口（双托管） ：Cloudflare 主站 https://memloom.hongmaple.top/ · GitHub Pages 镜像 https://hongmaple0820.github.io/memloom/（内容同步，任一不可达切换另一处） 路线图表达方向而非合同；已完成项记录在 CHANGELOG.md，官网同步展示在 主站 #roadmap · 镜像 #roadmap。",
+          "text": "最后更新：2026-12-25 · 当前版本：v5.1.2 站点入口（双托管） ：Cloudflare 主站 https://memloom.hongmaple.top/ · GitHub Pages 镜像 https://hongmaple0820.github.io/memloom/（内容同步，任一不可达切换另一处） 路线图表达方向而非合同；已完成项记录在 CHANGELOG.md，官网同步展示在 主站 #roadmap · 镜像 #roadmap。",
           "platforms": [],
           "versions": [
-            "5.1.1"
+            "5.1.2"
           ]
         },
         {
@@ -688,7 +688,7 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "changelog",
-      "hash": "afe8e760c86af3965bb14ce88763f05b1862952f34e242f5522ac8c80ee7ab16",
+      "hash": "19f5be7e5d659931e8268a2cad5741e1ad5444aa152c7fbfda75d1127257a77e",
       "titleZh": "版本更新说明",
       "titleEn": "Changelog",
       "sections": [
@@ -702,15 +702,19 @@ window.MEMLOOM_DOC_SEARCH = {
         {
           "heading": "中文",
           "headingIndex": 2,
-          "text": "本版本发布说明见上方 Unreleased；发布前请补充本版本条目。",
-          "platforms": [],
+          "text": "Magpie 宿主「已阻止此内容」修复 ：移除会触发沙箱 CSP 拦截的子 <iframe>，改为捕获 connect-src 违规后通过顶帧 window.location.replace() 跳转到认证地址（优先走 Magpie Web magpie.service 反代前缀）；studio-server.ts 仅在 Magpie 伴随模式（allowLocalhostOrigins: true）下放行 Origin: null（带 ACAO: ）、省略 frame-ancestors 并在 CSP 中显式列出本机回环源；新增 resolveStudioApiUrl() 与 requireLocalhostOrigins 探测守卫，防止收养独立模式会话。 Magpie 后台循环 CPU 饿死修复 ：magpie-hooks.ts 新增轻量 computeVaultStateDigest() 索引摘要检测、单引擎 buildMagpieBundle()、tickInFlight 重入保护、默认 15s 轮询间隔与信号监听清理，避免空闲时每 3 秒同步新建两个冷引擎压满 magpie-bun.exe 事件循环导致端口超时。 发版脚本与 README 增强 ：scripts/release.mjs 的 verifyGithubReleaseAssets() 支持读取 GITHUB TOKEN / GH TOKEN / gh auth token 规避 HTTP 403 限流，并修复 syncRepoVersions() 先覆盖 package.json 再读旧版本导致文档未同步的问题；补齐 README 与 9 平台插件包的 Star 徽章与引导说明。",
+          "platforms": [
+            "magpie"
+          ],
           "versions": []
         },
         {
           "heading": "English",
           "headingIndex": 3,
-          "text": "See Unreleased above; please fill in this release entry before publishing.",
-          "platforms": [],
+          "text": "Fix Magpie host \"blocked content\" error : replaced the nested child <iframe> blocked by Magpie's sandbox CSP with top-frame window.location.replace() navigation (preferring the magpie.service reverse-proxy prefix on Magpie Web). studio-server.ts now permits Origin: null (with ACAO: ), omits frame-ancestors, and explicitly names loopback origins in CSP strictly when allowLocalhostOrigins: true (standalone mode stays locked down). Added resolveStudioApiUrl() and requireLocalhostOrigins probing to avoid adopting standalone sessions. Fix Magpie background loop CPU starvation : added lightweight computeVaultStateDigest(), single-engine buildMagpieBundle(), a tickInFlight re-entrancy guard, a 15s default polling interval, and signal cleanup in magpie-hooks.ts so idle ticks stop constructing two cold engines every 3s and starving magpie-bun.exe. Release tooling & README polish : verifyGithubReleaseAssets() in scripts/release.mjs now passes GITHUB TOKEN / GH TOKEN / gh auth token to avoid HTTP 403 rate limits, and syncRepoVersions() captures the previous version before overwriting package.json (plus aligns canonical README/ROADMAP headers on re-run); enriched Star badges and CTAs across READMEs and platform plugin bundles.",
+          "platforms": [
+            "magpie"
+          ],
           "versions": []
         },
         {

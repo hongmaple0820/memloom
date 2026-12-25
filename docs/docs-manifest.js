@@ -20,21 +20,21 @@ window.MEMLOOM_DOCS = {
       "path": "README.md",
       "titleZh": "项目说明",
       "titleEn": "README",
-      "hash": "6fdfa02253b1e516a0d8480889b404e5557a04767a309e0af98e3a6348a9a667"
+      "hash": "3e5d2377ada31783619338ea3b1066e2c182abb19e3935bd41e9f77612e4190f"
     },
     {
       "slug": "roadmap",
       "path": "ROADMAP.md",
       "titleZh": "更新路线图",
       "titleEn": "Roadmap",
-      "hash": "0703d27983992d1b37cc0539771cecd18411ca05f28a8650fef8f455195e27cf"
+      "hash": "0423a18a06e955e8e27b33b55b63d2633b9c510c74f84d3daa023378727ec274"
     },
     {
       "slug": "changelog",
       "path": "CHANGELOG.md",
       "titleZh": "版本更新说明",
       "titleEn": "Changelog",
-      "hash": "afe8e760c86af3965bb14ce88763f05b1862952f34e242f5522ac8c80ee7ab16"
+      "hash": "19f5be7e5d659931e8268a2cad5741e1ad5444aa152c7fbfda75d1127257a77e"
     },
     {
       "slug": "license",

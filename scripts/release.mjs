@@ -339,6 +339,9 @@ export function validateVersionSync(versions) {
 }
 
 export function syncRepoVersions(newVersion, root = REPO_ROOT) {
+  // Capture previous version BEFORE overwriting package.json so doc replacements are never no-ops.
+  const previous = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version;
+
   const updateJson = (rel, mutator) => {
     const file = join(root, rel);
     const data = JSON.parse(readFileSync(file, "utf8"));
@@ -372,13 +375,26 @@ export function syncRepoVersions(newVersion, root = REPO_ROOT) {
     writeFileSync(siteJsPath, updated, "utf8");
   }
 
-  // 文档与官网数据属于发版面，必须和 package.json 一起升降版本。
-  const previous = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version;
+  // 文档与官网数据属于发版面，必须和 package.json 一起升降版本；
+  // 即使 package.json 已是目标版本，也强制对齐标题中的权威版本号以修复历史漂移。
   const replaceAllVersions = (text) =>
-    String(text).split(`v${previous}`).join(`v${newVersion}`).split(previous).join(newVersion);
-  for (const rel of ["README.md", ".github/README.md", "ROADMAP.md"]) {
+    previous && previous !== newVersion
+      ? String(text).split(`v${previous}`).join(`v${newVersion}`).split(previous).join(newVersion)
+      : String(text);
+  for (const rel of ["README.md", ".github/README.md"]) {
     if (!existsSync(join(root, rel))) continue;
-    writeFileSync(join(root, rel), replaceAllVersions(readFileSync(join(root, rel), "utf8")), "utf8");
+    const next = replaceAllVersions(readFileSync(join(root, rel), "utf8")).replace(
+      /^(# Memloom v?)\d+\.\d+\.\d+/m,
+      `$1${newVersion}`,
+    );
+    writeFileSync(join(root, rel), next, "utf8");
+  }
+  if (existsSync(join(root, "ROADMAP.md"))) {
+    const next = replaceAllVersions(readFileSync(join(root, "ROADMAP.md"), "utf8")).replace(
+      /(当前版本：v?)\d+\.\d+\.\d+/,
+      `$1${newVersion}`,
+    );
+    writeFileSync(join(root, "ROADMAP.md"), next, "utf8");
   }
 
   const releasesPath = join(root, "docs/releases.js");

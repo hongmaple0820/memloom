@@ -8,10 +8,14 @@
 ## 5.1.2 - 2026-12-25
 
 ### 中文
-- 本版本发布说明见上方 Unreleased；发布前请补充本版本条目。
+- **Magpie 宿主「已阻止此内容」修复**：移除会触发沙箱 CSP 拦截的子 `<iframe>`，改为捕获 `connect-src` 违规后通过顶帧 `window.location.replace()` 跳转到认证地址（优先走 Magpie Web `magpie.service` 反代前缀）；`studio-server.ts` 仅在 Magpie 伴随模式（`allowLocalhostOrigins: true`）下放行 `Origin: null`（带 `ACAO: *`）、省略 `frame-ancestors` 并在 CSP 中显式列出本机回环源；新增 `resolveStudioApiUrl()` 与 `requireLocalhostOrigins` 探测守卫，防止收养独立模式会话。
+- **Magpie 后台循环 CPU 饿死修复**：`magpie-hooks.ts` 新增轻量 `computeVaultStateDigest()` 索引摘要检测、单引擎 `buildMagpieBundle()`、`tickInFlight` 重入保护、默认 15s 轮询间隔与信号监听清理，避免空闲时每 3 秒同步新建两个冷引擎压满 `magpie-bun.exe` 事件循环导致端口超时。
+- **发版脚本与 README 增强**：`scripts/release.mjs` 的 `verifyGithubReleaseAssets()` 支持读取 `GITHUB_TOKEN` / `GH_TOKEN` / `gh auth token` 规避 `HTTP 403` 限流，并修复 `syncRepoVersions()` 先覆盖 `package.json` 再读旧版本导致文档未同步的问题；补齐 README 与 9 平台插件包的 Star 徽章与引导说明。
 
 ### English
-- See Unreleased above; please fill in this release entry before publishing.
+- **Fix Magpie host "blocked content" error**: replaced the nested child `<iframe>` blocked by Magpie's sandbox CSP with top-frame `window.location.replace()` navigation (preferring the `magpie.service` reverse-proxy prefix on Magpie Web). `studio-server.ts` now permits `Origin: null` (with `ACAO: *`), omits `frame-ancestors`, and explicitly names loopback origins in CSP strictly when `allowLocalhostOrigins: true` (standalone mode stays locked down). Added `resolveStudioApiUrl()` and `requireLocalhostOrigins` probing to avoid adopting standalone sessions.
+- **Fix Magpie background loop CPU starvation**: added lightweight `computeVaultStateDigest()`, single-engine `buildMagpieBundle()`, a `tickInFlight` re-entrancy guard, a 15s default polling interval, and signal cleanup in `magpie-hooks.ts` so idle ticks stop constructing two cold engines every 3s and starving `magpie-bun.exe`.
+- **Release tooling & README polish**: `verifyGithubReleaseAssets()` in `scripts/release.mjs` now passes `GITHUB_TOKEN` / `GH_TOKEN` / `gh auth token` to avoid `HTTP 403` rate limits, and `syncRepoVersions()` captures the previous version before overwriting `package.json` (plus aligns canonical README/ROADMAP headers on re-run); enriched Star badges and CTAs across READMEs and platform plugin bundles.
 
 ## 5.1.1 - 2026-12-25
 

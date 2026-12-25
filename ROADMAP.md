@@ -1,6 +1,6 @@
 # 更新路线图 / Roadmap
 
-> 最后更新：2026-12-25 · 当前版本：v5.1.1
+> 最后更新：2026-12-25 · 当前版本：v5.1.2
 > **站点入口（双托管）**：Cloudflare 主站 <https://memloom.hongmaple.top/> · GitHub Pages 镜像 <https://hongmaple0820.github.io/memloom/>（内容同步，任一不可达切换另一处）
 > 路线图表达方向而非合同；已完成项记录在 [CHANGELOG.md](./CHANGELOG.md)，官网同步展示在 [主站 #roadmap](https://memloom.hongmaple.top/#roadmap) · [镜像 #roadmap](https://hongmaple0820.github.io/memloom/#roadmap)。
 

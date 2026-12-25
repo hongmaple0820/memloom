@@ -435,3 +435,60 @@ test("publishTarball inherits proxy env, retries up to 3 times on transient netw
     assert.equal(execCount, 0);
   }
 });
+
+test("syncRepoVersions updates README and ROADMAP both on bump and when re-aligning drifted docs", () => {
+  const dir = mkdtempSync(join(tmpdir(), "memloom-rel-sync-"));
+  try {
+    for (const rel of [
+      "plugin",
+      ".claude-plugin",
+      ".zcode-plugin",
+      ".codex-plugin",
+      ".codebuddy-plugin",
+      ".github",
+      "docs",
+    ]) {
+      mkdirSync(join(dir, rel), { recursive: true });
+    }
+    for (const rel of [
+      "package.json",
+      "plugin/plugin.json",
+      ".claude-plugin/plugin.json",
+      ".zcode-plugin/plugin.json",
+      ".codex-plugin/plugin.json",
+      ".codebuddy-plugin/plugin.json",
+    ]) {
+      writeFileSync(join(dir, rel), JSON.stringify({ name: "memloom", version: "5.1.1" }, null, 2) + "\n", "utf8");
+    }
+    writeFileSync(
+      join(dir, ".claude-plugin/marketplace.json"),
+      JSON.stringify({ plugins: [{ name: "memloom", version: "5.1.1" }] }, null, 2) + "\n",
+      "utf8",
+    );
+    writeFileSync(join(dir, "docs/site.js"), 'const VERSION_TAG = "v5.1.1";\n', "utf8");
+    writeFileSync(join(dir, "docs/releases.js"), 'window.MEMLOOM_RELEASES = { current: "5.1.1", changelog: [{ version: "5.1.1" }] };\n', "utf8");
+    writeFileSync(join(dir, "CHANGELOG.md"), "# Changelog\n\n## 5.1.1 - 2026-12-25\n- prev\n", "utf8");
+    writeFileSync(join(dir, "ROADMAP.md"), "# Roadmap\n\n> 最后更新：2026-12-25 · 当前版本：v5.1.1\n", "utf8");
+    writeFileSync(join(dir, "README.md"), "# Memloom v5.1.1 (Studio v5.8)\n", "utf8");
+    writeFileSync(join(dir, ".github/README.md"), "# Memloom v5.1.1 (Studio v5.8)\n", "utf8");
+
+    // (a) Bump 5.1.1 -> 5.1.2 updates every version surface including READMEs & ROADMAP
+    const bumped = syncRepoVersions("5.1.2", dir);
+    assert.equal(validateVersionSync(bumped).ok, true, JSON.stringify(validateVersionSync(bumped)));
+    assert.equal(bumped.readmeZh, "5.1.2");
+    assert.equal(bumped.readmeEn, "5.1.2");
+    assert.equal(bumped.roadmap, "5.1.2");
+
+    // (b) Re-aligning when package.json is already 5.1.2 still fixes drifted READMEs & ROADMAP
+    writeFileSync(join(dir, "ROADMAP.md"), "# Roadmap\n\n> 最后更新：2026-12-25 · 当前版本：v5.1.1\n", "utf8");
+    writeFileSync(join(dir, "README.md"), "# Memloom v5.1.1 (Studio v5.8)\n", "utf8");
+    writeFileSync(join(dir, ".github/README.md"), "# Memloom v5.1.1 (Studio v5.8)\n", "utf8");
+    const realigned = syncRepoVersions("5.1.2", dir);
+    assert.equal(validateVersionSync(realigned).ok, true, JSON.stringify(validateVersionSync(realigned)));
+    assert.equal(realigned.readmeZh, "5.1.2");
+    assert.equal(realigned.readmeEn, "5.1.2");
+    assert.equal(realigned.roadmap, "5.1.2");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
