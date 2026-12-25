@@ -52,7 +52,7 @@ body[data-theme="dark"],
   top: var(--mpk-header-h, 64px);
   left: 0;
   right: 0;
-  z-index: 70;
+  z-index: 35;
   height: 44px;
   width: 100%;
   box-sizing: border-box;

@@ -17,6 +17,7 @@
       if (localStorage.getItem("memloom.lang") === "zh") document.documentElement.lang = "zh-CN";
     } catch (e) { /* file:// or private mode */ }
   </script>
+  <link rel="stylesheet" href="./assets/maple-portal-kit.css" />
 </head>
 <body id="top">
   <a class="skip" href="#main" data-i18n="skipLink">Skip to content</a>
@@ -883,7 +884,7 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
                 <span class="mono qr-brand" data-i18n="planetCommunityName">枫琳agent社群</span>
                 <span class="qr-frame planet-qr-frame">
                   <img src="./assets/zsxq.jpg" alt="Knowledge Planet community QR code" decoding="async" data-zoom-src="./assets/zsxq.jpg" data-zoom-title="Knowledge Planet"
-                       onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://raw.githubusercontent.com/hongmaple0820/memloom/main/docs/assets/zsxq.jpg';}" />
+                       onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://raw.githubusercontent.com/hongmaple0820/memloom/main/docs/assets/zsxq.jpg';}" data-mpk-qr="zsxq" data-mpk-fallback="./assets/knowledge-planet-poster.webp" />
                 </span>
                 <figcaption class="mono qr-sub" data-i18n="qrZoomHintZsxq">Scan to join · Click to zoom</figcaption>
               </figure>
@@ -933,7 +934,9 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
         </div>
         <p class="note mono" data-i18n="qqNote">The QQ group is for technical discussion only. Commercial licensing and support go through email, the website, or the author on WeChat (mapleCx330) / QQ (2496155694).</p>
       </div>
-    </section>
+    
+    <div class="wrap" style="margin-top:18px;margin-bottom:8px;"><div id="mpk-community-qr-slot"></div></div>
+  </section>
 
     <!-- 13 PATRONS — sponsor wall. Rendered from docs/sponsors.js; the static
          card below is the no-JS / crawler fallback and shares the same data. -->
@@ -1091,6 +1094,7 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
     </section>
   </main>
 
+  <div id="mpk-works-slot"></div>
   <footer class="site-footer">
     <div class="wrap footer-inner">
       <div class="footer-left">
@@ -1230,5 +1234,8 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
   <script src="./pages/license.js"></script>
   <script src="./pages/release.js"></script>
   <script src="./site.js"></script>
+  <script src="./assets/maple-portal-fallback.js"></script>
+  <script src="./assets/maple-portal-kit.js"></script>
+  <script>if(window.MaplePortalKit){window.MaplePortalKit.init({"siteId":"memloom","siteName":"Memloom","headerSelector":".masthead","enableRail":true,"isSponsorPage":false,"enableNotice":true,"enableWorks":true,"worksTarget":"#mpk-works-slot","qrTarget":"#mpk-community-qr-slot","localWechatQr":"./assets/wechat-group-qr.webp","localZsxqQr":"./assets/knowledge-planet-poster.webp","legacySelectorsToHide":["#patronStrip"],"aboutGuide":{"href":"#community","name":"Memloom · 社区与赞助","nameEn":"Memloom · Community & Support","copy":"加入微信交流群与知识星球、查看开源路线图与作者联系方式","copyEn":"Join WeChat group, Knowledge Planet & explore Memloom roadmap","cta":"关于与社区","ctaEn":"Community"},"sponsorGuide":{"href":"https://scale-os.hongmaple.top/sponsors","name":"赞助商与伙伴席位","nameEn":"Sponsor & Partner Slot","copy":"付费或分成合作 · 面向优质 AI 与开发者产品开放，联系作者本人对接","copyEn":"Paid or revenue-share partner placement — contact author directly","cta":"前往赞助页","ctaEn":"Sponsors"}});}</script>
 </body>
 </html>

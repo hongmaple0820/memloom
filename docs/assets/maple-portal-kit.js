@@ -408,6 +408,15 @@
       return null;
     }
 
+    if (Array.isArray(opts.legacySelectorsToHide) && opts.legacySelectorsToHide.length) {
+      var hideId = 'mpk-legacy-hide-style';
+      if (!document.getElementById(hideId)) {
+        var hs = document.createElement('style');
+        hs.id = hideId;
+        hs.textContent = opts.legacySelectorsToHide.join(', ') + ' { display: none !important; }';
+        document.head.appendChild(hs);
+      }
+    }
     var existing = document.getElementById('mpk-partner-rail');
     if (existing) existing.remove();
 
@@ -618,6 +627,7 @@
     global.addEventListener('resize', syncHeaderHeight, { passive: true });
 
     function applyPayload(res) {
+      state.lastPayload = res.data;
       state.slides = buildSubsiteRailSlides(res.data, opts);
       rail.setAttribute('data-mpk-source', res.source);
       syncHeaderHeight();
@@ -637,6 +647,13 @@
       element: rail,
       step: step,
       refresh: function () { render(); syncHeaderHeight(); },
+      rebuild: function () {
+        if (state.lastPayload) {
+          state.slides = buildSubsiteRailSlides(state.lastPayload, opts);
+          render();
+          syncHeaderHeight();
+        }
+      },
     };
   }
 
@@ -1003,6 +1020,20 @@
       }
       enhanceExistingQrImages(config);
       global.__MAPLE_PORTAL_INSTANCE__ = api;
+      if (typeof MutationObserver !== 'undefined' && !global.__MPK_LANG_OBSERVER__) {
+        var lastLang = detectLang(config.lang);
+        var mpkLangObserver = new MutationObserver(function () {
+          var nextLang = detectLang(config.lang);
+          if (nextLang !== lastLang) {
+            lastLang = nextLang;
+            if (api.rail && api.rail.rebuild) api.rail.rebuild();
+            if (api.notice && api.notice._mpkRender) api.notice._mpkRender();
+            if (api.works && api.works._mpkRender) api.works._mpkRender();
+          }
+        });
+        mpkLangObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+        global.__MPK_LANG_OBSERVER__ = mpkLangObserver;
+      }
     };
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', run);
