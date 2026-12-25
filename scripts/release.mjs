@@ -1078,6 +1078,18 @@ async function triggerGithubRelease(tag, opts, releaseAssets = [], root = REPO_R
   }
 }
 
+function resolveGithubToken(env = process.env) {
+  const fromEnv = (env.GITHUB_TOKEN || env.GH_TOKEN || "").trim();
+  if (fromEnv) return fromEnv;
+  try {
+    const r = spawnSync("gh", ["auth", "token"], { encoding: "utf8", shell: false, stdio: ["ignore", "pipe", "ignore"] });
+    if (r.status === 0 && r.stdout?.trim()) return r.stdout.trim();
+  } catch {
+    // gh CLI unavailable — fall back to unauthenticated request
+  }
+  return "";
+}
+
 /**
  * R12 发布资产核验：从 GitHub Release 拉取 SHA256SUMS.txt，逐项确认全部必需资产存在且摘要格式合法。
  * 缺项或 HTTP 404 立即阻断 npm 发布；仅 --skip-release-verify 可应急跳过。
@@ -1086,16 +1098,18 @@ export async function verifyGithubReleaseAssets({
   version,
   tag = `v${version}`,
   fetchImpl = globalThis.fetch,
+  token,
 } = {}) {
   if (!version) throw new Error("verifyGithubReleaseAssets 需要 version");
   const api = `https://api.github.com/repos/${GITHUB_REPO}/releases/tags/${encodeURIComponent(tag)}`;
-  const res = await fetchImpl(api, {
-    headers: {
-      Accept: "application/vnd.github+json",
-      "User-Agent": "memloom-release-verify",
-      "X-GitHub-Api-Version": "2022-11-28",
-    },
-  });
+  const ghToken = token !== undefined ? token : fetchImpl === globalThis.fetch ? resolveGithubToken() : "";
+  const apiHeaders = {
+    Accept: "application/vnd.github+json",
+    "User-Agent": "memloom-release-verify",
+    "X-GitHub-Api-Version": "2022-11-28",
+    ...(ghToken ? { Authorization: `Bearer ${ghToken}` } : {}),
+  };
+  const res = await fetchImpl(api, { headers: apiHeaders });
   if (res.status === 404) throw new Error(`GitHub Release ${tag} 尚不存在（HTTP 404），阻断 npm 发布`);
   if (!res.ok) throw new Error(`查询 GitHub Release ${tag} 失败: HTTP ${res.status}`);
   const data = await res.json();
