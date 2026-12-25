@@ -1,5 +1,5 @@
 window.MEMLOOM_DOCS = {
-  "version": "5.1.1",
+  "version": "5.1.2",
   "docs": [
     {
       "slug": "tutorials",
@@ -34,7 +34,7 @@ window.MEMLOOM_DOCS = {
       "path": "CHANGELOG.md",
       "titleZh": "版本更新说明",
       "titleEn": "Changelog",
-      "hash": "280a0e53a4b0392f9abf1a178ecf1a4acef48113273adecb98d4cf685edc98e2"
+      "hash": "afe8e760c86af3965bb14ce88763f05b1862952f34e242f5522ac8c80ee7ab16"
     },
     {
       "slug": "license",
