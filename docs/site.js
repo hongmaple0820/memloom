@@ -6,7 +6,7 @@
   var REPO_SLUG = "hongmaple0820/memloom";
   var REPO = "https://github.com/" + REPO_SLUG;
   var RAW_BASE = "https://raw.githubusercontent.com/" + REPO_SLUG + "/main";
-  var VERSION_TAG = "v5.1.0";
+  var VERSION_TAG = "v5.1.1";
   var VERSION_CLEAN = VERSION_TAG.replace(/^v/i, "");
 
   var PLATFORM_NPM_PKGS = {
