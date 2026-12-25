@@ -127,6 +127,7 @@ const VERSION_FILES = [
   "docs/site.js",
   "docs/releases.js",
   "docs/docs-manifest.js",
+  "docs/docs-search-index.js",
   "docs/pages/tutorials.js",
   "docs/pages/faq.js",
   "docs/pages/readme.js",

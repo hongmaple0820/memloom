@@ -8,10 +8,14 @@
 ## 5.1.1 - 2026-12-25
 
 ### 中文
-- 本版本发布说明见上方 Unreleased；发布前请补充本版本条目。
+- **Windows 部署脚本 `.cmd` 垫片兼容修复**：`scripts/deploy-site.mjs` 新增 `resolveExecSpec()`，在 Windows 上将 `npx` / `npm` / `cf` / `wrangler` 安全包装为 `cmd.exe /d /c <cmd>.cmd ...`（保持 `shell: false`，消除 `spawnSync npx ENOENT` 与 `DEP0190` 告警）；`scripts/deploy-site.test.mjs` 补充 `win32`/`linux` 回归测试。
+- **发版脚本补齐 `docs/docs-search-index.js` 自动提交清单**：将 `docs/docs-search-index.js` 加入 `scripts/release.mjs` 的 `VERSION_FILES`，避免递增版本号后遗留未提交的检索索引改动阻塞下次发版。
+- **官网门户资源同步**：纳入官网 `docs/index.html` 与 `docs/assets/maple-portal-*` 门户组件更新并同步预渲染索引。
 
 ### English
-- See Unreleased above; please fill in this release entry before publishing.
+- **Windows `.cmd` shim compatibility fix in deploy script**: added `resolveExecSpec()` in `scripts/deploy-site.mjs` to wrap `npx` / `npm` / `cf` / `wrangler` via `cmd.exe /d /c <cmd>.cmd ...` on `win32` with `shell: false`, eliminating `spawnSync npx ENOENT` and `DEP0190` warnings; added `win32`/`linux` unit tests in `scripts/deploy-site.test.mjs`.
+- **Include `docs/docs-search-index.js` in release version bump**: added `docs/docs-search-index.js` to `VERSION_FILES` in `scripts/release.mjs` so regenerated search indices are committed automatically alongside release bumps.
+- **Website portal asset sync**: ships the `docs/index.html` and `docs/assets/maple-portal-*` updates with refreshed prerendered search index.
 
 ## [Unreleased]
 
