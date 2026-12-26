@@ -79,10 +79,10 @@ export function buildDeployPlan(opts, root = REPO_ROOT) {
       commands.push({ cmd: "npx", args: ["wrangler", "pages", "deploy", relDir, "--project-name", opts.project, "--branch=main"] });
       if (opts.domain) {
         steps.push(`[Cloudflare] 绑定自定义域名 ${opts.domain}（DNS CNAME Proxy On / SSL Full Strict）`);
-        commands.push({ cmd: "cf", args: ["pages", "projects", "domains", "create", opts.project, "--name", opts.domain] });
+        commands.push({ cmd: "cf", args: ["pages", "projects", "domains", "create", opts.project, "--name", opts.domain], allowAlreadyExists: true });
         const zone = opts.domain.split(".").slice(-2).join(".");
         const body = JSON.stringify({ type: "CNAME", name: opts.domain, content: `${opts.project}.pages.dev`, proxied: true, ttl: 1 });
-        commands.push({ cmd: "cf", args: ["dns", "records", "create", "--zone", zone, "--body", body] });
+        commands.push({ cmd: "cf", args: ["dns", "records", "create", "--zone", zone, "--body", body], allowAlreadyExists: true });
       }
     } else {
       steps.push(`[Cloudflare] 检测到 Wrangler 配置，使用 wrangler pages deploy ${relDir} --project-name=${opts.project}`);
@@ -90,10 +90,10 @@ export function buildDeployPlan(opts, root = REPO_ROOT) {
       if (opts.domain) {
         // wrangler v4 无 pages domain add，回退到 cf CLI。
         steps.push(`[Cloudflare] 绑定自定义域名 ${opts.domain}（DNS CNAME Proxy On / SSL Full Strict）`);
-        commands.push({ cmd: "cf", args: ["pages", "projects", "domains", "create", opts.project, "--name", opts.domain] });
+        commands.push({ cmd: "cf", args: ["pages", "projects", "domains", "create", opts.project, "--name", opts.domain], allowAlreadyExists: true });
         const zone = opts.domain.split(".").slice(-2).join(".");
         const body = JSON.stringify({ type: "CNAME", name: opts.domain, content: `${opts.project}.pages.dev`, proxied: true, ttl: 1 });
-        commands.push({ cmd: "cf", args: ["dns", "records", "create", "--zone", zone, "--body", body] });
+        commands.push({ cmd: "cf", args: ["dns", "records", "create", "--zone", zone, "--body", body], allowAlreadyExists: true });
       }
     }
     steps.push(`[Cloudflare] HTTPS 200 核验: ${targetUrl}`);
@@ -138,9 +138,40 @@ export function resolveExecSpec({ cmd, args }, platform = process.platform, env 
   return { file: cmd, args, shell: false };
 }
 
-function runCmd(command) {
+const ALREADY_EXISTS_RE = /(?:\[?(?:8000018|81053|81057|81058)\]?|already\s+(?:added|exists?))/i;
+
+/** Detects idempotent Cloudflare duplicate-domain / duplicate-DNS errors across CLI output. */
+export function isAlreadyExistsOutput(text) {
+  return ALREADY_EXISTS_RE.test(String(text || ""));
+}
+
+export function runCmd(command, execImpl = execFileSync) {
   const spec = resolveExecSpec(command);
-  execFileSync(spec.file, spec.args, { cwd: REPO_ROOT, stdio: "inherit", shell: spec.shell });
+  if (!command.allowAlreadyExists) {
+    execImpl(spec.file, spec.args, { cwd: REPO_ROOT, stdio: "inherit", shell: spec.shell });
+    return { skipped: false };
+  }
+  try {
+    const out = execImpl(spec.file, spec.args, {
+      cwd: REPO_ROOT,
+      stdio: ["inherit", "pipe", "pipe"],
+      encoding: "utf8",
+      shell: spec.shell,
+    });
+    if (out) process.stdout.write(String(out));
+    return { skipped: false };
+  } catch (err) {
+    const stdout = err && typeof err === "object" && "stdout" in err ? String(err.stdout || "") : "";
+    const stderr = err && typeof err === "object" && "stderr" in err ? String(err.stderr || "") : "";
+    const message = err instanceof Error ? err.message : String(err);
+    if (isAlreadyExistsOutput(`${stdout}\n${stderr}\n${message}`)) {
+      console.log(`[deploy-site] ✓ 已存在，跳过重复创建: ${command.cmd} ${command.args.slice(0, 4).join(" ")}`);
+      return { skipped: true };
+    }
+    if (stdout) process.stderr.write(stdout);
+    if (stderr) process.stderr.write(stderr);
+    throw err;
+  }
 }
 
 export async function verifyHttps200(url, fetchImpl = globalThis.fetch, attempts = 10) {

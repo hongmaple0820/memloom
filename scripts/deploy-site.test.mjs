@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildDeployPlan, detectCloudflareTool, parseArgs, REPO_ROOT, resolveExecSpec } from "./deploy-site.mjs";
+import {
+  buildDeployPlan,
+  detectCloudflareTool,
+  isAlreadyExistsOutput,
+  parseArgs,
+  REPO_ROOT,
+  resolveExecSpec,
+  runCmd,
+} from "./deploy-site.mjs";
 
 test("deploy-site parses dual-host targets and rejects unknown values", () => {
   const defaults = parseArgs([]);
@@ -93,4 +101,61 @@ test("resolveExecSpec wraps Windows .cmd shims safely without shell: true", () =
 
   const linuxNpx = resolveExecSpec({ cmd: "npx", args: ["wrangler"] }, "linux", {});
   assert.deepEqual(linuxNpx, { file: "npx", args: ["wrangler"], shell: false });
+});
+
+test("isAlreadyExistsOutput and runCmd skip duplicate Cloudflare domain/DNS errors idempotently", () => {
+  assert.equal(isAlreadyExistsOutput("[8000018] You have already added this custom domain."), true);
+  assert.equal(isAlreadyExistsOutput("APIError [81053]: An A, AAAA, or CNAME record with that host already exists."), true);
+  assert.equal(isAlreadyExistsOutput("code: 81057 record already exists"), true);
+  assert.equal(isAlreadyExistsOutput("401 Unauthorized [10000] Authentication error"), false);
+
+  const dupDomainRes = runCmd(
+    { cmd: "cf", args: ["pages", "projects", "domains", "create", "memloom", "--name", "memloom.hongmaple.top"], allowAlreadyExists: true },
+    () => {
+      const err = new Error("Command failed");
+      err.stdout = "";
+      err.stderr = "[8000018] You have already added this custom domain.";
+      throw err;
+    },
+  );
+  assert.deepEqual(dupDomainRes, { skipped: true });
+
+  const dupDnsRes = runCmd(
+    { cmd: "cf", args: ["dns", "records", "create", "--zone", "hongmaple.top", "--body", "{}"], allowAlreadyExists: true },
+    () => {
+      const err = new Error("Command failed");
+      err.stdout = "[81057] Record already exists.";
+      err.stderr = "";
+      throw err;
+    },
+  );
+  assert.deepEqual(dupDnsRes, { skipped: true });
+
+  assert.throws(
+    () =>
+      runCmd(
+        { cmd: "cf", args: ["pages", "projects", "domains", "create", "memloom", "--name", "memloom.hongmaple.top"], allowAlreadyExists: true },
+        () => {
+          const err = new Error("Command failed: 401 Unauthorized");
+          err.stdout = "";
+          err.stderr = "[10000] Authentication error";
+          throw err;
+        },
+      ),
+    /401 Unauthorized/,
+  );
+
+  const plan = buildDeployPlan({
+    target: "both",
+    project: "memloom",
+    domain: "docs.example.com",
+    pagesDomain: "",
+    dir: "E:/project/maple/memloom/docs",
+    verifyUrl: "",
+    dryRun: true,
+    json: true,
+    skipVerify: false,
+  });
+  assert.equal(plan.commands[1].allowAlreadyExists, true);
+  assert.equal(plan.commands[2].allowAlreadyExists, true);
 });
