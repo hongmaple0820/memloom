@@ -127,7 +127,8 @@
     "deploy:both": "node scripts/deploy-site.mjs --target both",
     "deploy:dry": "node scripts/deploy-site.mjs --target both --dry-run --json",
     "secrets": "node scripts/setup-secrets.mjs",
-    "secrets:dry": "node scripts/setup-secrets.mjs --dry-run --json"
+    "secrets:dry": "node scripts/setup-secrets.mjs --dry-run --json",
+    "sync:master": "node scripts/sync-master-bundle.mjs --data-dir=./docs/assets --qr-dir=./docs/assets"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.25.0"

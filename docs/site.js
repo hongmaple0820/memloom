@@ -84,7 +84,9 @@
       navLicense: "License", navSupport: "Support", navFaq: "FAQ", navGuestbook: "Guestbook",
       navPatrons: "Patrons",
       navMoreWide: "More", navMoreNarrow: "Menu", navMenuAria: "Site index",
-      navMenuProduct: "The product", navMenuProject: "The project",
+      navMenuProduct: "The product", navMenuProject: "The project", navMenuMaster: "Master Hub",
+      navMasterAiNews: "AI News ↗", navMasterBlog: "Blog ↗", navMasterSoftware: "Software ↗",
+      navWorksMatrix: "Works Matrix", navFriends: "Friends",
       themeLight: "Light", themeDark: "Dark",
 
       heroRail: "Overview",
@@ -392,7 +394,9 @@
       navLicense: "许可", navSupport: "支持", navFaq: "常见问题", navGuestbook: "留言板",
       navPatrons: "赞助商",
       navMoreWide: "更多", navMoreNarrow: "菜单", navMenuAria: "全站目录",
-      navMenuProduct: "产品", navMenuProject: "项目",
+      navMenuProduct: "产品", navMenuProject: "项目", navMenuMaster: "主站精选",
+      navMasterAiNews: "AI 资讯 ↗", navMasterBlog: "博客 ↗", navMasterSoftware: "软件推荐 ↗",
+      navWorksMatrix: "作品矩阵", navFriends: "友情链接",
       themeLight: "浅色", themeDark: "深色",
 
       heroRail: "概览",
@@ -2638,13 +2642,119 @@
   /* Patron strip + patron wall (single source: docs/sponsors.js)        */
   /* ------------------------------------------------------------------ */
   var PATRON_STRIP_KEY = "memloom.patronStrip";
-  var PATRON_INTERVAL = 7000;
+  var PATRON_INTERVAL = 4500;
   var patronTimer = 0;
+  var masterSponsorPayload = null;
 
   function sponsorRegistry() {
-    var data = (typeof window !== "undefined" && window.MEMLOOM_SPONSORS) || null;
-    if (!data || !Array.isArray(data.patrons) || !data.patrons.length) return null;
-    return data;
+    var local = (typeof window !== "undefined" && window.MEMLOOM_SPONSORS) || null;
+    if (!local || !Array.isArray(local.patrons) || !local.patrons.length) return null;
+    var mdc = (typeof window !== "undefined" && window.MapleDataClient) || null;
+    var src = masterSponsorPayload || (mdc ? mdc.getFallback("sponsors") : null);
+    var commercial = mdc && src ? mdc.getCommercialSponsors(src) : [];
+    if (!commercial.length) return local;
+
+    var byHost = Object.create(null);
+    for (var i = 0; i < local.patrons.length; i++) {
+      var lp = local.patrons[i];
+      if (lp && lp.domain) byHost[String(lp.domain).toLowerCase()] = lp;
+      if (lp && lp.id) byHost[String(lp.id).toLowerCase()] = lp;
+    }
+    var merged = commercial.map(function (m) {
+      var match = byHost[String(m.id || "").toLowerCase()] ||
+        (m.displayUrl ? byHost[String(m.displayUrl).toLowerCase()] : null);
+      return {
+        id: m.id,
+        name: m.name,
+        monogram: m.mark || (match && match.monogram) || String(m.name || "SP").slice(0, 2).toUpperCase(),
+        domain: m.displayUrl || (match && match.domain) || "",
+        url: m.url,
+        since: m.since || (match && match.since) || local.updated || "",
+        tagline: {
+          zh: m.tagline || m.bannerText || (match && match.tagline && match.tagline.zh) || "",
+          en: m.taglineEn || m.bannerTextEn || (match && match.tagline && match.tagline.en) || m.tagline || ""
+        },
+        note: {
+          zh: m.bannerText || (match && match.note && match.note.zh) || m.tagline || "",
+          en: m.bannerTextEn || (match && match.note && match.note.en) || m.taglineEn || m.bannerText || ""
+        },
+        points: (match && match.points) || {
+          zh: [m.tagline || m.bannerText || "数据源同步自主站 SCALE OS。"],
+          en: [m.taglineEn || m.bannerTextEn || m.tagline || "Synced live from master SCALE OS."]
+        },
+        cta: {
+          zh: m.ctaLabel || (match && match.cta && match.cta.zh) || "打开官网",
+          en: m.ctaLabelEn || (match && match.cta && match.cta.en) || "Open site"
+        }
+      };
+    });
+    return {
+      updated: local.updated,
+      contactEmail: local.contactEmail,
+      disclosure: local.disclosure,
+      principles: local.principles,
+      patrons: merged
+    };
+  }
+
+  function getPatronRailSlides() {
+    var mdc = (typeof window !== "undefined" && window.MapleDataClient) || null;
+    var src = masterSponsorPayload || (mdc ? mdc.getFallback("sponsors") : null);
+    if (mdc && src) {
+      return mdc.buildSubsiteRailSlides(src, {
+        siteId: "memloom",
+        siteName: "Memloom",
+        lang: state.lang === "zh" ? "zh" : "en",
+        aboutGuide: {
+          href: "#community",
+          name: "Memloom · 社区与支持",
+          nameEn: "Memloom · Community & Support",
+          copy: "加入微信技术交流群与知识星球、查看开源路线图与作者联系方式",
+          copyEn: "Join WeChat group, Knowledge Planet & explore Memloom roadmap",
+          cta: "关于与社区",
+          ctaEn: "Community"
+        },
+        sponsorGuide: {
+          href: "#patrons",
+          name: "赞助商与伙伴席位",
+          nameEn: "Patron & Sponsor Slot",
+          copy: "付费或分成合作 · 只挂真正在用的工具，查看赞助原则与披露",
+          copyEn: "Paid or revenue-share placement — read sponsorship rules & disclosure",
+          cta: "查看赞助区",
+          ctaEn: "Patrons"
+        }
+      });
+    }
+    var data = sponsorRegistry();
+    var isEn = state.lang !== "zh";
+    var fallbackSlides = [
+      {
+        id: "author-site",
+        kind: "author",
+        sponsored: false,
+        external: true,
+        badge: isEn ? "Official Site" : "主站官网",
+        name: isEn ? "SCALE OS · Official Site" : "鸿枫 · 主站官网",
+        copy: isEn ? "Author of SCALE OS & Memloom — more works, AI news & blog" : "SCALE OS 与 Memloom 作者 · 更多作品、AI 资讯与博客",
+        href: "https://scale-os.hongmaple.top/"
+      }
+    ];
+    if (data && data.patrons) {
+      for (var i = 0; i < data.patrons.length; i++) {
+        var p = data.patrons[i];
+        fallbackSlides.push({
+          id: p.id,
+          kind: "partner",
+          sponsored: true,
+          external: true,
+          badge: isEn ? "Sponsor" : "赞助商",
+          name: p.name,
+          copy: sponsorText(p.note) || sponsorText(p.tagline),
+          href: p.url
+        });
+      }
+    }
+    return fallbackSlides;
   }
 
   function sponsorText(field) {
@@ -2668,46 +2778,91 @@
 
   function startPatronRotation() {
     stopPatronRotation();
-    var data = sponsorRegistry();
-    if (!data || data.patrons.length < 2) return;
-    if (!motionAllowed() || document.hidden) return;
+    var slides = getPatronRailSlides();
+    if (!slides || slides.length < 2) return;
+    if (document.hidden) return;
     patronTimer = setInterval(function () {
-      state.patronIdx = (state.patronIdx + 1) % data.patrons.length;
+      var list = getPatronRailSlides();
+      if (!list.length) return;
+      state.patronIdx = (state.patronIdx + 1) % list.length;
       renderPatronStrip();
     }, PATRON_INTERVAL);
+  }
+
+  function loadSessionStripState() {
+    try { return sessionStorage.getItem(PATRON_STRIP_KEY); } catch (_) { return null; }
+  }
+  function saveSessionStripState(val) {
+    try { sessionStorage.setItem(PATRON_STRIP_KEY, val); } catch (_) {}
+  }
+  function computePatronDotWindow(active, total) {
+    var mdc = (typeof window !== "undefined" && window.MapleDataClient) || null;
+    if (mdc && typeof mdc.computePaginationWindow === "function") {
+      return mdc.computePaginationWindow(active, total, 5);
+    }
+    var cap = Math.min(total, 5);
+    var start = Math.max(0, active - Math.floor(cap / 2));
+    if (start + cap > total) start = Math.max(0, total - cap);
+    var indices = [];
+    for (var k = 0; k < cap; k++) indices.push(start + k);
+    return { indices: indices, hasPrevWindow: start > 0, hasNextWindow: start + cap < total };
   }
 
   function renderPatronStrip() {
     var strip = document.getElementById("patronStrip");
     if (!strip) return;
-    var data = sponsorRegistry();
-    if (!data) { strip.hidden = true; stopPatronRotation(); return; }
-    var hidden = load(PATRON_STRIP_KEY) === "hidden";
+    var slides = getPatronRailSlides();
+    if (!slides.length) { strip.hidden = true; stopPatronRotation(); return; }
+    var hidden = loadSessionStripState() === "hidden";
     strip.hidden = hidden;
     if (hidden) { stopPatronRotation(); return; }
+    strip.classList.toggle("is-instant", !motionAllowed());
 
     var dict = I18N[state.lang];
-    if (state.patronIdx >= data.patrons.length) state.patronIdx = 0;
-    var item = data.patrons[state.patronIdx] || data.patrons[0];
+    if (state.patronIdx >= slides.length || state.patronIdx < 0) state.patronIdx = 0;
+    var item = slides[state.patronIdx] || slides[0];
 
+    var badge = document.getElementById("patronStripBadge");
     var name = document.getElementById("patronStripName");
     var text = document.getElementById("patronStripText");
     var link = document.getElementById("patronStripLink");
+    if (badge) {
+      badge.textContent = item.badge || dict.patronStripK;
+      badge.classList.toggle("is-author", item.kind === "author");
+    }
     if (name) name.textContent = item.name;
-    if (text) text.textContent = sponsorText(item.note) || sponsorText(item.tagline);
+    if (text) text.textContent = item.copy || "";
     if (link) {
-      link.setAttribute("href", item.url);
-      link.setAttribute("target", "_blank");
-      link.setAttribute("rel", "sponsored noopener");
+      link.setAttribute("href", item.href);
+      if (item.external) {
+        link.setAttribute("target", "_blank");
+        link.setAttribute("rel", item.sponsored ? "sponsored noopener" : "noopener noreferrer");
+      } else {
+        link.removeAttribute("target");
+        link.removeAttribute("rel");
+      }
       link.setAttribute("aria-label", String(dict.patronVisit || "{name}").replace("{name}", item.name));
     }
 
     var dots = document.getElementById("patronStripDots");
     if (dots) {
       dots.textContent = "";
-      if (data.patrons.length > 1) {
-        for (var i = 0; i < data.patrons.length; i++) {
-          dots.appendChild(el("span", "patron-strip-dot" + (i === state.patronIdx ? " is-on" : "")));
+      if (slides.length > 1) {
+        var win = computePatronDotWindow(state.patronIdx, slides.length);
+        for (var pos = 0; pos < win.indices.length; pos++) {
+          (function (dotIdx, isEdge) {
+            var btn = el("button", "patron-strip-dot" + (dotIdx === state.patronIdx ? " is-on" : "") + (isEdge ? " is-edge" : ""));
+            btn.type = "button";
+            btn.setAttribute("role", "tab");
+            btn.setAttribute("aria-selected", String(dotIdx === state.patronIdx));
+            btn.setAttribute("aria-label", (slides[dotIdx] && slides[dotIdx].name) || ("Slide " + (dotIdx + 1)));
+            btn.addEventListener("click", function () {
+              state.patronIdx = dotIdx;
+              renderPatronStrip();
+              startPatronRotation();
+            });
+            dots.appendChild(btn);
+          })(win.indices[pos], (pos === 0 && win.hasPrevWindow) || (pos === win.indices.length - 1 && win.hasNextWindow));
         }
       }
     }
@@ -2767,7 +2922,7 @@
     var close = document.getElementById("patronStripClose");
     if (close) {
       close.addEventListener("click", function () {
-        store(PATRON_STRIP_KEY, "hidden");
+        saveSessionStripState("hidden");
         stopPatronRotation();
         if (strip) strip.hidden = true;
       });
@@ -2776,7 +2931,7 @@
     var restore = document.getElementById("patronStripRestore");
     if (restore) {
       restore.addEventListener("click", function () {
-        store(PATRON_STRIP_KEY, "shown");
+        saveSessionStripState("shown");
         renderPatronStrip();
         startPatronRotation();
         if (strip && !strip.hidden) {
@@ -2785,16 +2940,55 @@
       });
     }
 
+    var prev = document.getElementById("patronStripPrev");
+    var next = document.getElementById("patronStripNext");
+    var stepRail = function (delta) {
+      var list = getPatronRailSlides();
+      if (list.length < 2) return;
+      state.patronIdx = (state.patronIdx + delta + list.length) % list.length;
+      renderPatronStrip();
+      startPatronRotation();
+    };
+    if (prev) prev.addEventListener("click", function () { stepRail(-1); });
+    if (next) next.addEventListener("click", function () { stepRail(1); });
+
     if (strip) {
       strip.addEventListener("mouseenter", stopPatronRotation);
       strip.addEventListener("mouseleave", startPatronRotation);
       strip.addEventListener("focusin", stopPatronRotation);
       strip.addEventListener("focusout", startPatronRotation);
+      strip.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowLeft") { e.preventDefault(); stepRail(-1); }
+        else if (e.key === "ArrowRight") { e.preventDefault(); stepRail(1); }
+      });
+      var stripTouchX = null;
+      strip.addEventListener("touchstart", function (e) { stripTouchX = e.touches && e.touches[0] ? e.touches[0].clientX : null; }, { passive: true });
+      strip.addEventListener("touchend", function (e) {
+        if (stripTouchX == null) return;
+        var dx = (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : stripTouchX) - stripTouchX;
+        stripTouchX = null;
+        if (Math.abs(dx) >= 36) stepRail(dx < 0 ? 1 : -1);
+      }, { passive: true });
     }
     document.addEventListener("visibilitychange", function () {
       if (document.hidden) stopPatronRotation();
       else startPatronRotation();
     });
+
+    var mdc = (typeof window !== "undefined" && window.MapleDataClient) || null;
+    if (mdc) {
+      var onMasterSponsors = function (res) {
+        if (!res || !res.data) return;
+        masterSponsorPayload = res.data;
+        state.patronIdx = 0;
+        renderPatronStrip();
+        renderPatronWall();
+        startPatronRotation();
+      };
+      mdc.loadSponsors(onMasterSponsors).then(function (r) {
+        if (r && r.source !== "fallback") onMasterSponsors(r);
+      });
+    }
     startPatronRotation();
   }
 

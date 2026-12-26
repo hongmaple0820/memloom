@@ -17,7 +17,6 @@
       if (localStorage.getItem("memloom.lang") === "zh") document.documentElement.lang = "zh-CN";
     } catch (e) { /* file:// or private mode */ }
   </script>
-  <link rel="stylesheet" href="./assets/maple-portal-kit.css" />
 </head>
 <body id="top">
   <a class="skip" href="#main" data-i18n="skipLink">Skip to content</a>
@@ -79,6 +78,14 @@
             <a href="#faq" data-i18n="navFaq">FAQ</a>
             <a href="#guestbook" data-i18n="navGuestbook">Guestbook</a>
           </div>
+          <div class="nav-menu-group">
+            <p class="nav-menu-k mono" data-i18n="navMenuMaster">Master Hub</p>
+            <a href="https://scale-os.hongmaple.top/ai-news" target="_blank" rel="noopener noreferrer" data-i18n="navMasterAiNews">AI News ↗</a>
+            <a href="https://scale-os.hongmaple.top/blog" target="_blank" rel="noopener noreferrer" data-i18n="navMasterBlog">Blog ↗</a>
+            <a href="https://scale-os.hongmaple.top/software" target="_blank" rel="noopener noreferrer" data-i18n="navMasterSoftware">Software ↗</a>
+            <a href="#worksMatrix" data-i18n="navWorksMatrix">Works Matrix</a>
+            <a href="#friends" data-i18n="navFriends">Friends</a>
+          </div>
         </div>
       </div>
 
@@ -111,14 +118,18 @@
        Entries come from docs/sponsors.js; nothing is fetched at runtime. -->
   <aside class="patron-strip" id="patronStrip" aria-label="Sponsor of this project" data-i18n-aria-label="patronStripAria">
     <div class="wrap patron-strip-inner">
-      <span class="patron-strip-k mono" data-i18n="patronStripK">Sponsor</span>
-      <a class="patron-strip-link" id="patronStripLink" href="#patrons" aria-label="Sponsor" data-i18n-aria-label="patronStripLinkAria">
-        <strong class="patron-strip-name" id="patronStripName">OpenDesign</strong>
-        <span class="patron-strip-text" id="patronStripText">150+ design systems · local desktop app · Apache-2.0</span>
+      <span class="patron-strip-side">
+        <span class="patron-strip-k mono" id="patronStripBadge" data-i18n="patronStripK">Sponsor</span>
+        <button class="patron-strip-nav" id="patronStripPrev" type="button" aria-label="Previous slide">&#8249;</button>
+      </span>
+      <a class="patron-strip-link" id="patronStripLink" href="https://scale-os.hongmaple.top/" target="_blank" rel="noopener noreferrer" aria-label="Sponsor" data-i18n-aria-label="patronStripLinkAria">
+        <strong class="patron-strip-name" id="patronStripName">鸿枫 · 主站官网</strong>
+        <span class="patron-strip-text" id="patronStripText">SCALE OS 与 Memloom 作者 · 更多作品、AI 资讯与工程方法论</span>
         <span class="patron-strip-arrow mono" aria-hidden="true">&#8594;</span>
       </a>
       <span class="patron-strip-meta">
-        <span class="patron-strip-dots" id="patronStripDots" aria-hidden="true"></span>
+        <span class="patron-strip-dots" id="patronStripDots" role="tablist" aria-label="Switch sponsor slide"></span>
+        <button class="patron-strip-nav" id="patronStripNext" type="button" aria-label="Next slide">&#8250;</button>
         <a class="patron-strip-more mono" href="#patrons" data-i18n="patronStripMore">All patrons</a>
         <button class="patron-strip-close" id="patronStripClose" type="button"
           title="Hide the sponsor strip" aria-label="Hide the sponsor strip"
@@ -126,6 +137,9 @@
       </span>
     </div>
   </aside>
+
+  <!-- 01c LOCAL NOTICE BAR — non-sticky rotating Memloom-local notices (never pulled from master) -->
+  <div class="local-notice" id="memloomNoticeBar" role="region" aria-label="Memloom local updates"></div>
 
   <main id="main">
 
@@ -935,7 +949,7 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
         <p class="note mono" data-i18n="qqNote">The QQ group is for technical discussion only. Commercial licensing and support go through email, the website, or the author on WeChat (mapleCx330) / QQ (2496155694).</p>
       </div>
     
-    <div class="wrap" style="margin-top:18px;margin-bottom:8px;"><div id="mpk-community-qr-slot"></div></div>
+    <div class="wrap" style="margin-top:18px;margin-bottom:8px;"><div id="memloomCommunityQr"></div></div>
   </section>
 
     <!-- 13 PATRONS — sponsor wall. Rendered from docs/sponsors.js; the static
@@ -1092,9 +1106,10 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
         </div>
       </div>
     </section>
+    <!-- 14 WORKS MATRIX & 15 FRIENDS (Loom Archive native rendering, data from Master SCALE OS SSOT) -->
+    <section class="sec" id="worksMatrix" aria-labelledby="memloomWorksTitle"></section>
+    <section class="sec" id="friends" aria-labelledby="memloomFriendsTitle"></section>
   </main>
-
-  <div id="mpk-works-slot"></div>
   <footer class="site-footer">
     <div class="wrap footer-inner">
       <div class="footer-left">
@@ -1110,6 +1125,11 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
         <a href="#changelog" data-i18n="navChangelog">Changelog</a>
         <button class="link-btn" type="button" data-open-doc="license" data-i18n="navLicense">License</button>
         <a href="#patrons" data-i18n="navPatrons">Patrons</a>
+        <a href="#worksMatrix" data-i18n="navWorksMatrix">Works Matrix</a>
+        <a href="#friends" data-i18n="navFriends">Friends</a>
+        <a href="https://scale-os.hongmaple.top/ai-news" target="_blank" rel="noopener noreferrer" data-i18n="navMasterAiNews">AI News ↗</a>
+        <a href="https://scale-os.hongmaple.top/blog" target="_blank" rel="noopener noreferrer" data-i18n="navMasterBlog">Blog ↗</a>
+        <a href="https://scale-os.hongmaple.top/software" target="_blank" rel="noopener noreferrer" data-i18n="navMasterSoftware">Software ↗</a>
         <a href="#faq" data-i18n="navFaq">FAQ</a>
         <a href="#guestbook" data-i18n="navGuestbook">Guestbook</a>
         <a href="https://scale-os.hongmaple.top/" target="_blank" rel="noopener" data-i18n="heroSiteFooter">Author website</a>
@@ -1233,9 +1253,9 @@ Licensed under the Memloom Community License v2.0 — see the LICENSE file</code
   <script src="./pages/changelog.js"></script>
   <script src="./pages/license.js"></script>
   <script src="./pages/release.js"></script>
-  <script src="./site.js"></script>
   <script src="./assets/maple-portal-fallback.js"></script>
-  <script src="./assets/maple-portal-kit.js"></script>
-  <script>if(window.MaplePortalKit){window.MaplePortalKit.init({"siteId":"memloom","siteName":"Memloom","headerSelector":".masthead","enableRail":true,"isSponsorPage":false,"enableNotice":true,"enableWorks":true,"worksTarget":"#mpk-works-slot","qrTarget":"#mpk-community-qr-slot","localWechatQr":"./assets/wechat-group-qr.webp","localZsxqQr":"./assets/knowledge-planet-poster.webp","legacySelectorsToHide":["#patronStrip"],"aboutGuide":{"href":"#community","name":"Memloom · 社区与赞助","nameEn":"Memloom · Community & Support","copy":"加入微信交流群与知识星球、查看开源路线图与作者联系方式","copyEn":"Join WeChat group, Knowledge Planet & explore Memloom roadmap","cta":"关于与社区","ctaEn":"Community"},"sponsorGuide":{"href":"https://scale-os.hongmaple.top/sponsors","name":"赞助商与伙伴席位","nameEn":"Sponsor & Partner Slot","copy":"付费或分成合作 · 面向优质 AI 与开发者产品开放，联系作者本人对接","copyEn":"Paid or revenue-share partner placement — contact author directly","cta":"前往赞助页","ctaEn":"Sponsors"}});}</script>
+  <script src="./assets/maple-data-client.js"></script>
+  <script src="./site.js"></script>
+  <script src="./portal-federation.js"></script>
 </body>
 </html>

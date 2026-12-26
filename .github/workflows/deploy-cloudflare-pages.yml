@@ -23,6 +23,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Sync Master SSOT (Sponsors, Works, Friends & 3 QRs)
+        continue-on-error: true
+        run: node scripts/sync-master-bundle.mjs --data-dir=./docs/assets --qr-dir=./docs/assets
+
       # 静态站没有产物名哈希，给本地 css/js 打上内容戳记，避免「新 HTML + 旧样式」。
       - name: Stamp asset URLs (cache busting)
         run: node scripts/stamp-assets.mjs
