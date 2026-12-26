@@ -63,15 +63,20 @@ const INTERNAL_WORKSPACE_MARKERS = [
   "/.claude/worktrees/",
   "/.codex/worktrees/",
   "/worktrees/",
+  "/.worktrees/",
   "/.gemini/",
   "/.mnemon/",
   "/.memloom/",
   "/node_modules/",
   "/.git/",
-  "/tmp/",
-  "/temp/",
-  "/appdata/local/temp/",
+  "/.tmp/",
+  "/scratch/",
 ];
+// Note: bare /tmp, /var/tmp, C:\Users\...\AppData\Local\Temp, and E:\project\tmp are still
+// blocked by isEphemeralSpaceId(normalizeProjectKey(workspacePath)) below because
+// EPHEMERAL_SPACE_NAMES includes "tmp" and "temp". We intentionally avoid matching "/tmp/",
+// "/temp/", or "/appdata/local/temp/" mid-path so valid project/test subdirectories created
+// under os.tmpdir() (e.g. Linux /tmp/memloom-.../demo-service) remain allowed.
 
 const TIMESTAMP_SPACE_RE = /^\d{4}-\d{2}-\d{2}(?:[-_]\d{2}[-_]\d{2}(?:[-_]\d{2})?)?$/;
 const EPHEMERAL_SPACE_NAMES = new Set([

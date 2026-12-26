@@ -174,8 +174,19 @@ describe("Memloom v7.5 Batch 1 (P0): Tier Budget Semantics, Auto-Sleep, L2/L3 Ar
     assert.equal(isEphemeralSpaceId("pull-request-review"), true);
     assert.equal(isEphemeralSpaceId("memloom"), false);
     assert.equal(isEphemeralSpaceId("personal"), false);
-    assert.equal(isInternalOrEphemeralWorkspace("C:\\Users\\demo\\tmp\\scratch-repo"), true);
+    // Bare temp roots, hidden .tmp, scratch, worktrees, and timestamped folders remain blocked
+    assert.equal(isInternalOrEphemeralWorkspace("/tmp"), true);
+    assert.equal(isInternalOrEphemeralWorkspace("C:\\Users\\demo\\AppData\\Local\\Temp"), true);
+    assert.equal(isInternalOrEphemeralWorkspace("C:\\Users\\demo\\.tmp\\scratch-repo"), true);
+    assert.equal(isInternalOrEphemeralWorkspace("C:\\Users\\demo\\scratch\\experiment"), true);
     assert.equal(isInternalOrEphemeralWorkspace("E:\\project\\maple\\2026-12-19-15-01-58"), true);
+    assert.equal(isInternalOrEphemeralWorkspace("/home/dev/repo/worktrees/pr-42"), true);
+    // Project/test subdirectories nested under Linux or Windows os.tmpdir() must remain allowed
+    assert.equal(isInternalOrEphemeralWorkspace("/tmp/memloom-v20-full-loop-xyz/demo-service"), false);
+    assert.equal(
+      isInternalOrEphemeralWorkspace("C:\\Users\\Admin\\AppData\\Local\\Temp\\memloom-v20-full-loop-xyz\\demo-service"),
+      false,
+    );
     assert.equal(isInternalOrEphemeralWorkspace("E:\\project\\maple\\memloom"), false);
 
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "memloom-v75-ephemeral-"));
