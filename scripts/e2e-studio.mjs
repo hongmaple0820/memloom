@@ -91,6 +91,14 @@ async function seedVault(vaultHome) {
     domain: "memloom-e2e",
     spaceId: "memloom-e2e",
   });
+  engine.docs.upsert({
+    title: "[Cognitive Digest] memloom-e2e — Consolidated Decisions",
+    description: "Sleep-consolidated summary seeded for L2 digest visibility E2E.",
+    body: "# Digest\n\n- Decision verified in L2 tier list.",
+    domain: "memloom-e2e",
+    spaceId: "memloom-e2e",
+    tags: ["sleep-digest", "memloom-e2e"],
+  });
   engine.tasks.upsert({
     title: "Verify dual-theme zero overflow",
     project: "memloom-e2e",
@@ -208,8 +216,43 @@ async function run() {
     assert.equal(histPlaceholder, 1, "Inspector Original History tab should render workspace input");
     record("inspector-original-history-tab");
 
+    // 5d. Inspector Diagnostics Log panel opens on Turn Feed sub-tab
+    await page.locator(".sub-tab").nth(1).click();
+    await page.waitForTimeout(200);
+    await page.locator("[data-diag-toggle]").click();
+    await page.waitForSelector(".inset-box", { state: "visible", timeout: 3000 });
+    record("inspector-diagnostics-panel");
+
+    // 5e. SyncView 3 sub-tabs switch cleanly
+    await page.evaluate(() => { window.location.hash = "#sync"; });
+    await page.waitForTimeout(220);
+    const syncTabs = page.locator(".view-header .sub-tab");
+    const syncTabCount = await syncTabs.count();
+    assert.equal(syncTabCount, 3, "SyncView should expose 3 sub-tabs");
+    for (let i = 0; i < 3; i++) {
+      await syncTabs.nth(i).click();
+      await page.waitForTimeout(160);
+      const len = await page.evaluate(() => (document.querySelector(".view-scroll")?.textContent || "").trim().length);
+      assert.ok(len > 20, `SyncView sub-tab ${i} rendered empty`);
+    }
+    record("sync-subtabs-switch");
+
     await page.evaluate(() => { window.location.hash = "#tiers"; });
     await page.waitForTimeout(220);
+
+    // 5f. Tier Budget Drawer opens & saves cleanly
+    await page.locator("[data-tier-budget-btn]").click();
+    await page.waitForSelector(".drawer-panel .btn-primary", { state: "visible", timeout: 3000 });
+    await page.locator(".drawer-panel .btn-primary").click();
+    await page.waitForSelector(".drawer-panel", { state: "hidden", timeout: 4000 });
+    record("tier-budget-drawer-save");
+
+    // 5g. L2 tier card shows seeded [Cognitive Digest] note instead of empty list
+    await page.locator(".tier-card").nth(2).click();
+    await page.waitForFunction(() => document.body.innerText.includes("[Cognitive Digest]"), null, { timeout: 4000 });
+    record("tier-l2-docs-and-digest-visible");
+    await page.locator(".tier-card").nth(1).click();
+    await page.waitForTimeout(150);
 
     // 6. Command palette Ctrl+K opens & closes on Escape
     await page.keyboard.press("Control+k");

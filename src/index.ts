@@ -122,6 +122,7 @@ import {
 import { TaskStore } from "./store/tasks.js";
 import { loadWorkspaceTeamPack, scaffoldTeamPack, type TeamPackData } from "./store/team-pack.js";
 import { TurnAuditStore } from "./store/turn-audit.js";
+import { DiagnosticsLog, type DiagnosticEntry } from "./store/diagnostics.js";
 import { DocumentVault } from "./store/vault.js";
 import { CredentialsStore } from "./sync/credentials.js";
 import { decryptOrPassThrough, encryptPayload } from "./sync/crypto.js";
@@ -166,6 +167,7 @@ export { TaskStore } from "./store/tasks.js";
 export { SessionStore } from "./store/sessions.js";
 export { SearchEngine, lexicalSearchTokens } from "./store/search.js";
 export { TurnAuditStore } from "./store/turn-audit.js";
+export { DiagnosticsLog, type DiagnosticEntry } from "./store/diagnostics.js";
 export { AntiRotEngine, parseCodeAnchor, type AntiRotAlert, type AntiRotScanReport } from "./engine/anti-rot.js";
 export { BackgroundWorkerQueue, type BackgroundQueueStatus } from "./engine/background-queue.js";
 export { BackgroundLlmWorker, type DetectedConflictItem, type LlmWorkerStatusView } from "./engine/llm-worker.js";
@@ -321,7 +323,7 @@ export {
   type NoiseCheckResult,
   type NoiseRejectionReason,
 } from "./engine/extractor.js";
-export { isInternalOrEphemeralWorkspace } from "./engine/bootstrap.js";
+export { isEphemeralSpaceId, isInternalOrEphemeralWorkspace } from "./engine/bootstrap.js";
 export { redactText, scanSecrets } from "./security/redactor.js";
 export {
   AGENT_CAPABILITIES,
@@ -530,6 +532,7 @@ export class MemloomEngine {
   readonly inbox: InboxStore;
   readonly originalHistory: OriginalHistoryStore;
   readonly audit: TurnAuditStore;
+  readonly diagnostics: DiagnosticsLog;
   readonly antiRot: AntiRotEngine;
   readonly embeddings: DenseEmbeddingEngine;
   readonly providers: MemoryProviderRegistry;
@@ -564,6 +567,7 @@ export class MemloomEngine {
     this.inbox = new InboxStore(this.repo, this.settings, this.runtime, this.docs, this.tasks);
     this.originalHistory = new OriginalHistoryStore(this.paths, this.settings, this.spaces);
     this.audit = new TurnAuditStore(this.paths);
+    this.diagnostics = new DiagnosticsLog(this.paths);
     this.antiRot = new AntiRotEngine(this.runtime, this.docs);
     this.embeddings = new DenseEmbeddingEngine(this.paths);
     this.providers = new MemoryProviderRegistry(this.paths);
@@ -632,6 +636,7 @@ export class MemloomEngine {
       this.search,
       this.sync,
       this.audit,
+      this.diagnostics,
     );
 
     if (this.migration.migrated) {

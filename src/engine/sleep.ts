@@ -21,6 +21,7 @@ export interface SleepCycleReport {
   spilledL0ToL1: number;
   spilledL1ToL2: number;
   promotedL2ToL1: number;
+  archivedL2FactsToL3?: number;
   synthesizedDigestNotes: Array<{ id: string; title: string; spaceId: string; sourceCount: number }>;
   consolidate: ConsolidateReport;
 }
@@ -112,7 +113,11 @@ export class SleepConsolidator {
   /**
    * Full Sleep-Time Consolidation cycle (`闲时睡眠整合`).
    */
-  runSleepCycle(options?: { dryRun?: boolean; archiveStaleDays?: number }): SleepCycleReport {
+  runSleepCycle(options?: {
+    dryRun?: boolean;
+    archiveStaleDays?: number;
+    archiveStaleFactDays?: number;
+  }): SleepCycleReport {
     const dryRun = Boolean(options?.dryRun);
     const cfg = this.settings.get().tiers;
     const vitality = this.search.getVitalityCounts();
@@ -147,7 +152,7 @@ export class SleepConsolidator {
       .list({ validity: "active" })
       .filter((f) => {
         const sp = normalizeProjectKey(f.spaceId || f.domain);
-        return sp !== "personal" && !sp.startsWith("legacy") && !f.tags.includes("digested") && this.spaces.isRecallEnabled(sp);
+        return !sp.startsWith("legacy") && !f.tags.includes("digested") && this.spaces.isRecallEnabled(sp);
       });
 
     const clusterMap = new Map<string, typeof allActiveFacts>();
@@ -210,6 +215,26 @@ export class SleepConsolidator {
       }
     }
 
+    // Step 3.5: Demote unpinned, 0-hit L2 facts older than archiveStaleFactDays (default 30d) to L3 cold storage
+    const staleFactDays = options?.archiveStaleFactDays ?? 30;
+    const staleFactCutoffMs = Date.now() - staleFactDays * 24 * 60 * 60 * 1000;
+    let archivedL2FactsToL3 = 0;
+    if (staleFactDays > 0) {
+      const coldCandidates = this.runtime
+        .list({ tier: "L2", validity: "active" })
+        .filter((f) => !f.pinned && this.spaces.isRecallEnabled(f.spaceId || f.domain));
+      for (const f of coldCandidates) {
+        const hits = vitality.get(`runtime:${f.id}`) ?? 0;
+        const ts = Date.parse(f.updatedAt || f.createdAt || "");
+        if (hits === 0 && Number.isFinite(ts) && ts < staleFactCutoffMs) {
+          archivedL2FactsToL3++;
+          if (!dryRun) {
+            this.runtime.setTier(f.id, "L3");
+          }
+        }
+      }
+    }
+
     // Step 4: Deduplicate & archive stale L2 notes to L3
     const consolidate = this.consolidator.consolidate({
       dryRun,
@@ -228,6 +253,7 @@ export class SleepConsolidator {
       spilledL0ToL1: spill.demotedL0ToL1.length,
       spilledL1ToL2: spill.demotedL1ToL2.length,
       promotedL2ToL1: spill.promotedL2ToL1.length,
+      archivedL2FactsToL3,
       synthesizedDigestNotes,
       consolidate,
     };
@@ -241,6 +267,7 @@ export class SleepConsolidator {
   async runSleepCycleAsync(options?: {
     dryRun?: boolean;
     archiveStaleDays?: number;
+    archiveStaleFactDays?: number;
     llm?: BackgroundLlmWorker;
     reviewLedger?: ReviewLedgerStore;
     fetcher?: typeof fetch;
@@ -257,7 +284,7 @@ export class SleepConsolidator {
         .list({ validity: "active" })
         .filter((f) => {
           const sp = normalizeProjectKey(f.spaceId || f.domain);
-          return sp !== "personal" && !sp.startsWith("legacy") && !f.tags.includes("digested") && this.spaces.isRecallEnabled(sp);
+          return !sp.startsWith("legacy") && !f.tags.includes("digested") && this.spaces.isRecallEnabled(sp);
         });
 
       const clusterMap = new Map<string, typeof allActiveFacts>();
@@ -298,7 +325,11 @@ export class SleepConsolidator {
     }
 
     // 2. Run deterministic tier spillover, promotions, remaining digests & archive cleanup
-    const baseReport = this.runSleepCycle({ dryRun, archiveStaleDays: options?.archiveStaleDays });
+    const baseReport = this.runSleepCycle({
+      dryRun,
+      archiveStaleDays: options?.archiveStaleDays,
+      archiveStaleFactDays: options?.archiveStaleFactDays,
+    });
     baseReport.synthesizedDigestNotes = [...synthesizedDigestNotes, ...baseReport.synthesizedDigestNotes];
 
     // 3. Detect semantic contradictions across active spaces and queue Review Ledger plans

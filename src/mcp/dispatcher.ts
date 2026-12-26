@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { normalizeProjectKey, sha256 } from "../config.js";
+import { detectLocalEmbedding } from "../engine/embedding-detect.js";
 import {
   buildCompositionSnapshot,
   detectHostUiSupport,
@@ -923,10 +924,35 @@ export function asStructured(summaryText: string, structured: Record<string, unk
   };
 }
 
+function verifyWorkbenchIntegrity(htmlPath: string, htmlContent: string): void {
+  if (process.env.MEMLOOM_SKIP_INTEGRITY_CHECK === "1") return;
+  const manifestPath = path.join(path.dirname(htmlPath), "integrity.json");
+  if (!fs.existsSync(manifestPath)) return;
+  try {
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as {
+      files?: Record<string, { sha256?: string }>;
+    };
+    const expected = manifest.files?.[path.basename(htmlPath)]?.sha256;
+    if (typeof expected !== "string" || !/^[0-9a-f]{64}$/i.test(expected)) return;
+    const actual = sha256(Buffer.from(htmlContent, "utf8"));
+    if (actual.toLowerCase() !== expected.toLowerCase()) {
+      throw new Error(
+        `Memloom Studio integrity verification failed for ${path.basename(htmlPath)}; rebuild or reinstall the package.`,
+      );
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message.includes("integrity verification failed")) {
+      throw err;
+    }
+  }
+}
+
 export function loadWorkbenchHtml(): string {
   const override = process.env.MEMLOOM_APP_HTML?.trim();
   if (override && fs.existsSync(override)) {
-    return fs.readFileSync(override, "utf8");
+    const content = fs.readFileSync(override, "utf8");
+    verifyWorkbenchIntegrity(override, content);
+    return content;
   }
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
   const candidates = [
@@ -938,7 +964,11 @@ export function loadWorkbenchHtml(): string {
     path.resolve(__dirname, "..", "assets", "workbench.html"),
   ];
   for (const p of candidates) {
-    if (fs.existsSync(p)) return fs.readFileSync(p, "utf8");
+    if (fs.existsSync(p)) {
+      const content = fs.readFileSync(p, "utf8");
+      verifyWorkbenchIntegrity(p, content);
+      return content;
+    }
   }
   throw new Error("Workbench HTML bundle not found. Run 'npm run build' first.");
 }
@@ -1767,6 +1797,15 @@ export function createMemloomDispatcher(options?: {
               dashCache.invalidate(["consolidate", "composition"]);
               return asStructured("Isolated legacy records", rep as unknown as Record<string, unknown>);
             }
+            if (op === "cleanup_ephemeral") {
+              const dryRun = Boolean(args.dryRun);
+              const rep = engine.spaces.cleanupEphemeralSpaces({ dryRun });
+              if (!dryRun && rep.cleanedSpaces.length > 0) {
+                engine.search.rebuildIndex();
+              }
+              dashCache.invalidate(["consolidate", "composition"]);
+              return asStructured("Cleaned ephemeral spaces", rep as unknown as Record<string, unknown>);
+            }
             if (op === "bootstrap") {
               const rep = engine.bootstrapWorkspace(String(args.workspacePath || ""), {
                 spaceId: typeof args.id === "string" ? args.id : undefined,
@@ -1780,6 +1819,17 @@ export function createMemloomDispatcher(options?: {
 
           case "memloom_app_inspector": {
             const op = String(args.op || "simulate");
+            if (op === "diagnostics") {
+              const limit = typeof args.limit === "number" && args.limit > 0 ? Math.min(200, Math.floor(args.limit)) : 80;
+              const entries = engine.diagnostics.list(limit);
+              return asStructured(`Loaded ${entries.length} diagnostic entry(s)`, { entries });
+            }
+            if (op === "detect_ollama") {
+              const detected = await detectLocalEmbedding({
+                endpoint: typeof args.endpoint === "string" ? args.endpoint : undefined,
+              });
+              return asStructured(detected.reason, detected as unknown as Record<string, unknown>);
+            }
             if (op === "benchmark") {
               const rep = await runRecallBenchmark();
               return asStructured(
@@ -2693,8 +2743,12 @@ export function createMemloomDispatcher(options?: {
                   ? (args.sync as Record<string, unknown>)
                   : undefined,
             });
+            if (args.tiers && typeof args.tiers === "object") {
+              engine.sleep.governTiers(false);
+              engine.search.rebuildIndex();
+            }
             engine.queue.startAutoSync();
-            dashCache.invalidate(["composition", "versions"]);
+            dashCache.invalidate(["composition", "versions", "consolidate"]);
             return asStructured("Settings saved", {
               ...(updated as unknown as Record<string, unknown>),
               embeddingApiKeyConfigured: engine.embeddings.hasConfiguredApiKey(updated.embedding),

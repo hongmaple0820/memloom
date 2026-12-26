@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { StarGraphController, type StarNode } from "../../graph-canvas.js";
 import { callServer, discoverWorkspacePaths, tEnum, type TranslatorFn } from "../api/client.js";
+import { ConfirmButton } from "../components/ConfirmButton.js";
 import { Modal } from "../components/Modal.js";
 import { Icon } from "../components/Icon.js";
 import { Switch } from "../components/Switch.js";
@@ -65,6 +66,30 @@ export function SpacesView(props: {
             <h1>{t("spacesTitle")}</h1>
           </div>
           <div class="head-actions">
+            <ConfirmButton
+              label={t("btnCleanEphemeral")}
+              t={t}
+              onConfirm={async () => {
+                try {
+                  const rep = await callServer("memloom_app_space_action", { op: "cleanup_ephemeral" });
+                  const spaces = Array.isArray(rep.cleanedSpaces) ? rep.cleanedSpaces.length : 0;
+                  if (spaces === 0) {
+                    props.onToast(t("toastEphemeralNone"));
+                  } else {
+                    props.onToast(
+                      t("toastEphemeralCleaned", {
+                        spaces: String(spaces),
+                        facts: String(rep.factsMoved ?? 0),
+                        notes: String(rep.notesMoved ?? 0),
+                      }),
+                    );
+                  }
+                  await props.onRefresh();
+                } catch (err) {
+                  props.onToast(String(err), true);
+                }
+              }}
+            />
             <button
               type="button"
               class={`btn btn-sm ${isolating ? "is-loading" : ""}`}

@@ -62,22 +62,53 @@ const INTERNAL_WORKSPACE_MARKERS = [
   "/.orca/bots/",
   "/.claude/worktrees/",
   "/.codex/worktrees/",
+  "/worktrees/",
   "/.gemini/",
   "/.mnemon/",
   "/.memloom/",
   "/node_modules/",
   "/.git/",
+  "/tmp/",
+  "/temp/",
+  "/appdata/local/temp/",
 ];
 
+const TIMESTAMP_SPACE_RE = /^\d{4}-\d{2}-\d{2}(?:[-_]\d{2}[-_]\d{2}(?:[-_]\d{2})?)?$/;
+const EPHEMERAL_SPACE_NAMES = new Set([
+  "tmp",
+  "temp",
+  "main",
+  "master",
+  "worktree",
+  "scratch",
+  "sandbox",
+  "bug-investigation",
+  "dependency-updates",
+  "pull-request-review",
+  "security-check",
+  "unreviewed-agent-work",
+  "workspace-cleanup",
+]);
+
 /**
- * Returns true for internal agent bot/worktree/config directories that must not be
+ * Returns true when a space ID represents a timestamped folder, scratch dir, or transient branch/worktree.
+ */
+export function isEphemeralSpaceId(spaceId: string): boolean {
+  const clean = (spaceId || "").trim().toLowerCase();
+  if (!clean || clean === "personal" || clean.startsWith("legacy")) return false;
+  return TIMESTAMP_SPACE_RE.test(clean) || EPHEMERAL_SPACE_NAMES.has(clean);
+}
+
+/**
+ * Returns true for internal agent bot/worktree/config/temp directories that must not be
  * auto-seeded into project memory spaces.
  */
 export function isInternalOrEphemeralWorkspace(workspacePath?: string): boolean {
   if (!workspacePath) return false;
   const norm = workspacePath.replace(/\\/g, "/").toLowerCase();
   const padded = norm.endsWith("/") ? norm : `${norm}/`;
-  return INTERNAL_WORKSPACE_MARKERS.some((marker) => padded.includes(marker));
+  if (INTERNAL_WORKSPACE_MARKERS.some((marker) => padded.includes(marker))) return true;
+  return isEphemeralSpaceId(normalizeProjectKey(workspacePath));
 }
 
 /**

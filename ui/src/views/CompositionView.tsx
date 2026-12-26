@@ -432,6 +432,12 @@ export function CompositionView(props: {
           </button>
         </div>
 
+        {busyId === "bench" && (
+          <div class="inset-box mono" style={{ marginTop: "12px" }}>
+            {t("benchRunningHint")}
+          </div>
+        )}
+
         {(() => {
           const m = (benchReport?.metrics as Record<string, Record<string, number>> | undefined)?.strictV1;
           if (!m) return null;
@@ -476,9 +482,33 @@ export function CompositionView(props: {
             onInput={(e) => setEmbApiKey((e.currentTarget as HTMLInputElement).value)}
           />
         </div>
-        <div class="row" style={{ marginTop: "14px" }}>
+        <div class="row" style={{ marginTop: "14px", flexWrap: "wrap" }}>
           <button type="button" class={`btn btn-primary btn-sm ${busyId === "drawer-save" ? "is-loading" : ""}`} onClick={() => void handleSaveSettingsDrawer()}>
             {t("btnSave")}
+          </button>
+          <button
+            type="button"
+            class={`btn btn-sm ${busyId === "detect-ollama" ? "is-loading" : ""}`}
+            onClick={async () => {
+              setBusyId("detect-ollama");
+              try {
+                const det = await callServer("memloom_app_inspector", { op: "detect_ollama", endpoint: embEndpoint });
+                if (det.available && det.model) {
+                  setEmbProv("ollama");
+                  if (typeof det.endpoint === "string") setEmbEndpoint(det.endpoint);
+                  setEmbModel(String(det.model));
+                  props.onToast(t("toastOllamaDetected", { model: String(det.model) }));
+                } else {
+                  props.onToast(t("toastOllamaMissing", { reason: String(det.reason || "unavailable") }));
+                }
+              } catch (err) {
+                props.onToast(String(err), true);
+              } finally {
+                setBusyId("");
+              }
+            }}
+          >
+            {t("btnDetectOllama")}
           </button>
           <button
             type="button"

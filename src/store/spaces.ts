@@ -11,6 +11,7 @@ import type {
   VaultPaths,
   WriteGatePolicy,
 } from "../types.js";
+import { isEphemeralSpaceId } from "../engine/bootstrap.js";
 import { RecordRepository } from "./repository.js";
 
 export type SpaceEdgeType = "temporal" | "semantic" | "causal" | "entity";
@@ -64,6 +65,16 @@ export interface SpaceSummary extends SpaceRecord {
 
 export interface LegacyIsolationReport {
   spaceId: string;
+  factsMoved: number;
+  notesMoved: number;
+  tasksMoved: number;
+  sessionsMoved: number;
+}
+
+export interface EphemeralCleanupReport {
+  dryRun: boolean;
+  targetSpaceId: string;
+  cleanedSpaces: string[];
   factsMoved: number;
   notesMoved: number;
   tasksMoved: number;
@@ -418,5 +429,81 @@ export class MemorySpaceStore {
     });
 
     return { spaceId: legacySpaceId, factsMoved, notesMoved, tasksMoved, sessionsMoved };
+  }
+
+  /**
+   * Safely cleans empty and ephemeral (timestamp/tmp/worktree) spaces by migrating any existing
+   * records into muted `legacy-ephemeral` (zero data loss) and soft-deleting the ephemeral space record.
+   */
+  cleanupEphemeralSpaces(options?: { dryRun?: boolean }): EphemeralCleanupReport {
+    const dryRun = Boolean(options?.dryRun);
+    const targetSpaceId = "legacy-ephemeral";
+    const summaries = this.listWithStats();
+    const candidates = summaries.filter((sp) => {
+      if (sp.id === "personal" || sp.id.startsWith("legacy")) return false;
+      const totalItems =
+        sp.stats.l0Facts +
+        sp.stats.l1Facts +
+        sp.stats.l2Facts +
+        sp.stats.l2Notes +
+        sp.stats.l3Archived +
+        sp.stats.tasks +
+        sp.stats.sessions;
+      const isEmptyUnseeded = totalItems === 0 && !sp.autoSeededAt;
+      return isEphemeralSpaceId(sp.id) || isEmptyUnseeded;
+    });
+
+    const cleanedSpaces = candidates.map((c) => c.id);
+    const targetSet = new Set(cleanedSpaces.map((id) => normalizeProjectKey(id)));
+    if (cleanedSpaces.length === 0) {
+      return { dryRun, targetSpaceId, cleanedSpaces: [], factsMoved: 0, notesMoved: 0, tasksMoved: 0, sessionsMoved: 0 };
+    }
+
+    const factsToMove = this.repo.list<FactRecord>("facts").filter((f) => targetSet.has(normalizeProjectKey(f.spaceId || f.domain)));
+    const notesToMove = this.repo.list<NoteRecord>("notes").filter((n) => targetSet.has(normalizeProjectKey(n.spaceId || n.domain)));
+    const tasksToMove = this.repo.list<TaskRecord>("tasks").filter((t) => targetSet.has(normalizeProjectKey(t.domain)));
+    const sessionsToMove = this.repo.list<SessionRecord>("sessions").filter((s) => targetSet.has(normalizeProjectKey(s.domain)));
+
+    if (!dryRun) {
+      for (const f of factsToMove) {
+        this.repo.put<FactRecord>("facts", { ...f, spaceId: targetSpaceId, domain: targetSpaceId, tier: "L2" }, "cleanup-ephemeral-fact");
+      }
+      for (const n of notesToMove) {
+        this.repo.put<NoteRecord>("notes", { ...n, spaceId: targetSpaceId, domain: targetSpaceId }, "cleanup-ephemeral-note");
+      }
+      for (const t of tasksToMove) {
+        this.repo.put<TaskRecord>("tasks", { ...t, domain: targetSpaceId }, "cleanup-ephemeral-task");
+      }
+      for (const s of sessionsToMove) {
+        this.repo.put<SessionRecord>("sessions", { ...s, domain: targetSpaceId }, "cleanup-ephemeral-session");
+      }
+      if (factsToMove.length + notesToMove.length + tasksToMove.length + sessionsToMove.length > 0) {
+        this.upsert({
+          id: targetSpaceId,
+          name: "Ephemeral & Temp Archive (Muted)",
+          description: "Records safely migrated from temporary, timestamped, or worktree spaces. Muted from active recall.",
+          kind: "legacy",
+          recallEnabled: false,
+          writePolicy: "readonly",
+          tags: ["legacy", "ephemeral"],
+        });
+      }
+      for (const spId of cleanedSpaces) {
+        if (this.repo.get<SpaceRecord>("spaces", spId)) {
+          this.repo.softDelete<SpaceRecord>("spaces", spId, `cleanup-ephemeral-space:${spId}`);
+        }
+      }
+      this.flushCompatRegistry();
+    }
+
+    return {
+      dryRun,
+      targetSpaceId,
+      cleanedSpaces,
+      factsMoved: factsToMove.length,
+      notesMoved: notesToMove.length,
+      tasksMoved: tasksToMove.length,
+      sessionsMoved: sessionsToMove.length,
+    };
   }
 }

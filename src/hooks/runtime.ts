@@ -674,5 +674,20 @@ export function runSessionStop(
     ],
   });
 
+  // Trigger lightweight auto-sleep consolidation on Stop when enabled & past 6h cooldown.
+  // Require a larger backlog on a brand-new vault (no lastSleepAt) so initial sessions stay snappy.
+  try {
+    const cfg = engine.settings.get();
+    const lastMs = cfg.lastSleepAt ? Date.parse(cfg.lastSleepAt) : 0;
+    const hasSleptBefore = Number.isFinite(lastMs) && lastMs > 0;
+    const cooledDown = !hasSleptBefore || Date.now() - lastMs >= 6 * 60 * 60 * 1000;
+    const minFacts = hasSleptBefore ? 8 : 16;
+    if (cfg.tiers.autoSleepConsolidate !== false && cooledDown && engine.runtime.list({ validity: "active" }).length >= minFacts) {
+      engine.sleep.runSleepCycle({ dryRun: false });
+    }
+  } catch {
+    // non-blocking
+  }
+
   return {};
 }

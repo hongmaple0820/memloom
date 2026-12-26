@@ -754,6 +754,10 @@ export function App() {
                   onRefresh={refreshDashboard}
                   onOptimisticPatch={optimisticPatch}
                   onToast={showToast}
+                  onOpenNoteById={(nid) => {
+                    setTab("vault");
+                    void loadFullNote(nid);
+                  }}
                 />
               ) : tab === "spaces" ? (
                 <SpacesView

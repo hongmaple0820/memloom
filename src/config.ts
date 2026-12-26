@@ -131,11 +131,35 @@ export function ensureVaultLayout(paths: VaultPaths): void {
   }
 }
 
+const RENAME_RETRY_DELAYS_MS = [15, 45, 90];
+const TRANSIENT_RENAME_CODES = new Set(["EPERM", "EBUSY", "EACCES"]);
+
+function sleepSyncMs(ms: number): void {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Math.max(1, ms));
+}
+
 export function atomicWriteFileSync(filePath: string, content: string, mode?: number): void {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   const tmpPath = `${filePath}.${process.pid}.${Date.now()}.${crypto.randomBytes(4).toString("hex")}.tmp`;
   fs.writeFileSync(tmpPath, content, mode !== undefined ? { encoding: "utf8", mode } : "utf8");
-  fs.renameSync(tmpPath, filePath);
+  for (let attempt = 0; attempt <= RENAME_RETRY_DELAYS_MS.length; attempt++) {
+    try {
+      fs.renameSync(tmpPath, filePath);
+      return;
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException)?.code || "";
+      if (attempt < RENAME_RETRY_DELAYS_MS.length && TRANSIENT_RENAME_CODES.has(code)) {
+        sleepSyncMs(RENAME_RETRY_DELAYS_MS[attempt]!);
+        continue;
+      }
+      try {
+        fs.rmSync(tmpPath, { force: true });
+      } catch {
+        // best-effort temp cleanup before rethrow
+      }
+      throw err;
+    }
+  }
 }
 
 export function atomicWriteJsonSync(filePath: string, value: unknown, mode?: number): void {
@@ -167,6 +191,28 @@ export function slugify(input: string, maxLen = 48): string {
   return ascii || "note";
 }
 
+/**
+ * Normalizes Windows, POSIX, WSL (`/mnt/<drive>/...`), and UNC WSL (`\\wsl$\<distro>\mnt\<drive>\...`)
+ * paths into a canonical form for cross-OS equality and workspace matching.
+ */
+export function normalizeCrossOsPath(input: string): string {
+  let clean = (input || "").trim().replace(/\\/g, "/").replace(/\/+$/, "");
+  if (!clean) return "";
+  const wslUnc = clean.match(/^\/\/(?:wsl\$|wsl\.localhost)\/[^/]+\/mnt\/([a-zA-Z])(?:\/(.*))?$/i);
+  if (wslUnc) {
+    clean = `${wslUnc[1]!.toLowerCase()}:/${wslUnc[2] || ""}`.replace(/\/+$/, "");
+  } else {
+    const wslMnt = clean.match(/^\/mnt\/([a-zA-Z])(?:\/(.*))?$/);
+    if (wslMnt) {
+      clean = `${wslMnt[1]!.toLowerCase()}:/${wslMnt[2] || ""}`.replace(/\/+$/, "");
+    }
+  }
+  if (/^[a-zA-Z]:/.test(clean)) {
+    return `${clean[0]!.toLowerCase()}${clean.slice(1)}`.toLowerCase();
+  }
+  return clean;
+}
+
 export function normalizeProjectKey(workspaceOrProject?: string): string {
   if (!workspaceOrProject) return "personal";
   const trimmed = workspaceOrProject.trim();
@@ -182,9 +228,9 @@ export function normalizeProjectKey(workspaceOrProject?: string): string {
     return inner.toLowerCase();
   }
 
-  // If it looks like a file path, take the basename (cross-platform for Windows & POSIX paths)
+  // If it looks like a file path (including Windows, POSIX, WSL, or UNC WSL), take basename
   if (trimmed.includes("/") || trimmed.includes("\\") || /^[a-zA-Z]:/.test(trimmed)) {
-    const cleaned = trimmed.replace(/\\/g, "/").replace(/\/+$/, "");
+    const cleaned = normalizeCrossOsPath(trimmed);
     if (!cleaned || /^[a-zA-Z]:$/.test(cleaned)) return "personal";
     const base = path.posix.basename(cleaned);
     return (base || "personal").toLowerCase();

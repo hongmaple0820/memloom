@@ -1501,6 +1501,8 @@ body {
 }
 
 .tier-card {
+  display: flex;
+  flex-direction: column;
   padding: 13px 14px;
   border-radius: var(--radius-md);
   background: var(--surface-1);
@@ -1541,10 +1543,12 @@ body {
 }
 
 .tier-desc {
+  flex: 1;
   font-size: 11.5px;
   color: var(--ink-3);
   margin-bottom: 10px;
-  min-height: 32px;
+  min-height: 20px;
+  line-height: 1.45;
 }
 
 .meter-track {
@@ -3081,6 +3085,54 @@ body {
   50% { transform: scale(1.12); opacity: 1; }
 }
 
+/* Restrained overflow menu for secondary fact row actions */
+.action-more {
+  position: relative;
+  display: inline-block;
+}
+.action-more > summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.action-more > summary::-webkit-details-marker {
+  display: none;
+}
+.action-more[open] > summary {
+  border-color: var(--brand-border);
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.action-more-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 30;
+  min-width: 152px;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  border: 1px solid var(--line-2);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.action-more-menu .btn {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+/* Smooth splash-to-workspace hand-off */
+.stage-body {
+  transition: opacity 0.28s ease;
+}
+html[data-memloom-booting="1"] .stage-body {
+  opacity: 0.92;
+}
+
 /* Architectural refinement: flat hairline rhythm & restrained chrome */
 .rail {
   background: var(--surface-2);
@@ -3264,6 +3316,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .stage-body,
   .ml-boot {
     transition: none;
   }

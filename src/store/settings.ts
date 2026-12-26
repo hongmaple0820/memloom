@@ -17,8 +17,8 @@ export const DEFAULT_SETTINGS: Omit<MemloomSettings, "updatedAt"> = {
   },
   writePolicy: "smart_gate",
   tiers: {
-    l0BudgetBytes: 4096,
-    l1BudgetBytes: 10240,
+    l0BudgetBytes: 8192,
+    l1BudgetBytes: 16384,
     l2BudgetBytes: 10 * 1024 * 1024,
     autoSleepConsolidate: true,
   },

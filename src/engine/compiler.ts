@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { atomicWriteJsonSync, normalizeProjectKey, nowIso, readJsonSafe, sha256 } from "../config.js";
+import { atomicWriteJsonSync, normalizeCrossOsPath, normalizeProjectKey, nowIso, readJsonSafe, sha256 } from "../config.js";
 import { RuntimeMemoryStore } from "../store/runtime.js";
 import { SearchEngine } from "../store/search.js";
 import { SessionStore } from "../store/sessions.js";
@@ -73,8 +73,8 @@ export class ContextCompiler {
   getTierStats(projectInput?: string): TierWatermarkStats {
     const project = projectInput ? normalizeProjectKey(projectInput) : undefined;
     const cfg = this.settings?.get().tiers ?? {
-      l0BudgetBytes: 4096,
-      l1BudgetBytes: 10240,
+      l0BudgetBytes: 8192,
+      l1BudgetBytes: 16384,
       l2BudgetBytes: 10 * 1024 * 1024,
       autoSleepConsolidate: true,
     };
@@ -91,11 +91,15 @@ export class ContextCompiler {
     let l2UsedBytes = 0;
     let l2NoteCount = 0;
     let l2FactCount = 0;
+    let l2DigestCount = 0;
     let l3Count = 0;
+    let l3FactCount = 0;
+    let l3DocCount = 0;
     let l3Bytes = 0;
+    const l1BytesBySpace = new Map<string, number>();
 
     for (const f of allFacts) {
-      const sp = f.spaceId || f.domain || "personal";
+      const sp = normalizeProjectKey(f.spaceId || f.domain || "personal");
       if (this.spaces && !this.spaces.isRecallEnabled(sp)) continue;
       if (project && f.tier !== "L0" && normalizeProjectKey(f.domain) !== project && f.domain !== "personal") {
         continue;
@@ -103,6 +107,7 @@ export class ContextCompiler {
       const bytes = Buffer.byteLength(f.content, "utf8");
       if (f.tier === "L3" || f.validity !== "active") {
         l3Count++;
+        l3FactCount++;
         l3Bytes += bytes;
       } else if (f.tier === "L0") {
         l0Count++;
@@ -111,6 +116,7 @@ export class ContextCompiler {
       } else if (f.tier === "L1") {
         l1Count++;
         l1UsedBytes += bytes;
+        l1BytesBySpace.set(sp, (l1BytesBySpace.get(sp) ?? 0) + bytes);
         if (f.pinned) l1PinnedCount++;
       } else {
         l2FactCount++;
@@ -124,27 +130,49 @@ export class ContextCompiler {
       if (project && normalizeProjectKey(d.project) !== project && d.project !== "personal") continue;
       if (d.status === "archived") {
         l3Count++;
+        l3DocCount++;
         l3Bytes += d.sizeBytes;
       } else {
         l2NoteCount++;
         l2UsedBytes += d.sizeBytes;
+        if (d.tags?.includes("sleep-digest")) l2DigestCount++;
       }
     }
+
+    let l1PeakSpaceId: string | undefined;
+    let l1PeakSpaceBytes = 0;
+    for (const [sp, bytes] of l1BytesBySpace) {
+      if (bytes > l1PeakSpaceBytes) {
+        l1PeakSpaceBytes = bytes;
+        l1PeakSpaceId = sp;
+      }
+    }
+    const l1ActiveSpaces = Math.max(1, l1BytesBySpace.size);
+    const l1EffectiveBudgetBytes = project ? cfg.l1BudgetBytes : cfg.l1BudgetBytes * l1ActiveSpaces;
+    const l0AllPinnedOverflow = l0Count > 0 && l0UsedBytes > cfg.l0BudgetBytes && l0PinnedCount >= l0Count;
 
     return {
       l0UsedBytes,
       l0BudgetBytes: cfg.l0BudgetBytes,
       l0Count,
       l0PinnedCount,
+      l0AllPinnedOverflow,
       l1UsedBytes,
       l1BudgetBytes: cfg.l1BudgetBytes,
+      l1EffectiveBudgetBytes,
+      l1ActiveSpaces,
+      l1PeakSpaceId,
+      l1PeakSpaceBytes,
       l1Count,
       l1PinnedCount,
       l2UsedBytes,
       l2BudgetBytes: cfg.l2BudgetBytes,
       l2NoteCount,
       l2FactCount,
+      l2DigestCount,
       l3Count,
+      l3FactCount,
+      l3DocCount,
       l3Bytes,
     };
   }
@@ -153,8 +181,9 @@ export class ContextCompiler {
     if (!workspacePath || !this.settings) return false;
     const excluded = this.settings.get().excludedWorkspaces;
     if (excluded.length === 0) return false;
-    const target = path.resolve(workspacePath).replace(/\\/g, "/").toLowerCase();
-    return excluded.some((w) => path.resolve(w).replace(/\\/g, "/").toLowerCase() === target);
+    const target = normalizeCrossOsPath(workspacePath);
+    if (!target) return false;
+    return excluded.some((w) => normalizeCrossOsPath(w) === target);
   }
 
   compile(options: CompileViewOptions = {}): CompiledContextView {
@@ -198,8 +227,8 @@ export class ContextCompiler {
       ? options.gitBranch ?? detectGitBranch(options.workspacePath)
       : undefined;
 
-    const l0ByteCap = settingsCfg?.tiers.l0BudgetBytes ?? 4096;
-    const l1ByteCap = settingsCfg?.tiers.l1BudgetBytes ?? 10240;
+    const l0ByteCap = settingsCfg?.tiers.l0BudgetBytes ?? 8192;
+    const l1ByteCap = settingsCfg?.tiers.l1BudgetBytes ?? 16384;
 
     let excludedBySpaceCount = 0;
     const isAllowedSpace = (sp?: string): boolean => {
@@ -489,6 +518,63 @@ export class ContextCompiler {
     return { residentPrefix: freshPrefix, snapshotFrozen: false };
   }
 
+  private assembleBudgetedSections(
+    charBudget: number,
+    residentPrefix: string,
+    optionalBlocks: Array<{ header?: string; lines: string[] }>,
+  ): string {
+    const suffix = `\n\n...(trimmed to ${charBudget} chars budget)`;
+    const parts: string[] = [];
+    let used = 0;
+    let omitted = false;
+
+    const pushWhole = (block: string): boolean => {
+      const sep = parts.length > 0 ? 2 : 0;
+      if (used + sep + block.length + suffix.length > charBudget) return false;
+      parts.push(block);
+      used += sep + block.length;
+      return true;
+    };
+
+    if (residentPrefix.length + suffix.length > charBudget) {
+      const lines = residentPrefix.split("\n");
+      const kept: string[] = [];
+      let len = 0;
+      for (const line of lines) {
+        const sep = kept.length > 0 ? 1 : 0;
+        if (len + sep + line.length + suffix.length > charBudget) break;
+        kept.push(line);
+        len += sep + line.length;
+      }
+      const head = kept.length > 0 ? kept.join("\n") : residentPrefix.slice(0, Math.max(0, charBudget - suffix.length));
+      return `${head}${suffix}`;
+    }
+    pushWhole(residentPrefix);
+
+    for (const block of optionalBlocks) {
+      if (block.lines.length === 0) continue;
+      const fullText = block.header ? [block.header, ...block.lines].join("\n") : block.lines.join("\n");
+      if (pushWhole(fullText)) continue;
+      omitted = true;
+      if (!block.header) continue;
+      const keptLines: string[] = [block.header];
+      let blockLen = block.header.length;
+      const sep = parts.length > 0 ? 2 : 0;
+      for (const line of block.lines) {
+        if (used + sep + blockLen + 1 + line.length + suffix.length > charBudget) break;
+        keptLines.push(line);
+        blockLen += 1 + line.length;
+      }
+      if (keptLines.length > 1) {
+        const partial = keptLines.join("\n");
+        parts.push(partial);
+        used += sep + partial.length;
+      }
+    }
+
+    return omitted ? `${parts.join("\n\n")}${suffix}` : parts.join("\n\n");
+  }
+
   private renderComposableMarkdown(
     data: {
       project?: string;
@@ -505,10 +591,10 @@ export class ContextCompiler {
     },
     charBudget: number,
   ): string {
-    const sections: string[] = [data.residentPrefix];
+    const optionalBlocks: Array<{ header?: string; lines: string[] }> = [];
 
     if ((data.teamFacts && data.teamFacts.length > 0) || (data.teamDocs && data.teamDocs.length > 0)) {
-      const teamLines = ["## [TEAM] Repository Shared Memory (Read-Only)"];
+      const teamLines: string[] = [];
       for (const tf of (data.teamFacts ?? []).slice(0, 8)) {
         const tag = tf.kind === "guardrail" ? "[GUARDRAIL] " : "";
         teamLines.push(`- ${tag}${tf.content.slice(0, 260)}`);
@@ -516,17 +602,16 @@ export class ContextCompiler {
       for (const td of (data.teamDocs ?? []).slice(0, 4)) {
         teamLines.push(`- [TEAM-DOC] **${td.title}**: ${td.description.slice(0, 140)}`);
       }
-      sections.push(teamLines.join("\n"));
+      optionalBlocks.push({ header: "## [TEAM] Repository Shared Memory (Read-Only)", lines: teamLines });
     }
 
     if (data.activeTasks.length > 0) {
-      const lines = ["## [L1-Tasks] Open Tasks"];
-      for (const t of data.activeTasks) {
+      const taskLines = data.activeTasks.map((t) => {
         const next = t.nextStep ? ` — Next: ${t.nextStep}` : "";
         const blockers = t.blockers?.length ? ` [Blocked: ${t.blockers.join("; ")}]` : "";
-        lines.push(`- [TASK ${t.status}/${t.priority}] **${t.title}** (\`${t.id.slice(0, 8)}\`)${next}${blockers}`);
-      }
-      sections.push(lines.join("\n"));
+        return `- [TASK ${t.status}/${t.priority}] **${t.title}** (\`${t.id.slice(0, 8)}\`)${next}${blockers}`;
+      });
+      optionalBlocks.push({ header: "## [L1-Tasks] Open Tasks", lines: taskLines });
     }
 
     if (data.relevantDocs.length > 0 || data.latestSessions.length > 0) {
@@ -534,32 +619,40 @@ export class ContextCompiler {
         data.mainStrategy === "three-tier"
           ? "## [L2] Routed Knowledge Cover & Handoffs"
           : "## [L2] Warm Knowledge Vault & Session Handoffs";
-      const lines = [heading];
+      const l2Lines: string[] = [];
       for (const d of data.relevantDocs) {
-        lines.push(`- [NOTE] **${d.title}** (id:\`${d.id.slice(0, 8)}\`): ${d.excerpt}`);
+        l2Lines.push(`- [NOTE] **${d.title}** (id:\`${d.id.slice(0, 8)}\`): ${d.excerpt}`);
       }
       for (const s of data.latestSessions) {
-        lines.push(
+        l2Lines.push(
           `- [HANDOFF] **${s.title}** (${s.sourceAgent}, ${s.updatedAt.slice(0, 10)}, id:\`${s.id.slice(0, 8)}\`): ${s.summary}`,
         );
       }
-      sections.push(lines.join("\n"));
+      optionalBlocks.push({ header: heading, lines: l2Lines });
     }
 
     if (data.driftedExcludedCount > 0) {
-      sections.push(
-        `> [Anti-Rot Notice] ${data.driftedExcludedCount} code-anchored memory item(s) paused due to file move/deletion. Run \`memloom_open_workbench\` to review or self-heal anchors.`,
-      );
+      optionalBlocks.push({
+        lines: [
+          `> [Anti-Rot Notice] ${data.driftedExcludedCount} code-anchored memory item(s) paused due to file move/deletion. Run \`memloom_open_workbench\` to review or self-heal anchors.`,
+        ],
+      });
     }
 
     if (data.autoCapture) {
-      sections.push(
-        `> [Auto-Capture Guidance] Record verified pitfalls, architectural decisions, or durable user preferences via \`memloom_remember\`; evolve outdated facts via \`memloom_fact_supersede\`.`,
-      );
+      optionalBlocks.push({
+        lines: [
+          `> [Auto-Capture Guidance] Record verified pitfalls, architectural decisions, or durable user preferences via \`memloom_remember\`; evolve outdated facts via \`memloom_fact_supersede\`.`,
+        ],
+      });
     }
 
-    const joined = sections.filter(Boolean).join("\n\n");
+    const fullSections = [
+      data.residentPrefix,
+      ...optionalBlocks.map((b) => (b.header ? [b.header, ...b.lines].join("\n") : b.lines.join("\n"))),
+    ].filter(Boolean);
+    const joined = fullSections.join("\n\n");
     if (joined.length <= charBudget) return joined;
-    return `${joined.slice(0, charBudget - 48)}\n\n...(truncated to ${charBudget} chars budget)`;
+    return this.assembleBudgetedSections(charBudget, data.residentPrefix, optionalBlocks);
   }
 }

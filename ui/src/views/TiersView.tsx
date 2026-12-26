@@ -1,8 +1,10 @@
 import { useMemo, useRef, useState } from "preact/hooks";
 import { callServer, copyToClipboard, tEnum, type TranslatorFn } from "../api/client.js";
 import { ConfirmButton } from "../components/ConfirmButton.js";
+import { Drawer } from "../components/Drawer.js";
 import { Icon } from "../components/Icon.js";
 import { Modal } from "../components/Modal.js";
+import { Switch } from "../components/Switch.js";
 import {
   fmtBytes,
   fmtDate,
@@ -27,12 +29,17 @@ export function TiersView(props: {
   onRefresh: () => Promise<void>;
   onOptimisticPatch?: (updater: (prev: DashboardPayload) => DashboardPayload) => void;
   onToast: (msg: string, isError?: boolean) => void;
+  onOpenNoteById?: (noteId: string) => void;
 }) {
   const { data: d, t, tierFilter } = props;
   const ts = d.tierStats;
+  const l1Cap = props.spaceFilter ? ts.l1BudgetBytes : (ts.l1EffectiveBudgetBytes || ts.l1BudgetBytes);
   const p0 = pct(ts.l0UsedBytes, ts.l0BudgetBytes);
-  const p1 = pct(ts.l1UsedBytes, ts.l1BudgetBytes);
+  const p1 = pct(ts.l1UsedBytes, l1Cap);
   const p2 = pct(ts.l2UsedBytes, ts.l2BudgetBytes);
+  const l1Title = !props.spaceFilter && (ts.l1ActiveSpaces ?? 1) > 1
+    ? `${t("tierL1GlobalHint", { spaces: ts.l1ActiveSpaces ?? 1, cap: fmtBytes(ts.l1BudgetBytes) })}${ts.l1PeakSpaceId ? ` · peak ${ts.l1PeakSpaceId}: ${fmtBytes(ts.l1PeakSpaceBytes ?? 0)}` : ""}`
+    : undefined;
 
   const [query, setQuery] = useState("");
   const [kindFilter, setKindFilter] = useState("all");
@@ -44,6 +51,7 @@ export function TiersView(props: {
   const [supFact, setSupFact] = useState<FactItem | null>(null);
   const [supBody, setSupBody] = useState("");
   const [saving, setSaving] = useState(false);
+  const [budgetOpen, setBudgetOpen] = useState(false);
 
   // New fact modal state
   const [newTier, setNewTier] = useState<"L0" | "L1" | "L2">("L1");
@@ -74,6 +82,23 @@ export function TiersView(props: {
   }, [d.facts, tierFilter, kindFilter, query, t]);
 
   const visibleFacts = useMemo(() => filteredFacts.slice(0, visibleCount), [filteredFacts, visibleCount]);
+
+  const filteredDocs = useMemo(() => {
+    if (tierFilter !== "L2" && tierFilter !== "L3") return [];
+    const wantArchived = tierFilter === "L3";
+    const q = query.trim().toLowerCase();
+    return (d.docs ?? []).filter((doc) => {
+      if (wantArchived ? doc.status !== "archived" : doc.status === "archived") return false;
+      if (props.spaceFilter && (doc.spaceId || doc.project || "personal") !== props.spaceFilter && (doc.project || "personal") !== "personal") {
+        return false;
+      }
+      if (q) {
+        const hay = `${doc.title} ${doc.description} ${doc.spaceId || doc.project || ""} ${(doc.tags || []).join(" ")}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [d.docs, tierFilter, props.spaceFilter, query]);
 
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) => {
@@ -123,6 +148,10 @@ export function TiersView(props: {
             <h1>{t("tiersTitle")}</h1>
           </div>
           <div class="head-actions">
+            <button type="button" class="btn btn-sm" data-tier-budget-btn onClick={() => setBudgetOpen(true)}>
+              <Icon name="sliders" size={14} />
+              <span>{t("btnTierBudgets")}</span>
+            </button>
             <button
               type="button"
               class="btn btn-primary"
@@ -218,14 +247,20 @@ export function TiersView(props: {
             <div class="tier-head"><span class="tier-title">{t("tierL0Title")}</span><span class="tier-count">{ts.l0Count}</span></div>
             <div class="tier-desc">{t("tierL0Desc")}</div>
             <div class="meter-track"><div class={`meter-fill ${p0 > 85 ? "warn" : ""}`} style={{ width: `${p0}%` }} /></div>
-            <div class="tier-foot"><span><Icon name="pin" size={11} /> {ts.l0PinnedCount}</span><span class="num">{fmtBytes(ts.l0UsedBytes)} / {fmtBytes(ts.l0BudgetBytes)}</span></div>
+            <div class="tier-foot">
+              <span><Icon name="pin" size={11} /> {ts.l0PinnedCount}</span>
+              <span class="num">{fmtBytes(ts.l0UsedBytes)} / {fmtBytes(ts.l0BudgetBytes)}</span>
+            </div>
+            {ts.l0AllPinnedOverflow && (
+              <div style={{ marginTop: "6px", fontSize: "11px", color: "var(--warn)" }}>{t("tierL0AllPinnedWarn")}</div>
+            )}
           </div>
 
-          <div class={`tier-card ${tierFilter === "L1" ? "active-tier" : ""}`} onClick={() => props.onTierFilterChange("L1")}>
+          <div class={`tier-card ${tierFilter === "L1" ? "active-tier" : ""}`} title={l1Title} onClick={() => props.onTierFilterChange("L1")}>
             <div class="tier-head"><span class="tier-title">{t("tierL1Title")}</span><span class="tier-count">{ts.l1Count}</span></div>
             <div class="tier-desc">{t("tierL1Desc")}</div>
             <div class="meter-track"><div class={`meter-fill ${p1 > 85 ? "warn" : ""}`} style={{ width: `${p1}%` }} /></div>
-            <div class="tier-foot"><span><Icon name="pin" size={11} /> {ts.l1PinnedCount}</span><span class="num">{fmtBytes(ts.l1UsedBytes)} / {fmtBytes(ts.l1BudgetBytes)}</span></div>
+            <div class="tier-foot"><span><Icon name="pin" size={11} /> {ts.l1PinnedCount}</span><span class="num">{fmtBytes(ts.l1UsedBytes)} / {fmtBytes(l1Cap)}</span></div>
           </div>
 
           <div class={`tier-card ${tierFilter === "L2" ? "active-tier" : ""}`} onClick={() => props.onTierFilterChange("L2")}>
@@ -299,7 +334,7 @@ export function TiersView(props: {
           )}
 
           <div class="list-group">
-            {filteredFacts.length === 0 ? (
+            {filteredFacts.length === 0 && filteredDocs.length === 0 ? (
               <div class="empty-box">{t("emptyTiers")}</div>
             ) : (
               visibleFacts.map((f) => {
@@ -351,23 +386,7 @@ export function TiersView(props: {
                       </div>
                     )}
 
-                    <div class="row" style={{ justifyContent: "flex-end", marginTop: "10px", flexWrap: "wrap" }}>
-                      <button
-                        type="button"
-                        class="btn btn-sm"
-                        onClick={async () => {
-                          try {
-                            await copyToClipboard(f.content);
-                            props.onToast(t("copied"));
-                          } catch (err) {
-                            props.onToast(String(err), true);
-                          }
-                        }}
-                      >
-                        <Icon name="copy" size={12} />
-                        <span>{t("btnCopyFact")}</span>
-                      </button>
-
+                    <div class="row" style={{ justifyContent: "flex-end", marginTop: "10px", gap: "6px", flexWrap: "wrap" }}>
                       <button
                         type="button"
                         class="btn btn-sm"
@@ -413,7 +432,7 @@ export function TiersView(props: {
                         </button>
                       )}
 
-                      {nextDown && (
+                      {!nextUp && nextDown && (
                         <button
                           type="button"
                           class="btn btn-sm"
@@ -436,53 +455,100 @@ export function TiersView(props: {
                         </button>
                       )}
 
-                      <button
-                        type="button"
-                        class="btn btn-sm"
-                        onClick={() => {
-                          setSupFact(f);
-                          setSupBody(f.content);
-                        }}
-                      >
-                        <Icon name="sparkles" size={12} />
-                        <span>{t("btnSupersede")}</span>
-                      </button>
+                      <details class="action-more">
+                        <summary class="btn btn-sm" aria-label={t("btnMoreActions")}>
+                          <span>{t("btnMoreActions")}</span>
+                        </summary>
+                        <div class="action-more-menu">
+                          <button
+                            type="button"
+                            class="btn btn-sm"
+                            onClick={async () => {
+                              try {
+                                await copyToClipboard(f.content);
+                                props.onToast(t("copied"));
+                              } catch (err) {
+                                props.onToast(String(err), true);
+                              }
+                            }}
+                          >
+                            <Icon name="copy" size={12} />
+                            <span>{t("btnCopyFact")}</span>
+                          </button>
 
-                      <button
-                        type="button"
-                        class="btn btn-sm"
-                        title={t("btnFeedbackDown")}
-                        onClick={async () => {
-                          try {
-                            const res = await callServer("memloom_anti_rot", { op: "feedback", recordKind: "fact", id: f.id });
-                            props.onToast(t("toastNegFeedback", { count: String(res.negativeCount ?? 1) }));
-                            await props.onRefresh();
-                          } catch (err) {
-                            props.onToast(String(err), true);
-                          }
-                        }}
-                      >
-                        <Icon name="thumbsDown" size={12} />
-                      </button>
+                          {nextUp && nextDown && (
+                            <button
+                              type="button"
+                              class="btn btn-sm"
+                              onClick={async () => {
+                                props.onOptimisticPatch?.((prev) => ({
+                                  ...prev,
+                                  facts: prev.facts.map((item) => (item.id === f.id ? { ...item, tier: nextDown } : item)),
+                                }));
+                                try {
+                                  await callServer("memloom_app_runtime_update", { id: f.id, tier: nextDown });
+                                  await props.onRefresh();
+                                } catch (err) {
+                                  props.onToast(String(err), true);
+                                  await props.onRefresh();
+                                }
+                              }}
+                            >
+                              <Icon name="arrowDown" size={12} />
+                              <span>{t("btnDemote")}</span>
+                            </button>
+                          )}
 
-                      <button type="button" class="btn btn-sm" onClick={() => void toggleLineage(f.id)}>
-                        <Icon name="gitBranch" size={12} />
-                        <span>{t("btnDiff")}</span>
-                      </button>
+                          <button
+                            type="button"
+                            class="btn btn-sm"
+                            onClick={() => {
+                              setSupFact(f);
+                              setSupBody(f.content);
+                            }}
+                          >
+                            <Icon name="sparkles" size={12} />
+                            <span>{t("btnSupersede")}</span>
+                          </button>
 
-                      <ConfirmButton
-                        label={t("btnDelete")}
-                        t={t}
-                        onConfirm={async () => {
-                          try {
-                            await callServer("memloom_app_runtime_delete", { id: f.id });
-                            props.onToast(t("toastDeleted"));
-                            await props.onRefresh();
-                          } catch (err) {
-                            props.onToast(String(err), true);
-                          }
-                        }}
-                      />
+                          <button type="button" class="btn btn-sm" onClick={() => void toggleLineage(f.id)}>
+                            <Icon name="gitBranch" size={12} />
+                            <span>{t("btnDiff")}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            class="btn btn-sm"
+                            title={t("btnFeedbackDown")}
+                            onClick={async () => {
+                              try {
+                                const res = await callServer("memloom_anti_rot", { op: "feedback", recordKind: "fact", id: f.id });
+                                props.onToast(t("toastNegFeedback", { count: String(res.negativeCount ?? 1) }));
+                                await props.onRefresh();
+                              } catch (err) {
+                                props.onToast(String(err), true);
+                              }
+                            }}
+                          >
+                            <Icon name="thumbsDown" size={12} />
+                            <span>{t("btnFeedbackDown")}</span>
+                          </button>
+
+                          <ConfirmButton
+                            label={t("btnDelete")}
+                            t={t}
+                            onConfirm={async () => {
+                              try {
+                                await callServer("memloom_app_runtime_delete", { id: f.id });
+                                props.onToast(t("toastDeleted"));
+                                await props.onRefresh();
+                              } catch (err) {
+                                props.onToast(String(err), true);
+                              }
+                            }}
+                          />
+                        </div>
+                      </details>
                     </div>
 
                     {lineage && (
@@ -507,6 +573,46 @@ export function TiersView(props: {
               >
                 {t("btnLoadMore", { count: filteredFacts.length - visibleCount })}
               </button>
+            </div>
+          )}
+
+          {filteredDocs.length > 0 && (
+            <div style={{ marginTop: filteredFacts.length > 0 ? "18px" : "0" }}>
+              <div class="panel-head" style={{ padding: "0 4px", marginBottom: "8px" }}>
+                <h3 class="panel-title">
+                  {t(tierFilter === "L3" ? "tierArchivedDocsSection" : "tierDocsSection", { count: filteredDocs.length })}
+                </h3>
+              </div>
+              <div class="list-group">
+                {filteredDocs.map((doc) => {
+                  const isDigest = Boolean(doc.tags?.includes("sleep-digest"));
+                  return (
+                    <div key={doc.id} class="list-row">
+                      <div class="row" style={{ justifyContent: "space-between", marginBottom: "4px", gap: "8px" }}>
+                        <div class="row" style={{ minWidth: 0, flexWrap: "wrap" }}>
+                          <span class={`tier-pill ${tierFilter}`}>{tierFilter}</span>
+                          {isDigest && <span class="chip chip-ok">{t("badgeSleepDigest")}</span>}
+                          {doc.status === "archived" && <span class="chip">{t("badgeArchivedDoc")}</span>}
+                          <strong style={{ fontSize: "13.2px", color: "var(--ink-1)" }}>{doc.title}</strong>
+                        </div>
+                        <span class="mono num" style={{ flexShrink: 0 }}>{fmtBytes(doc.sizeBytes)} · {fmtDate(doc.updatedAt)}</span>
+                      </div>
+                      {doc.description && (
+                        <div style={{ fontSize: "12.5px", color: "var(--ink-2)", lineHeight: 1.55 }}>{doc.description}</div>
+                      )}
+                      <div class="row" style={{ justifyContent: "space-between", marginTop: "8px" }}>
+                        <span class="mono" style={{ fontSize: "11px", color: "var(--ink-3)" }}>{doc.spaceId || doc.project || "personal"}</span>
+                        {props.onOpenNoteById && (
+                          <button type="button" class="btn btn-soft btn-sm" onClick={() => props.onOpenNoteById?.(doc.id)}>
+                            <Icon name="book" size={12} />
+                            <span>{t("btnOpenNote")}</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>
@@ -615,6 +721,108 @@ export function TiersView(props: {
       >
         <div class="field"><label>{t("lblUpdatedContent")}</label><textarea class="textarea" value={supBody} onInput={(e) => setSupBody((e.currentTarget as HTMLTextAreaElement).value)} /></div>
       </Modal>
+
+      <TierBudgetDrawer
+        open={budgetOpen}
+        data={d}
+        t={t}
+        onClose={() => setBudgetOpen(false)}
+        onSaved={async () => {
+          setBudgetOpen(false);
+          props.onToast(t("toastBudgetsSaved"));
+          await props.onRefresh();
+        }}
+        onToast={props.onToast}
+      />
     </div>
+  );
+}
+
+function TierBudgetDrawer(props: {
+  open: boolean;
+  data: DashboardPayload;
+  t: TranslatorFn;
+  onClose: () => void;
+  onSaved: () => Promise<void>;
+  onToast: (msg: string, isError?: boolean) => void;
+}) {
+  const { data, t } = props;
+  const tiersCfg = (data.settings?.tiers ?? {}) as { autoSleepConsolidate?: boolean };
+  const [l0Kb, setL0Kb] = useState(Math.max(2, Math.round(data.tierStats.l0BudgetBytes / 1024)));
+  const [l1Kb, setL1Kb] = useState(Math.max(2, Math.round(data.tierStats.l1BudgetBytes / 1024)));
+  const [autoSleep, setAutoSleep] = useState(tiersCfg.autoSleepConsolidate !== false);
+  const [saving, setSaving] = useState(false);
+
+  const fmtEst = (kb: number) => {
+    const bytes = kb * 1024;
+    return t("tierBudgetEstimate", {
+      chars: Math.round(bytes / 3),
+      tokens: Math.round(bytes / 4),
+    });
+  };
+
+  return (
+    <Drawer
+      open={props.open}
+      title={t("tierBudgetTitle")}
+      trail={[{ label: t("navTiers"), onClick: props.onClose }, { label: t("btnTierBudgets") }]}
+      onClose={props.onClose}
+    >
+      <div class="field">
+        <label>{t("lblL0BudgetKb")}</label>
+        <input
+          type="number"
+          class="input num"
+          min={2}
+          max={128}
+          value={l0Kb}
+          onInput={(e) => setL0Kb(Math.max(2, Math.min(128, Number((e.currentTarget as HTMLInputElement).value) || 8)))}
+        />
+        <div class="mono" style={{ fontSize: "11px", color: "var(--ink-3)", marginTop: "4px" }}>{fmtEst(l0Kb)}</div>
+      </div>
+      <div class="field">
+        <label>{t("lblL1BudgetKb")}</label>
+        <input
+          type="number"
+          class="input num"
+          min={2}
+          max={256}
+          value={l1Kb}
+          onInput={(e) => setL1Kb(Math.max(2, Math.min(256, Number((e.currentTarget as HTMLInputElement).value) || 16)))}
+        />
+        <div class="mono" style={{ fontSize: "11px", color: "var(--ink-3)", marginTop: "4px" }}>{fmtEst(l1Kb)}</div>
+      </div>
+      <div class="row" style={{ justifyContent: "space-between", marginTop: "12px", padding: "10px 0", borderTop: "1px solid var(--line-1)" }}>
+        <span style={{ fontSize: "12.5px", color: "var(--ink-1)" }}>{t("lblAutoSleep")}</span>
+        <Switch checked={autoSleep} onChange={() => setAutoSleep((v) => !v)} />
+      </div>
+      <div class="row" style={{ justifyContent: "flex-end", marginTop: "16px", gap: "8px" }}>
+        <button type="button" class="btn btn-sm" onClick={props.onClose}>{t("btnCancel")}</button>
+        <button
+          type="button"
+          class={`btn btn-primary btn-sm ${saving ? "is-loading" : ""}`}
+          disabled={saving}
+          onClick={async () => {
+            setSaving(true);
+            try {
+              await callServer("memloom_app_settings_update", {
+                tiers: {
+                  l0BudgetBytes: l0Kb * 1024,
+                  l1BudgetBytes: l1Kb * 1024,
+                  autoSleepConsolidate: autoSleep,
+                },
+              });
+              await props.onSaved();
+            } catch (err) {
+              props.onToast(String(err), true);
+            } finally {
+              setSaving(false);
+            }
+          }}
+        >
+          {t("btnSave")}
+        </button>
+      </div>
+    </Drawer>
   );
 }

@@ -412,15 +412,23 @@ export interface TierWatermarkStats {
   l0BudgetBytes: number;
   l0Count: number;
   l0PinnedCount: number;
+  l0AllPinnedOverflow?: boolean;
   l1UsedBytes: number;
   l1BudgetBytes: number;
+  l1EffectiveBudgetBytes?: number;
+  l1ActiveSpaces?: number;
+  l1PeakSpaceId?: string;
+  l1PeakSpaceBytes?: number;
   l1Count: number;
   l1PinnedCount: number;
   l2UsedBytes: number;
   l2BudgetBytes: number;
   l2NoteCount: number;
   l2FactCount: number;
+  l2DigestCount?: number;
   l3Count: number;
+  l3FactCount?: number;
+  l3DocCount?: number;
   l3Bytes: number;
 }
 

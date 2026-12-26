@@ -67,7 +67,12 @@ async function main(): Promise<void> {
     } else if (event === "stop" || event === "afteragent" || event === "sessionend") {
       output = runSessionStop(agent, payload, new MemloomEngine());
     }
-  } catch {
+  } catch (err) {
+    try {
+      new MemloomEngine().diagnostics.error("hook", `${agent}:${event || "unknown"} failed`, String(err));
+    } catch {
+      // ignore fallback diagnostic write error
+    }
     output = {};
   }
 

@@ -1,4 +1,5 @@
 import { nowIso } from "../config.js";
+import type { DiagnosticsLog } from "../store/diagnostics.js";
 import { SearchEngine } from "../store/search.js";
 import { SettingsStore } from "../store/settings.js";
 import { TurnAuditStore } from "../store/turn-audit.js";
@@ -8,11 +9,14 @@ import { DenseEmbeddingEngine } from "./embedding-provider.js";
 export interface BackgroundQueueStatus {
   backfillPending: boolean;
   autoSyncActive: boolean;
+  autoSleepActive?: boolean;
   pausedDueToConflict: boolean;
   lastBackfillAt?: string;
   lastBackfillEmbedded?: number;
   lastAutoSyncAt?: string;
   lastAutoSyncResult?: string;
+  lastAutoSleepAt?: string;
+  lastAutoSleepResult?: string;
   lastAutoUpdateAt?: string;
   lastAutoUpdateResult?: string;
 }
@@ -27,14 +31,18 @@ export interface BackgroundQueueStatus {
 export class BackgroundWorkerQueue {
   private backfillTimer: ReturnType<typeof setTimeout> | null = null;
   private syncTimer: ReturnType<typeof setInterval> | null = null;
+  private sleepInitTimer: ReturnType<typeof setTimeout> | null = null;
+  private sleepTimer: ReturnType<typeof setInterval> | null = null;
   private updateInitTimer: ReturnType<typeof setTimeout> | null = null;
   private updateTimer: ReturnType<typeof setInterval> | null = null;
   private backfillRunning = false;
   private syncRunning = false;
+  private sleepRunning = false;
 
   private status: BackgroundQueueStatus = {
     backfillPending: false,
     autoSyncActive: false,
+    autoSleepActive: false,
     pausedDueToConflict: false,
   };
 
@@ -44,6 +52,7 @@ export class BackgroundWorkerQueue {
     private readonly search: SearchEngine,
     private readonly sync: CloudSyncEngine,
     private readonly audit: TurnAuditStore,
+    private readonly diagnostics?: DiagnosticsLog,
   ) {}
 
   getStatus(): BackgroundQueueStatus {
@@ -81,7 +90,8 @@ export class BackgroundWorkerQueue {
       this.status.lastBackfillAt = nowIso();
       this.status.lastBackfillEmbedded = res.embedded;
       return res;
-    } catch {
+    } catch (err) {
+      this.diagnostics?.warn("queue", "embedding backfill failed", String(err));
       return { embedded: 0, skipped: 0 };
     } finally {
       this.backfillRunning = false;
@@ -145,6 +155,7 @@ export class BackgroundWorkerQueue {
         detail: `Synced (pulled ${rep.pulled}, pushed ${rep.pushed})`,
       };
     } catch (err) {
+      this.diagnostics?.warn("queue", "auto-sync tick failed", String(err));
       this.status.lastAutoSyncAt = nowIso();
       this.status.lastAutoSyncResult = `error:${String(err).slice(0, 60)}`;
       return {
@@ -222,6 +233,59 @@ export class BackgroundWorkerQueue {
     }
   }
 
+  startAutoSleep(
+    runner: () => Promise<{ detail?: string } | void> | { detail?: string } | void,
+    initialDelayMs = 60_000,
+    intervalMs = 30 * 60 * 1000,
+    cooldownMs = 6 * 60 * 60 * 1000,
+  ): void {
+    this.stopAutoSleep();
+    const runOnce = async () => {
+      if (this.sleepRunning) return;
+      const cfg = this.settings.get();
+      if (cfg.tiers.autoSleepConsolidate === false) return;
+      const lastMs = cfg.lastSleepAt ? Date.parse(cfg.lastSleepAt) : 0;
+      if (Number.isFinite(lastMs) && lastMs > 0 && Date.now() - lastMs < cooldownMs) return;
+
+      this.sleepRunning = true;
+      try {
+        const res = await runner();
+        this.status.lastAutoSleepAt = nowIso();
+        this.status.lastAutoSleepResult = res && "detail" in res && res.detail ? res.detail : "ok";
+      } catch (err) {
+        this.diagnostics?.warn("queue", "auto-sleep tick failed", String(err));
+        this.status.lastAutoSleepAt = nowIso();
+        this.status.lastAutoSleepResult = `error:${String(err).slice(0, 60)}`;
+      } finally {
+        this.sleepRunning = false;
+      }
+    };
+
+    this.sleepInitTimer = setTimeout(() => {
+      this.sleepInitTimer = null;
+      void runOnce();
+    }, Math.max(20, initialDelayMs));
+    this.sleepInitTimer.unref?.();
+
+    this.sleepTimer = setInterval(() => {
+      void runOnce();
+    }, Math.max(100, intervalMs));
+    this.sleepTimer.unref?.();
+    this.status.autoSleepActive = true;
+  }
+
+  stopAutoSleep(): void {
+    if (this.sleepInitTimer) {
+      clearTimeout(this.sleepInitTimer);
+      this.sleepInitTimer = null;
+    }
+    if (this.sleepTimer) {
+      clearInterval(this.sleepTimer);
+      this.sleepTimer = null;
+    }
+    this.status.autoSleepActive = false;
+  }
+
   stop(): void {
     if (this.backfillTimer) {
       clearTimeout(this.backfillTimer);
@@ -229,6 +293,7 @@ export class BackgroundWorkerQueue {
     }
     this.status.backfillPending = false;
     this.stopAutoSync();
+    this.stopAutoSleep();
     this.stopAutoUpdate();
   }
 }

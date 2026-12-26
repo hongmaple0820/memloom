@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { MemloomEngine } from "../index.js";
 import { normalizeProjectKey } from "../config.js";
 import { createMemloomDispatcher, loadWorkbenchHtml, TOOLS, type MemloomToolDispatcher } from "../mcp/dispatcher.js";
+import { extractByLocalRulesWithTrace } from "../engine/extractor.js";
 import { ensureStudioServer, normalizeStudioTab } from "../web/studio-launcher.js";
 import { injectDshBridgeMeta } from "./bridge-core.js";
 import {
@@ -381,6 +382,77 @@ export function registerDshPerTurnRecall(
 }
 
 /**
+ * 通过 DSH `agent/post-step` 捕获本轮高信号决策/踩坑并经 Smart Gate 写入共享库。
+ * 使用消息 ID 去重防止重复捕获；宿主不支持该事件时安全降级为 no-op。
+ */
+export function registerDshPostStepCapture(
+  ctx: DshHostContext,
+  engine: MemloomEngine,
+  options?: DshPerTurnRecallOptions,
+): () => void {
+  if (typeof ctx.on !== "function") return () => {};
+  const seenMsgIds = new Set<string>();
+
+  const handler = async (payload: DshPreStepPayload): Promise<void> => {
+    try {
+      const messages = Array.isArray(payload.messages) ? payload.messages : [];
+      if (messages.length === 0) return;
+      const last = messages[messages.length - 1];
+      const msgKey = String(last?.id || "");
+      if (msgKey && seenMsgIds.has(msgKey)) return;
+      const text = (Array.isArray(last?.content) ? last.content : [])
+        .filter((b) => b?.type === "text" && typeof b.text === "string")
+        .map((b) => b.text as string)
+        .join(" ")
+        .trim();
+      if (!text || text.length < 16) return;
+      const role = String(last?.role || "").toLowerCase().includes("user") ? "user" : "assistant";
+      const workspace = await resolveDshWorkspace(ctx, payload.agent, payload.signal, options?.workspacePath);
+      const project = workspace ? normalizeProjectKey(workspace) : "personal";
+      const trace = extractByLocalRulesWithTrace(text, project, "deepseek-harness", { role });
+      if (trace.candidates.length === 0) return;
+      if (msgKey) {
+        if (seenMsgIds.size > 512) seenMsgIds.clear();
+        seenMsgIds.add(msgKey);
+      }
+      for (const cand of trace.candidates) {
+        if (cand.kind === "task") {
+          engine.inbox.addCandidate(cand);
+        } else {
+          engine.smartWriteFact({
+            content: cand.content,
+            domain: project,
+            spaceId: project,
+            tier: "L1",
+            kind: cand.factKind ?? "fact",
+            confidence: cand.confidence ?? 0.78,
+            sourceAgent: "deepseek-harness",
+            channel: "dsh-native",
+          });
+        }
+      }
+    } catch (err) {
+      engine.diagnostics.warn("dsh-bridge", "agent/post-step capture failed", String(err));
+    }
+  };
+
+  let disposeListener: (() => void) | undefined;
+  try {
+    const reg = ctx.on("agent/post-step", handler);
+    if (typeof reg === "function") disposeListener = reg as () => void;
+  } catch {
+    return () => {};
+  }
+  return () => {
+    try {
+      disposeListener?.();
+    } catch {
+      // ignore double dispose
+    }
+  };
+}
+
+/**
  * Cordis 后端入口：挂载 `/memloom-studio` RPC 桥接与核心记忆工具，并在插件卸载时自动清理队列与句柄。
  */
 export function apply(ctx: DshHostContext, config?: DshBridgeConfig): void {
@@ -410,6 +482,10 @@ export function apply(ctx: DshHostContext, config?: DshBridgeConfig): void {
     });
     // 显式挂到 dispose：即便宿主不会自动回收监听器，卸载时也不会泄漏 pre-step 回调
     ctx.on?.("dispose", disposeRecall);
+    const disposePostStep = registerDshPostStepCapture(ctx, sharedEngine, {
+      workspacePath: config?.workspacePath,
+    });
+    ctx.on?.("dispose", disposePostStep);
   }
 
   const attachConnection = (connection: HostConnectionHandle | undefined, targetCtx: DshHostContext) => {

@@ -11,7 +11,7 @@ import {
   startMagpieHostLoop,
   writeMagpieLiveFile,
 } from "../src/opencode-magpie/magpie-hooks.js";
-import { buildDashboardPayload, createDashboardCache, createMemloomDispatcher } from "../src/mcp/dispatcher.js";
+import { buildDashboardPayload, createDashboardCache, createMemloomDispatcher, loadWorkbenchHtml } from "../src/mcp/dispatcher.js";
 import { resolveCurrentVersion } from "../src/system/version-info.js";
 import { probeStudioSession } from "../src/web/studio-launcher.js";
 import {
@@ -367,6 +367,30 @@ describe("Memloom v7.3: Security Hardening, Magpie CSP Fallback, Integrity & Das
       const hash = crypto.createHash("sha256").update(buf).digest("hex");
       assert.equal(entry.bytes, buf.byteLength);
       assert.equal(entry.sha256, hash);
+    }
+
+    // Runtime integrity self-check accepts matching html and rejects 1-byte tampering
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "memloom-v73-int-"));
+    const prevOverride = process.env.MEMLOOM_APP_HTML;
+    try {
+      const htmlFile = path.join(tmp, "workbench.html");
+      const validHtml = "<html><body>Memloom Integrity Test</body></html>";
+      fs.writeFileSync(htmlFile, validHtml, "utf8");
+      const validHash = crypto.createHash("sha256").update(Buffer.from(validHtml, "utf8")).digest("hex");
+      fs.writeFileSync(
+        path.join(tmp, "integrity.json"),
+        JSON.stringify({ algorithm: "sha256", files: { "workbench.html": { sha256: validHash } } }),
+        "utf8",
+      );
+      process.env.MEMLOOM_APP_HTML = htmlFile;
+      assert.equal(loadWorkbenchHtml(), validHtml);
+
+      fs.writeFileSync(htmlFile, `${validHtml}!`, "utf8");
+      assert.throws(() => loadWorkbenchHtml(), /integrity verification failed/i);
+    } finally {
+      if (prevOverride === undefined) delete process.env.MEMLOOM_APP_HTML;
+      else process.env.MEMLOOM_APP_HTML = prevOverride;
+      fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
 

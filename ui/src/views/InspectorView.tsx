@@ -31,6 +31,24 @@ export function InspectorView(props: {
   const [auditHostFilter, setAuditHostFilter] = useState("all");
   const [auditChannelFilter, setAuditChannelFilter] = useState("all");
   const [auditOpFilter, setAuditOpFilter] = useState("all");
+  const [diagOpen, setDiagOpen] = useState(false);
+  const [diagEntries, setDiagEntries] = useState<Array<{ ts: string; level: string; module: string; message: string; detail?: string }>>([]);
+  const [diagBusy, setDiagBusy] = useState(false);
+
+  const toggleDiagnostics = async () => {
+    const next = !diagOpen;
+    setDiagOpen(next);
+    if (!next) return;
+    setDiagBusy(true);
+    try {
+      const res = await callServer("memloom_app_inspector", { op: "diagnostics", limit: 60 });
+      setDiagEntries(Array.isArray(res.entries) ? (res.entries as typeof diagEntries) : []);
+    } catch (err) {
+      props.onToast(String(err), true);
+    } finally {
+      setDiagBusy(false);
+    }
+  };
 
   const auditList = d.turnAudit ?? [];
   const auditHosts = Array.from(new Set(auditList.map((ev) => ev.sourceAgent).filter(Boolean))).sort();
@@ -334,7 +352,17 @@ export function InspectorView(props: {
 
             <div class="panel">
               <div class="panel-head" style={{ marginBottom: "10px", gap: "8px", flexWrap: "wrap" }}>
-                <h3 class="panel-title">{t("turnFeedTitle", { count: filteredAudit.length })}</h3>
+                <div class="row" style={{ gap: "8px" }}>
+                  <h3 class="panel-title">{t("turnFeedTitle", { count: filteredAudit.length })}</h3>
+                  <button
+                    type="button"
+                    data-diag-toggle
+                    class={`btn btn-sm ${diagBusy ? "is-loading" : diagOpen ? "btn-soft" : ""}`}
+                    onClick={() => void toggleDiagnostics()}
+                  >
+                    <span>{t("btnDiagnosticsLog")}</span>
+                  </button>
+                </div>
                 {auditList.length > 0 && (
                   <div class="row" style={{ gap: "6px", flexWrap: "wrap" }}>
                     <select
@@ -386,6 +414,38 @@ export function InspectorView(props: {
                   </div>
                 )}
               </div>
+
+              {diagOpen && (
+                <div class="inset-box" style={{ marginBottom: "12px" }}>
+                  <div class="row" style={{ justifyContent: "space-between", marginBottom: "6px" }}>
+                    <strong style={{ fontSize: "12px" }}>{t("diagnosticsLogTitle", { count: diagEntries.length })}</strong>
+                    <button type="button" class="btn btn-sm" onClick={() => setDiagOpen(false)}>
+                      <Icon name="x" size={11} />
+                    </button>
+                  </div>
+                  {diagEntries.length === 0 ? (
+                    <div class="mono" style={{ fontSize: "11.5px", color: "var(--ink-3)" }}>{t("diagnosticsLogEmpty")}</div>
+                  ) : (
+                    <div class="list-group">
+                      {diagEntries.map((de, idx) => (
+                        <div key={`${de.ts}-${idx}`} class="list-row" style={{ padding: "6px 8px" }}>
+                          <div class="row" style={{ justifyContent: "space-between", gap: "8px", flexWrap: "wrap" }}>
+                            <div class="row" style={{ gap: "6px" }}>
+                              <span class={`chip ${de.level === "error" ? "chip-danger" : de.level === "warn" ? "chip-warn" : "chip-brand"}`}>{de.level}</span>
+                              <span class="mono" style={{ fontSize: "11px" }}>{de.module}</span>
+                              <span style={{ fontSize: "12px" }}>{de.message}</span>
+                            </div>
+                            <span class="mono num" style={{ fontSize: "11px", color: "var(--ink-3)" }}>{fmtDate(de.ts)}</span>
+                          </div>
+                          {de.detail && (
+                            <div class="mono" style={{ fontSize: "11px", color: "var(--ink-3)", marginTop: "3px", wordBreak: "break-all" }}>{de.detail}</div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {auditList.length === 0 ? (
                 <div class="empty-box">{t("turnFeedEmpty")}</div>

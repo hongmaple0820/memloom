@@ -219,6 +219,15 @@ export async function startStudioServer(options: StudioServerOptions = {}): Prom
   dispatcher.getEngine().queue.startAutoSync();
   if (process.env.NODE_ENV !== "test") {
     dispatcher.getEngine().queue.startAutoUpdate(() => runAutoUpdateCycle(dispatcher.getEngine()));
+    if (process.env.MEMLOOM_DISABLE_AUTO_SYNC !== "1") {
+      dispatcher.getEngine().queue.startAutoSleep(async () => {
+        const eng = dispatcher.getEngine();
+        const r = await eng.sleep.runSleepCycleAsync({ llm: eng.llm, reviewLedger: eng.reviewLedger });
+        return {
+          detail: `spilled:${r.spilledL1ToL2},digests:${r.synthesizedDigestNotes.length},l3:${r.archivedL2FactsToL3 ?? 0}`,
+        };
+      });
+    }
   }
 
   const sseClients = new Set<http.ServerResponse>();

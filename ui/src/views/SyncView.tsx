@@ -15,6 +15,7 @@ export function SyncView(props: {
   const { data: d, t } = props;
   const syncCfg = (d.settings?.sync ?? {}) as Record<string, unknown>;
 
+  const [subTab, setSubTab] = useState<"agents" | "storage" | "cloud">("agents");
   const [customScope, setCustomScope] = useState("");
   const [packScope, setPackScope] = useState("full");
   const [packZipPath, setPackZipPath] = useState("");
@@ -92,9 +93,22 @@ export function SyncView(props: {
             </button>
           </div>
         </div>
+
+        <div class="sub-tabs" style={{ marginBottom: 0 }}>
+          <button type="button" class={`sub-tab ${subTab === "agents" ? "active" : ""}`} onClick={() => setSubTab("agents")}>
+            {t("syncSubAgents")} ({d.doctor.length})
+          </button>
+          <button type="button" class={`sub-tab ${subTab === "storage" ? "active" : ""}`} onClick={() => setSubTab("storage")}>
+            {t("syncSubStorage")}
+          </button>
+          <button type="button" class={`sub-tab ${subTab === "cloud" ? "active" : ""}`} onClick={() => setSubTab("cloud")}>
+            {t("syncSubCloud")}
+          </button>
+        </div>
       </div>
 
       <div class="view-scroll">
+        {subTab === "storage" && (
         <div class="grid-2">
         <div class="panel">
           <div class="panel-head">
@@ -247,7 +261,9 @@ export function SyncView(props: {
           </div>
         </div>
       </div>
+      )}
 
+      {subTab === "agents" && (
       <div class="panel">
         <div class="panel-head">
           <h3 class="panel-title">{t("agentsPanelTitle")}</h3>
@@ -648,7 +664,9 @@ export function SyncView(props: {
           );
         })()}
       </div>
+      )}
 
+      {subTab === "cloud" && (
       <div class="grid-2">
         <div class="panel">
           <h3 class="panel-title" style={{ marginBottom: "10px" }}>{t("syncPanelTitle")}</h3>
@@ -868,6 +886,7 @@ export function SyncView(props: {
           </div>
         </div>
       </div>
+      )}
       </div>
 
       <Drawer

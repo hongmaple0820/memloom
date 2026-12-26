@@ -1,5 +1,6 @@
 import { createMemloomDispatcher } from "../mcp/dispatcher.js";
 import { normalizeProjectKey } from "../config.js";
+import { extractByLocalRulesWithTrace } from "../engine/extractor.js";
 
 export interface OpenCodeMagpieToolDef {
   description: string;
@@ -164,21 +165,80 @@ export function createMemloomPlugin(options?: {
         });
         if (view.renderedMarkdown && Array.isArray(output?.system)) {
           output.system.push(`[Memloom Memory Context]\n${view.renderedMarkdown}`);
+          eng.audit.record({
+            operation: "compile_view",
+            targetSpace: proj || "personal",
+            summary: `Injected ${view.runtimeFacts.length} facts & ${view.relevantDocs.length} docs via system transform`,
+            hitCount: view.runtimeFacts.length + view.relevantDocs.length,
+            hitIds: [...view.runtimeFacts.map((f) => f.id), ...view.relevantDocs.map((d) => d.id)],
+            sourceAgent: "opencode",
+            channel: "mcp",
+            ok: true,
+          });
         }
-      } catch {
-        // non-blocking context injection
+      } catch (err) {
+        try {
+          dispatcher.getEngine().diagnostics.warn("opencode-plugin", "system.transform failed", String(err));
+        } catch {
+          // non-blocking
+        }
       }
     },
     async event(payload) {
       const ev = payload?.event;
       if (!ev || ev.type !== "session.idle") return;
-      const summary =
-        typeof ev.properties?.summary === "string" ? ev.properties.summary.trim() : "";
-      if (!summary) return;
+      const props = (ev.properties && typeof ev.properties === "object" ? ev.properties : {}) as Record<string, unknown>;
+      const summary = typeof props.summary === "string" ? props.summary.trim() : "";
+      const lastUser = typeof props.lastUserMessage === "string" ? props.lastUserMessage.trim() : "";
+      const rawMessages = Array.isArray(props.messages) ? props.messages : [];
+      const userParts: string[] = lastUser ? [lastUser] : [];
+      const assistantParts: string[] = [];
+      for (const msg of rawMessages.slice(-12)) {
+        if (!msg || typeof msg !== "object") continue;
+        const m = msg as { role?: unknown; content?: unknown; text?: unknown };
+        const txt = typeof m.content === "string" ? m.content : typeof m.text === "string" ? m.text : "";
+        if (!txt.trim()) continue;
+        if (String(m.role || "").toLowerCase().includes("user")) userParts.push(txt.trim());
+        else assistantParts.push(txt.trim());
+      }
+      if (!summary && userParts.length === 0 && assistantParts.length === 0) return;
+
+      const eng = dispatcher.getEngine();
+      const proj = options?.workspacePath ? normalizeProjectKey(options.workspacePath) : "personal";
+      let capturedStructured = 0;
       try {
-        await dispatcher.callTool("memloom_inbox_add", { content: summary });
-      } catch {
-        // non-blocking idle capture
+        const userTrace = userParts.length > 0
+          ? extractByLocalRulesWithTrace(userParts.join("\n"), proj, "opencode", { role: "user" })
+          : { candidates: [], blocked: [] };
+        const assistantTrace = assistantParts.length > 0
+          ? extractByLocalRulesWithTrace(assistantParts.join("\n"), proj, "opencode", { role: "assistant" })
+          : { candidates: [], blocked: [] };
+        for (const cand of [...userTrace.candidates, ...assistantTrace.candidates]) {
+          if (cand.kind === "task") {
+            eng.inbox.addCandidate(cand);
+          } else {
+            eng.smartWriteFact({
+              content: cand.content,
+              domain: proj,
+              spaceId: proj,
+              tier: "L1",
+              kind: cand.factKind ?? "fact",
+              confidence: cand.confidence ?? 0.78,
+              sourceAgent: "opencode",
+              channel: "mcp",
+            });
+          }
+          capturedStructured++;
+        }
+        if (summary && capturedStructured === 0) {
+          await dispatcher.callTool("memloom_inbox_add", { content: summary });
+        }
+      } catch (err) {
+        try {
+          eng.diagnostics.warn("opencode-plugin", "session.idle capture failed", String(err));
+        } catch {
+          // non-blocking idle capture
+        }
       }
     },
   };
