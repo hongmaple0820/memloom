@@ -5,6 +5,14 @@
 > 官网同步展示：[主站 #changelog](https://memloom.hongmaple.top/#changelog) · [镜像 #changelog](https://hongmaple0820.github.io/memloom/#changelog)
 > 规划中的版本见 [ROADMAP.md](./ROADMAP.md)。
 
+## 5.2.0 - 2026-12-26
+
+### 中文
+- 本版本发布说明见上方 Unreleased；发布前请补充本版本条目。
+
+### English
+- See Unreleased above; please fill in this release entry before publishing.
+
 ## 5.1.2 - 2026-12-25
 
 ### 中文

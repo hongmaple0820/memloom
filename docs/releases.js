@@ -1,7 +1,7 @@
 /* Memloom release data — single source for the Roadmap & Changelog sections.
    Mirrors ROADMAP.md and CHANGELOG.md in the repository root. Update both together. */
 window.MEMLOOM_RELEASES = {
-  current: "5.1.2",
+  current: "5.2.0",
   updated: "2026-12-25",
   delivered: [
     {
@@ -101,7 +101,7 @@ window.MEMLOOM_RELEASES = {
   ],
   changelog: [
     {
-      version: "5.1.2",
+      version: "5.2.0",
       date: "2026-12-25",
       current: true,
       itemsZh: [

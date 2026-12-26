@@ -1,4 +1,4 @@
-# Memloom v5.1.2 (Studio v5.8)
+# Memloom v5.2.0 (Studio v5.8)
 
 English | [简体中文](../README.md)
 
