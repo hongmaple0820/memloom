@@ -90,7 +90,7 @@
           '</div>' +
           '<div class="ln-viewport" role="status" aria-live="polite">' +
             items.map(function (it, k) {
-              return '<a class="ln-slide' + (k === idx ? ' is-active' : '') + '" href="' + esc(it.href) + '">' +
+              return '<a class="ln-slide' + (k === idx ? ' is-active' : '') + '" aria-hidden="' + String(k !== idx) + '"' + (k === idx ? '' : ' tabindex="-1"') + ' href="' + esc(it.href) + '">' +
                 '<span class="ln-tag mono">[' + esc(it.tag) + ']</span>' +
                 '<span class="ln-text">' + esc(it.text) + '</span>' +
               '</a>';
@@ -191,15 +191,15 @@
     host.innerHTML =
       '<div class="loom-qr-grid">' +
         '<div class="loom-qr-card">' +
-          '<img id="memloomFedWxQr" alt="' + (zh ? '微信技术交流群二维码' : 'WeChat Tech Group QR') + '" width="88" height="88" decoding="async" />' +
-          '<div><strong>' + (zh ? '微信技术交流群' : 'WeChat Tech Group') + '</strong><small>' + (zh ? '二维码与主站同步更新 · 断网自动回退本地备份' : 'Synced live with master · offline local fallback') + '</small></div>' +
+          '<span class="loom-qr-frame"><img id="memloomFedWxQr" alt="' + (zh ? '微信技术交流群二维码' : 'WeChat Tech Group QR') + '" decoding="async" /></span>' +
+          '<div><strong>' + (zh ? '微信技术交流群' : 'WeChat Tech Group') + '</strong><small>' + (zh ? '本地 0ms 秒显 + 主站热更新 · 断网自动回退本地备份' : 'Instant local render + live master upgrade') + '</small></div>' +
         '</div>' +
         '<div class="loom-qr-card">' +
-          '<img id="memloomFedZsxqQr" alt="' + (zh ? '知识星球二维码' : 'Knowledge Planet QR') + '" width="88" height="88" decoding="async" />' +
+          '<span class="loom-qr-frame"><img id="memloomFedZsxqQr" alt="' + (zh ? '知识星球二维码' : 'Knowledge Planet QR') + '" decoding="async" /></span>' +
           '<div><strong>' + (zh ? '知识星球 · 枫琳 Agent 社群' : 'Knowledge Planet · Fenglin') + '</strong><small>' + (zh ? '夏韵鸿峰 · 深度记忆架构与源码实战' : 'Deep memory architecture & source walkthroughs') + '</small></div>' +
         '</div>' +
         '<div class="loom-qr-card">' +
-          '<img id="memloomFedPubQr" alt="' + (zh ? '微信公众号二维码' : 'WeChat Official Account QR') + '" width="88" height="88" decoding="async" />' +
+          '<span class="loom-qr-frame"><img id="memloomFedPubQr" alt="' + (zh ? '微信公众号二维码' : 'WeChat Official Account QR') + '" decoding="async" /></span>' +
           '<div><strong>' + (zh ? '微信公众号 · 鸿枫技术栈' : 'WeChat Official · Hongfeng') + '</strong><small>' + (zh ? '主站统一同步 · 工程方法论与版本更新' : 'Synced live with master · releases & architecture notes') + '</small></div>' +
         '</div>' +
       '</div>';
