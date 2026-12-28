@@ -2679,8 +2679,8 @@
           en: m.bannerTextEn || (match && match.note && match.note.en) || m.taglineEn || m.bannerText || ""
         },
         points: (match && match.points) || {
-          zh: [m.tagline || m.bannerText || "数据源同步自主站 SCALE OS。"],
-          en: [m.taglineEn || m.bannerTextEn || m.tagline || "Synced live from master SCALE OS."]
+          zh: [m.tagline || m.bannerText || "精选生态合作伙伴。"],
+          en: [m.taglineEn || m.bannerTextEn || m.tagline || "Selected ecosystem partner."]
         },
         cta: {
           zh: m.ctaLabel || (match && match.cta && match.cta.zh) || "打开官网",
@@ -2718,8 +2718,8 @@
           href: "#patrons",
           name: "赞助商与伙伴席位",
           nameEn: "Patron & Sponsor Slot",
-          copy: "付费或分成合作 · 只挂真正在用的工具，查看赞助原则与披露",
-          copyEn: "Paid or revenue-share placement — read sponsorship rules & disclosure",
+          copy: "面向优质 AI 与开发者产品开放品牌合作席位，查看合作原则",
+          copyEn: "Brand & partner placements open for quality AI & developer tools",
           cta: "查看赞助区",
           ctaEn: "Patrons"
         }

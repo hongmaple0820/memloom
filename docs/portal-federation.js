@@ -93,11 +93,11 @@
         lang: zh ? 'zh' : 'en',
         sponsorGuide: {
           href: '#patrons',
-          name: '赞助商与伙伴席位',
-          nameEn: 'Sponsor & Partner Slot',
-          copy: '只挂自己真在用的工具，返佣关系透明披露 · 查看赞助原则',
-          copyEn: 'Only tools we actually use, transparent disclosure — view patronage',
-          cta: '前往赞助区',
+          name: '品牌与生态合作',
+          nameEn: 'Brand & Partner Slot',
+          copy: '精选实际在用的 AI 与开发者生态伙伴 · 查看合作原则',
+          copyEn: 'Selected AI & developer ecosystem partners — view principles',
+          cta: '前往合作区',
           ctaEn: 'Patrons',
         },
         aboutGuide: {
@@ -163,7 +163,7 @@
       '<div class="loom-qr-grid">' +
         '<div class="loom-qr-card">' +
           '<span class="loom-qr-frame"><img id="memloomFedWxQr" alt="' + (zh ? '微信技术交流群二维码' : 'WeChat Tech Group QR') + '" decoding="async" /></span>' +
-          '<div><strong>' + (zh ? '微信技术交流群' : 'WeChat Tech Group') + '</strong><small>' + (zh ? '本地 0ms 秒显 + 主站热更新 · 断网自动回退本地备份' : 'Instant local render + live master upgrade') + '</small></div>' +
+          '<div><strong>' + (zh ? '微信技术交流群' : 'WeChat Tech Group') + '</strong><small>' + (zh ? '扫码加入交流记忆系统与工程实战' : 'Scan to join for memory architecture & engineering discussions') + '</small></div>' +
         '</div>' +
         '<div class="loom-qr-card">' +
           '<span class="loom-qr-frame"><img id="memloomFedZsxqQr" alt="' + (zh ? '知识星球二维码' : 'Knowledge Planet QR') + '" decoding="async" /></span>' +
@@ -171,7 +171,7 @@
         '</div>' +
         '<div class="loom-qr-card">' +
           '<span class="loom-qr-frame"><img id="memloomFedPubQr" alt="' + (zh ? '微信公众号二维码' : 'WeChat Official Account QR') + '" decoding="async" /></span>' +
-          '<div><strong>' + (zh ? '微信公众号 · 鸿枫技术栈' : 'WeChat Official · Hongfeng') + '</strong><small>' + (zh ? '主站统一同步 · 工程方法论与版本更新' : 'Synced live with master · releases & architecture notes') + '</small></div>' +
+          '<div><strong>' + (zh ? '微信公众号 · 鸿枫技术栈' : 'WeChat Official · Hongfeng') + '</strong><small>' + (zh ? '关注获取工程方法论与版本更新' : 'Follow for engineering field notes & release updates') + '</small></div>' +
         '</div>' +
       '</div>';
     mdc.bindResilientImg(document.getElementById('memloomFedWxQr'), qr.wechat);
@@ -197,7 +197,7 @@
         '<div class="band"><div class="wrap"><div class="sec-head">' +
           '<span class="sec-num mono">14</span>' +
           '<h2 class="sec-title" id="memloomWorksTitle">' + (zh ? '鸿枫作品矩阵' : 'Hongmaple Works Matrix') + '</h2>' +
-          '<p class="sec-note">' + (zh ? '数据源实时同步自主站 SCALE OS · 涵盖工作流、记忆系统、插件套装与在线 AI 应用。' : 'Synced live from SCALE OS master SSOT — workflows, memory OS, plugin packs & AI apps.') + '</p>' +
+          '<p class="sec-note">' + (zh ? '涵盖工作流、记忆系统、插件套装与在线 AI 应用的产品矩阵。' : 'Works across workflows, memory systems, plugin packs & AI apps.') + '</p>' +
         '</div></div></div>' +
         '<div class="wrap sec-body"><div class="layout">' +
           '<aside class="rail">' +
@@ -258,7 +258,7 @@
         '<div class="band"><div class="wrap"><div class="sec-head">' +
           '<span class="sec-num mono">15</span>' +
           '<h2 class="sec-title" id="memloomFriendsTitle">' + (zh ? '友情链接' : 'Friend Links') + '</h2>' +
-          '<p class="sec-note">' + (zh ? '数据源实时同步自主站 SCALE OS · 同系作品与开源生态伙伴。' : 'Synced live from SCALE OS — sister projects & open-source ecosystem partners.') + '</p>' +
+          '<p class="sec-note">' + (zh ? '精选同系作品与开源生态伙伴站点。' : 'Sister projects & open-source ecosystem partners.') + '</p>' +
         '</div></div></div>' +
         '<div class="wrap sec-body"><div class="layout">' +
           '<aside class="rail">' +

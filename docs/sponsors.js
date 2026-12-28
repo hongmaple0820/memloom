@@ -9,19 +9,19 @@ window.MEMLOOM_SPONSORS = {
   updated: "2026-12",
   contactEmail: "2496155694@qq.com",
   disclosure: {
-    zh: "赞助位：下方链接为返佣链接，你按原价购买，我们拿到一点分成。我们只挂自己真在用的工具，赞助不改变开源协议、路线图或技术选型。",
-    en: "Sponsored slot: the links below are affiliate links — you pay the normal price and we earn a small share. We only list tools we actually use, and sponsorship never changes the license, the roadmap, or our technical choices."
+    zh: "生态合作伙伴外链均按规范标注 rel=\"sponsored\"。我们只推荐实际在用的工具，合作不改变开源协议、路线图或技术选型。",
+    en: "Ecosystem partner links carry rel=\"sponsored\". We only feature tools we actually use, and partnerships never affect our license, roadmap, or technical choices."
   },
   principles: {
     zh: [
-      "只挂自己真的在用的工具：没实际用过、或不信任的产品不上墙。",
-      "明示赞助与返佣关系，不接受「买断好评」，也不改写评测结论。",
-      "赞助不进入产品代码、不改开源协议，不影响任何默认推荐。"
+      "只推荐实际在用的工具：未实际验证或不信任的产品不予展示。",
+      "清晰标注生态合作关系，不接受「买断好评」，也不改写评测结论。",
+      "生态合作不进入产品代码、不改开源协议，不影响任何默认推荐。"
     ],
     en: [
-      "Only tools we actually use. Nothing gets listed because someone paid for the slot alone.",
-      "Affiliation is stated in plain words. No paid reviews, no rewritten conclusions.",
-      "Sponsorship never enters the product code, the license, or any default recommendation."
+      "Only tools we actually use. Nothing gets listed without real-world use.",
+      "Partnerships are clearly labeled. No paid reviews, no rewritten conclusions.",
+      "Partnerships never enter the product code, the license, or any default recommendation."
     ]
   },
   patrons: [
