@@ -2811,6 +2811,7 @@
   function renderPatronStrip() {
     var strip = document.getElementById("patronStrip");
     if (!strip) return;
+    if (strip.getAttribute("data-mdc-unified") === "1") { stopPatronRotation(); return; }
     var slides = getPatronRailSlides();
     if (!slides.length) { strip.hidden = true; stopPatronRotation(); return; }
     var hidden = loadSessionStripState() === "hidden";

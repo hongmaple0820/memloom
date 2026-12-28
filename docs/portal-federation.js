@@ -32,15 +32,38 @@
     return { indices: indices, hasPrevWindow: start > 0, hasNextWindow: start + count < total };
   }
 
+  function mountPatronRail(mdc) {
+    var host = document.getElementById('patronStrip');
+    if (!host || !mdc || typeof mdc.mountUnifiedCarousel !== 'function') return null;
+    var ctrl = null;
+    var lastData = null;
+    var render = function (payload) {
+      if (!payload) return;
+      lastData = payload;
+      var lang = isZh() ? 'zh' : 'en';
+      var slides = mdc.buildSubsiteRailSlides(payload, { siteId: 'memloom', siteName: 'Memloom', lang: lang });
+      if (!ctrl) {
+        ctrl = mdc.mountUnifiedCarousel(host, {
+          role: 'sponsor',
+          sticky: 'sticky',
+          headerSelector: '.topbar, .site-header, header',
+          theme: 'auto',
+          dismissible: false,
+          lang: lang,
+          ariaLabel: lang === 'en' ? 'Official site and sponsors' : '主站与首席赞助商轮播',
+          slides: slides,
+        });
+      } else {
+        ctrl.update(slides, { lang: lang });
+      }
+    };
+    return { render: render, rerender: function () { if (lastData) render(lastData); } };
+  }
+
   function mountLocalNotice(mdc) {
     var host = document.getElementById('memloomNoticeBar');
-    if (!host) return null;
-    try { if (sessionStorage.getItem('memloom:notice:closed') === '1') { host.hidden = true; return null; } } catch (_) {}
-
-    var timer = 0;
-    var idx = 0;
-    var items = [];
-    var stop = function () { if (timer) { clearInterval(timer); timer = 0; } };
+    if (!host || !mdc || typeof mdc.mountUnifiedCarousel !== 'function') return null;
+    var ctrl = null;
 
     var buildItems = function () {
       var zh = isZh();
@@ -52,113 +75,59 @@
         var d = delivered[i];
         list.push({
           tag: i === 0 ? ('v' + ver) : (zh ? '已交付' : 'SHIPPED'),
-          text: zh
-            ? (d.titleZh + ' — ' + d.noteZh)
-            : (d.titleEn + ' — ' + d.noteEn),
+          name: zh ? d.titleZh : d.titleEn,
+          copy: zh ? d.noteZh : d.noteEn,
           href: i === 0 ? '#changelog' : '#roadmap',
+          cta: zh ? '查看' : 'View',
         });
       }
       list.push({
         tag: zh ? '双轨协议' : 'LICENSE',
-        text: zh
-          ? 'Memloom Community License v2.0：个人与企业日常使用全部制品免费开放。'
-          : 'Memloom Community License v2.0: all artifacts free for personal and commercial use.',
+        name: 'Memloom Community License v2.0',
+        copy: zh ? '个人与企业日常使用全部制品免费开放' : 'All artifacts free for personal and commercial use',
         href: '#license',
+        cta: zh ? '查看协议' : 'License',
       });
-      return list;
-    };
-
-    var paint = function () {
-      if (!items.length || host.hidden) return;
-      if (idx < 0 || idx >= items.length) idx = 0;
-      var zh = isZh();
-      var win = computeDots(mdc, idx, items.length);
-      var dotsHtml = items.length > 1
-        ? ('<div class="ln-dots" role="tablist">' +
-            win.indices.map(function (dotIdx, pos) {
-              var isEdge = (pos === 0 && win.hasPrevWindow) || (pos === win.indices.length - 1 && win.hasNextWindow);
-              return '<button type="button" class="ln-dot' + (dotIdx === idx ? ' is-active' : '') + (isEdge ? ' is-edge' : '') + '" data-ln-dot="' + dotIdx + '" role="tab" aria-selected="' + String(dotIdx === idx) + '" aria-label="' + esc(items[dotIdx].tag) + '"></button>';
-            }).join('') +
-          '</div>')
-        : '';
-
-      host.innerHTML =
-        '<div class="wrap ln-inner">' +
-          '<div class="ln-side">' +
-            '<span class="ln-pill mono">' + (zh ? '站内公告' : 'NOTICE') + '</span>' +
-            (items.length > 1 ? '<button type="button" class="ln-ctrl" data-ln-prev aria-label="' + (zh ? '上一条公告' : 'Previous notice') + '">&#8249;</button>' : '') +
-          '</div>' +
-          '<div class="ln-viewport" role="status" aria-live="polite">' +
-            items.map(function (it, k) {
-              return '<a class="ln-slide' + (k === idx ? ' is-active' : '') + '" aria-hidden="' + String(k !== idx) + '"' + (k === idx ? '' : ' tabindex="-1"') + ' href="' + esc(it.href) + '">' +
-                '<span class="ln-tag mono">[' + esc(it.tag) + ']</span>' +
-                '<span class="ln-text">' + esc(it.text) + '</span>' +
-              '</a>';
-            }).join('') +
-          '</div>' +
-          '<div class="ln-side">' +
-            dotsHtml +
-            (items.length > 1 ? '<button type="button" class="ln-ctrl" data-ln-next aria-label="' + (zh ? '下一条公告' : 'Next notice') + '">&#8250;</button>' : '') +
-            '<button type="button" class="ln-ctrl" data-ln-close aria-label="' + (zh ? '收起公告' : 'Dismiss notice') + '">×</button>' +
-          '</div>' +
-        '</div>';
-
-      var pBtn = host.querySelector('[data-ln-prev]');
-      var nBtn = host.querySelector('[data-ln-next]');
-      var cBtn = host.querySelector('[data-ln-close]');
-      if (pBtn) pBtn.addEventListener('click', function () { step(-1); });
-      if (nBtn) nBtn.addEventListener('click', function () { step(1); });
-      if (cBtn) cBtn.addEventListener('click', function () {
-        stop();
-        host.hidden = true;
-        try { sessionStorage.setItem('memloom:notice:closed', '1'); } catch (_) {}
+      return mdc.buildSubsiteNoticeSlides(list, {
+        lang: zh ? 'zh' : 'en',
+        sponsorGuide: {
+          href: '#patrons',
+          name: '赞助商与伙伴席位',
+          nameEn: 'Sponsor & Partner Slot',
+          copy: '只挂自己真在用的工具，返佣关系透明披露 · 查看赞助原则',
+          copyEn: 'Only tools we actually use, transparent disclosure — view patronage',
+          cta: '前往赞助区',
+          ctaEn: 'Patrons',
+        },
+        aboutGuide: {
+          href: '#community',
+          name: 'Memloom · 社区与关于',
+          nameEn: 'Memloom · Community & About',
+          copy: '加入微信技术交流群、知识星球「枫琳 Agent 社群」与公众号',
+          copyEn: 'Join WeChat group, Knowledge Planet & Official Account',
+          cta: '加入社区',
+          ctaEn: 'Community',
+        },
       });
-      host.querySelectorAll('[data-ln-dot]').forEach(function (dot) {
-        dot.addEventListener('click', function () {
-          var next = Number(dot.getAttribute('data-ln-dot'));
-          if (Number.isFinite(next)) { idx = next; paint(); start(); }
-        });
-      });
-    };
-
-    var start = function () {
-      stop();
-      if (items.length > 1 && !host.hidden && !document.hidden) {
-        timer = setInterval(function () { idx = (idx + 1) % items.length; paint(); }, NOTICE_INTERVAL_MS);
-      }
-    };
-    var step = function (d) {
-      if (items.length < 2) return;
-      idx = (idx + d + items.length) % items.length;
-      paint();
-      start();
     };
 
     var render = function () {
-      stop();
-      items = buildItems();
-      idx = 0;
-      paint();
-      start();
+      var lang = isZh() ? 'zh' : 'en';
+      var slides = buildItems();
+      if (!ctrl) {
+        ctrl = mdc.mountUnifiedCarousel(host, {
+          role: 'notice',
+          sticky: false,
+          theme: 'auto',
+          dismissible: false,
+          lang: lang,
+          ariaLabel: lang === 'en' ? 'Sponsors, community & Memloom notices' : '赞助入口、社区与站内公告轮播',
+          slides: slides,
+        });
+      } else {
+        ctrl.update(slides, { lang: lang });
+      }
     };
-
-    host.addEventListener('pointerenter', stop);
-    host.addEventListener('pointerleave', start);
-    host.addEventListener('focusin', stop);
-    host.addEventListener('focusout', start);
-    host.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
-      else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
-    });
-    var touchX = null;
-    host.addEventListener('touchstart', function (e) { touchX = e.touches && e.touches[0] ? e.touches[0].clientX : null; }, { passive: true });
-    host.addEventListener('touchend', function (e) {
-      if (touchX == null) return;
-      var dx = (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : touchX) - touchX;
-      touchX = null;
-      if (Math.abs(dx) >= 36) step(dx < 0 ? 1 : -1);
-    }, { passive: true });
-    document.addEventListener('visibilitychange', function () { document.hidden ? stop() : start(); });
 
     render();
     return { rerender: render };
@@ -325,6 +294,7 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     var mdc = window.MapleDataClient;
+    var railApi = mountPatronRail(mdc);
     var noticeApi = mountLocalNotice(mdc);
     if (!mdc) return;
 
@@ -335,6 +305,7 @@
     var applySponsors = function (res) {
       if (!res || !res.data) return;
       latestSponsors = res.data;
+      if (railApi) railApi.render(res.data);
       renderCommunityQr(mdc, res.data);
     };
     var fbS = mdc.getFallback('sponsors');
@@ -355,6 +326,7 @@
     if (langBtn) {
       langBtn.addEventListener('click', function () {
         setTimeout(function () {
+          if (railApi) railApi.rerender();
           if (noticeApi) noticeApi.rerender();
           if (latestSponsors) renderCommunityQr(mdc, latestSponsors);
           worksApi.rerender();
