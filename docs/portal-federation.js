@@ -44,6 +44,7 @@
       var slides = mdc.buildSubsiteRailSlides(payload, { siteId: 'memloom', siteName: 'Memloom', lang: lang });
       if (!ctrl) {
         ctrl = mdc.mountUnifiedCarousel(host, {
+          palette: 'memloom',
           role: 'sponsor',
           sticky: 'sticky',
           headerSelector: '.topbar, .site-header, header',
@@ -116,6 +117,7 @@
       var slides = buildItems();
       if (!ctrl) {
         ctrl = mdc.mountUnifiedCarousel(host, {
+          palette: 'memloom',
           role: 'notice',
           sticky: false,
           theme: 'auto',
