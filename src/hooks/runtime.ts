@@ -364,15 +364,18 @@ export function runSessionStart(
   return formatSessionStartResponse(agent, view.renderedMarkdown);
 }
 
+const COMPILE_VIEW_AUDIT_LOOKBACK = 100;
+
 function findLatestCompileView(
   agent: HookAgentId,
   convId: string | undefined,
   engine: MemloomEngine,
 ): MemoryReceipt | undefined {
-  const recentViews = engine.audit.list(20).filter((r) => {
+  const recentViews = engine.audit.list(COMPILE_VIEW_AUDIT_LOOKBACK).filter((r) => {
     if (r.operation !== "compile_view" || !r.hitIds?.length) return false;
-    if (convId && r.sessionId) return r.sessionId === convId;
-    return r.sourceAgent === agent;
+    // Bind strictly by sessionId when convId is present to avoid cross-session attribution.
+    if (convId) return r.sessionId === convId;
+    return !r.sessionId && r.sourceAgent === agent;
   });
   return recentViews[0];
 }
@@ -418,14 +421,44 @@ const ADOPTION_ASSISTANT_TOKEN_LIMIT = 6000;
  * 正向采纳闭环：assistant 输出引用了本轮 compile_view 注入的记忆才记采纳。
  * 用户本轮在纠正时跳过，避免与负反馈互相抵消。
  */
+function hasAnchorOrPathCitation(
+  anchors: string[] | undefined,
+  normalizedAssistant: string,
+  assistantTokens: Set<string>,
+  recordTokens: string[],
+): boolean {
+  if (!anchors?.length) return false;
+  const hasTokenOverlap = recordTokens.some((tok) => assistantTokens.has(tok));
+  for (const rawAnchor of anchors) {
+    const cleaned = (rawAnchor || "").trim();
+    if (!cleaned) continue;
+    const hashIdx = cleaned.indexOf("#");
+    const rawPath = (hashIdx >= 0 ? cleaned.slice(0, hashIdx) : cleaned)
+      .replace(/\\/g, "/")
+      .replace(/^\.\//, "")
+      .trim()
+      .toLowerCase();
+    const symbol = (hashIdx >= 0 ? cleaned.slice(hashIdx + 1) : "").trim().toLowerCase();
+
+    const pathCited =
+      rawPath.length >= 6 && (rawPath.includes("/") || rawPath.includes(".")) && normalizedAssistant.includes(rawPath);
+    if (pathCited) return true;
+    if (symbol.length >= 4 && normalizedAssistant.includes(symbol) && hasTokenOverlap) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function detectAndApplyAdoptionFeedback(
   latestView: MemoryReceipt | undefined,
   digest: ParsedTranscriptDigest,
   isCorrectionRound: boolean,
+  convId: string | undefined,
   engine: MemloomEngine,
 ): void {
-  if (isCorrectionRound) return;
-  const hitIds = latestView?.hitIds ?? [];
+  if (isCorrectionRound || !latestView) return;
+  const hitIds = latestView.hitIds ?? [];
   if (hitIds.length === 0) return;
   const assistantCorpus = digest.assistantSnippets.filter(Boolean).join("\n").trim();
   if (!assistantCorpus) return;
@@ -433,10 +466,20 @@ function detectAndApplyAdoptionFeedback(
   const assistantTokens = new Set(lexicalSearchTokens(assistantCorpus, ADOPTION_ASSISTANT_TOKEN_LIMIT));
   if (assistantTokens.size === 0) return;
   const normalizedAssistant = assistantCorpus.toLowerCase();
-  const adopted = new Set<string>();
+
+  const alreadyAdopted = new Set<string>();
+  for (const receipt of engine.audit.list(COMPILE_VIEW_AUDIT_LOOKBACK)) {
+    if (receipt.operation !== "memory_adoption") continue;
+    if (receipt.recordId !== latestView.id) continue;
+    for (const id of receipt.hitIds ?? []) alreadyAdopted.add(id);
+  }
+
+  const newlyAdopted: string[] = [];
+  const seen = new Set<string>();
 
   for (const hitId of hitIds) {
-    if (!hitId || adopted.has(hitId)) continue;
+    if (!hitId || seen.has(hitId) || alreadyAdopted.has(hitId)) continue;
+    seen.add(hitId);
 
     const fact = engine.runtime.get(hitId);
     if (fact) {
@@ -446,9 +489,11 @@ function detectAndApplyAdoptionFeedback(
         if (assistantTokens.has(tok)) overlap++;
         if (overlap >= ADOPTION_TOKEN_OVERLAP) break;
       }
-      if (overlap >= ADOPTION_TOKEN_OVERLAP) {
-        adopted.add(hitId);
-        engine.recordMemoryAdoption([hitId], ADOPTION_EVIDENCE);
+      const cited =
+        overlap >= ADOPTION_TOKEN_OVERLAP ||
+        hasAnchorOrPathCitation(fact.anchors, normalizedAssistant, assistantTokens, factTokens);
+      if (cited) {
+        newlyAdopted.push(hitId);
       }
       continue;
     }
@@ -465,12 +510,21 @@ function detectAndApplyAdoptionFeedback(
         if (assistantTokens.has(tok)) overlap++;
         if (overlap >= ADOPTION_TOKEN_OVERLAP) break;
       }
-      cited = overlap >= ADOPTION_TOKEN_OVERLAP;
+      cited =
+        overlap >= ADOPTION_TOKEN_OVERLAP ||
+        hasAnchorOrPathCitation(doc.sourcePaths, normalizedAssistant, assistantTokens, docTokens);
     }
     if (cited) {
-      adopted.add(hitId);
-      engine.recordMemoryAdoption([hitId], ADOPTION_EVIDENCE);
+      newlyAdopted.push(hitId);
     }
+  }
+
+  if (newlyAdopted.length > 0) {
+    engine.recordMemoryAdoption(newlyAdopted, ADOPTION_EVIDENCE, {
+      sessionId: convId,
+      channel: "hook",
+      compileViewId: latestView.id,
+    });
   }
 }
 
@@ -533,7 +587,7 @@ export function runSessionStop(
 
   // 正向采纳反馈：assistant 引用本轮注入的记忆才算采纳；纠正轮次不计
   try {
-    detectAndApplyAdoptionFeedback(latestCompileView, digest, isCorrectionRound, engine);
+    detectAndApplyAdoptionFeedback(latestCompileView, digest, isCorrectionRound, convId, engine);
   } catch {
     // non-blocking
   }

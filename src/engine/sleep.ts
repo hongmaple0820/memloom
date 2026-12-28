@@ -29,7 +29,7 @@ export interface SleepCycleReport {
 /**
  * Cognitive Sleep-Time Consolidation & Tier Budget Governor:
  * 1. Enforces L0 & L1 byte watermarks by automatically spilling lowest-vitality unpinned items down a tier.
- * 2. Promotes frequently-recalled (hits >= 3) L2 facts up to L1 hot working memory when headroom exists.
+ * 2. Promotes positively-adopted (adopted >= 2, negativeFeedback === 0) L2 facts up to L1 hot working memory when headroom exists.
  * 3. Clusters >= 4 unlinked domain facts into a structured L2 Markdown Digest Note (`[[wikilinked]]`).
  * 4. Deduplicates near-identical records and cold-archives stale notes into L3.
  */
@@ -48,14 +48,16 @@ export class SleepConsolidator {
    */
   governTiers(dryRun = false): TierSpillReport {
     const cfg = this.settings.get().tiers;
-    const vitality = this.search.getVitalityCounts();
+    const vitality = this.search.getVitalitySnapshot();
     const demotedL0ToL1: string[] = [];
     const demotedL1ToL2: string[] = [];
     const promotedL2ToL1: string[] = [];
 
     const scoreEntry = (id: string, importance: number): number => {
-      const hits = vitality.get(`runtime:${id}`) ?? 0;
-      return importance + 0.18 * Math.log(1 + hits);
+      const v = vitality.get(`runtime:${id}`);
+      const adopted = v?.adopted ?? 0;
+      const neg = v?.negativeFeedback ?? 0;
+      return importance + 0.18 * Math.log(1 + adopted) - 0.35 * neg;
     };
 
     // 1. Govern L0 global persona/guardrail budget
@@ -120,19 +122,21 @@ export class SleepConsolidator {
   }): SleepCycleReport {
     const dryRun = Boolean(options?.dryRun);
     const cfg = this.settings.get().tiers;
-    const vitality = this.search.getVitalityCounts();
+    const vitality = this.search.getVitalitySnapshot();
 
     // Step 1: Spillover governance
     const spill = this.governTiers(dryRun);
 
-    // Step 2: Promote frequently recalled L2 facts (hits >= 3) up to L1 if headroom exists
+    // Step 2: Promote positively adopted L2 facts (adopted >= 2, negativeFeedback === 0) up to L1 if headroom exists
     const activeL2 = this.runtime
       .list({ tier: "L2", validity: "active" })
       .filter((f) => this.spaces.isRecallEnabled(f.spaceId || f.domain));
 
     for (const f of activeL2) {
-      const hits = vitality.get(`runtime:${f.id}`) ?? 0;
-      if (hits < 3) continue;
+      const v = vitality.get(`runtime:${f.id}`);
+      const adopted = v?.adopted ?? 0;
+      const neg = v?.negativeFeedback ?? 0;
+      if (adopted < 2 || neg > 0) continue;
       const sp = normalizeProjectKey(f.spaceId || f.domain);
       const currentL1Bytes = this.runtime
         .list({ tier: "L1", spaceId: sp, validity: "active" })
@@ -224,9 +228,11 @@ export class SleepConsolidator {
         .list({ tier: "L2", validity: "active" })
         .filter((f) => !f.pinned && this.spaces.isRecallEnabled(f.spaceId || f.domain));
       for (const f of coldCandidates) {
-        const hits = vitality.get(`runtime:${f.id}`) ?? 0;
+        const v = vitality.get(`runtime:${f.id}`);
+        const hits = v?.hits ?? 0;
+        const adopted = v?.adopted ?? 0;
         const ts = Date.parse(f.updatedAt || f.createdAt || "");
-        if (hits === 0 && Number.isFinite(ts) && ts < staleFactCutoffMs) {
+        if (hits === 0 && adopted === 0 && Number.isFinite(ts) && ts < staleFactCutoffMs) {
           archivedL2FactsToL3++;
           if (!dryRun) {
             this.runtime.setTier(f.id, "L3");

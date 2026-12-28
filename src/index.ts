@@ -955,7 +955,16 @@ export class MemloomEngine {
   /**
    * 记录召回后被真正采纳的记忆（正向闭环信号）：只对存在的 runtime 事实或 document 计数并写审计。
    */
-  recordMemoryAdoption(ids: string[], evidence?: string): { adopted: number } {
+  recordMemoryAdoption(
+    ids: string[],
+    evidence?: string,
+    meta?: {
+      sessionId?: string;
+      sourceAgent?: string;
+      channel?: AuditChannel;
+      compileViewId?: string;
+    },
+  ): { adopted: number } {
     const seen = new Set<string>();
     const adoptedEntries: Array<{ id: string; kind: SearchResultKind; spaceId: string }> = [];
     for (const rawId of ids) {
@@ -974,14 +983,21 @@ export class MemloomEngine {
         adoptedEntries.push({ id, kind: "document", spaceId: doc.spaceId || doc.project || "personal" });
       }
     }
+    if (adoptedEntries.length === 0) {
+      return { adopted: 0 };
+    }
     const evidenceText = evidence?.trim();
     const evidenceNote = evidenceText ? `; evidence: ${evidenceText.slice(0, 160)}` : "";
     this.audit.record({
       operation: "memory_adoption",
       targetSpace: adoptedEntries[0]?.spaceId || "personal",
+      ...(meta?.compileViewId ? { recordId: meta.compileViewId } : {}),
+      hitCount: adoptedEntries.length,
       hitIds: adoptedEntries.map((e) => e.id),
       summary: `Adopted ${adoptedEntries.length} memory item(s) via positive recall signal${evidenceNote}`,
-      sourceAgent: "memloom-adoption",
+      sourceAgent: meta?.sourceAgent || "memloom-adoption",
+      ...(meta?.sessionId ? { sessionId: meta.sessionId } : {}),
+      ...(meta?.channel ? { channel: meta.channel } : {}),
       ok: true,
     });
     return { adopted: adoptedEntries.length };

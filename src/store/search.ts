@@ -196,6 +196,19 @@ export class SearchEngine {
     return out;
   }
 
+  getVitalitySnapshot(): Map<string, { hits: number; adopted: number; negativeFeedback: number }> {
+    const cache = this.loadCacheIfNeeded();
+    const out = new Map<string, { hits: number; adopted: number; negativeFeedback: number }>();
+    for (const [k, v] of Object.entries(cache.vitality)) {
+      out.set(k, {
+        hits: Number(v.hits) || 0,
+        adopted: Number(v.adopted) || 0,
+        negativeFeedback: Number(v.negativeFeedback) || 0,
+      });
+    }
+    return out;
+  }
+
   /**
    * Records explicit or hook-detected negative feedback on a recalled memory,
    * dampening future vitality multipliers (`0.72^count`).
@@ -475,7 +488,12 @@ export class SearchEngine {
         // 项目归属只看结构化字段，标题/正文提到项目名不代表属于该项目（避免跨项目串味）
         const itemProject = normalizeProjectKey(item.project);
         const itemSpace = normalizeProjectKey(item.spaceId);
-        if (itemProject !== "personal" && itemProject !== projectFilter && itemSpace !== projectFilter) {
+        if (
+          itemProject !== "personal" &&
+          itemSpace !== "personal" &&
+          itemProject !== projectFilter &&
+          itemSpace !== projectFilter
+        ) {
           return false;
         }
       }
@@ -623,7 +641,10 @@ export class SearchEngine {
       const vitMult = Math.max(0.55, decay) * reinforcement * negPenalty;
       fused *= vitMult;
 
-      if (projectFilter && normalizeProjectKey(s.item.project) === projectFilter) {
+      if (
+        projectFilter &&
+        (normalizeProjectKey(s.item.project) === projectFilter || normalizeProjectKey(s.item.spaceId) === projectFilter)
+      ) {
         fused *= 1.3;
       }
 
@@ -744,6 +765,7 @@ export class SearchEngine {
         lexical: Number(f.lex.toFixed(2)),
         semantic: Number(f.cos.toFixed(3)),
         hits: cache.vitality[`${f.item.kind}:${f.item.id}`]?.hits ?? 0,
+        adopted: cache.vitality[`${f.item.kind}:${f.item.id}`]?.adopted ?? 0,
         negativeFeedback: cache.vitality[`${f.item.kind}:${f.item.id}`]?.negativeFeedback ?? 0,
         spaceId: f.item.spaceId,
         tier: f.item.tier,
