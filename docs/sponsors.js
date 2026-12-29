@@ -9,8 +9,8 @@ window.MEMLOOM_SPONSORS = {
   updated: "2026-12",
   contactEmail: "2496155694@qq.com",
   disclosure: {
-    zh: "生态合作伙伴外链均按规范标注 rel=\"sponsored\"。我们只推荐实际在用的工具，合作不改变开源协议、路线图或技术选型。",
-    en: "Ecosystem partner links carry rel=\"sponsored\". We only feature tools we actually use, and partnerships never affect our license, roadmap, or technical choices."
+    zh: "生态合作伙伴外链均已清晰区分。我们只推荐实际在用的工具，合作不改变开源协议、路线图或技术选型。",
+    en: "Ecosystem partner links are clearly distinguished. We only feature tools we actually use, and partnerships never affect our license, roadmap, or technical choices."
   },
   principles: {
     zh: [

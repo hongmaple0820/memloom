@@ -210,11 +210,6 @@
               <div class="spec-live" id="sitePulse" data-count-state="pending">
                 <p class="spec-live-k mono" data-i18n="pulseGroup">Live counters</p>
                 <dl class="spec spec-live-list">
-                  <!-- 在线人数来自 PubNub 公开 demo key 的 presence 占用数；读不到就显示「—」，不影响其余读数。 -->
-                  <div class="spec-row spec-live-online" id="hudOnlineRow" data-online-state="pending">
-                    <dt class="mono" data-i18n="pulseOnline">Online now</dt>
-                    <dd><span class="spec-num" id="hudOnline">—</span></dd>
-                  </div>
                   <div class="spec-row">
                     <dt class="mono" data-i18n="pulseSitePv">Site views</dt>
                     <dd><span class="spec-num" id="vercount_value_site_pv">—</span></dd>
@@ -223,13 +218,20 @@
                     <dt class="mono" data-i18n="pulseSiteUv">Visitors</dt>
                     <dd><span class="spec-num" id="vercount_value_site_uv">—</span></dd>
                   </div>
-                  <!-- GitHub Star 数走 shields.io 缓存 JSON，失败回退公开 GitHub API；读不到只让这一行显示「—」。 -->
+                  <div class="spec-row spec-live-online" id="hudOnlineRow" data-online-state="pending">
+                    <dt class="mono" data-i18n="pulseOnline">Online now</dt>
+                    <dd><span class="spec-num" id="hudOnline">—</span></dd>
+                  </div>
+                  <div class="spec-row spec-live-today" id="hudTodayRow" data-today-state="pending">
+                    <dt class="mono" data-i18n="pulseToday">Today</dt>
+                    <dd><span class="spec-num" id="hud-telemetry-today">—</span></dd>
+                  </div>
                   <div class="spec-row spec-live-star" id="hudStarRow" data-star-state="pending">
                     <dt class="mono" data-i18n="pulseStars">GitHub stars</dt>
                     <dd><a class="spec-num" id="hudStars" href="https://github.com/hongmaple0820/memloom" target="_blank" rel="noopener">—</a></dd>
                   </div>
                 </dl>
-                <p class="spec-note" id="pulseNote" data-i18n="pulseNote">Vercount counts · PubNub presence · aggregate only, no form content collected</p>
+                <p class="spec-note" id="pulseNote" data-i18n="pulseNote">Anonymous live visit stats · aggregate only, no personal data collected</p>
               </div>
             </div>
           </div>

@@ -91,6 +91,8 @@
       });
       return mdc.buildSubsiteNoticeSlides(list, {
         lang: zh ? 'zh' : 'en',
+        includeMasterAnnouncements: true,
+        maxMasterNotices: 2,
         sponsorGuide: {
           href: '#patrons',
           name: '品牌与生态合作',

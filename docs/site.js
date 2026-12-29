@@ -351,9 +351,10 @@
 
       pulseGroup: "Live counters",
       pulseOnline: "Online now",
+      pulseToday: "Today",
       pulseSitePv: "Site views", pulseSiteUv: "Visitors",
       pulseStars: "GitHub stars",
-      pulseNote: "Vercount counts · PubNub presence · GitHub stars · aggregate only, no form content collected",
+      pulseNote: "Anonymous live visit stats · aggregate only, no personal data collected",
       pulseMirror: "Visit counts are kept on memloom.hongmaple.top",
       pulseUnavailable: "Statistics unavailable",
 
@@ -661,9 +662,10 @@
 
       pulseGroup: "实时计数",
       pulseOnline: "当前在线",
+      pulseToday: "今日访客",
       pulseSitePv: "全站访问", pulseSiteUv: "访客数",
       pulseStars: "GitHub Star",
-      pulseNote: "Vercount 计数 · PubNub 在线 · GitHub Star · 仅聚合统计，不采集表单内容",
+      pulseNote: "匿名实时访问统计 · 仅聚合统计，不采集个人信息",
       pulseMirror: "访问计数只在 memloom.hongmaple.top 统计",
       pulseUnavailable: "统计暂不可用",
 
@@ -2384,7 +2386,7 @@
     var pulse = document.getElementById("sitePulse");
     var state = pulse ? String(pulse.getAttribute("data-count-state") || "") : "";
     if (state === "mirror") return dictValue("pulseMirror");
-    if (state === "unavailable") return dictValue("pulseUnavailable") + " · Vercount";
+    if (state === "unavailable") return dictValue("pulseUnavailable");
     return dictValue("pulseNote");
   }
 
@@ -2522,17 +2524,57 @@
     } catch (e) { setOnline(null); }
   }
 
-  function initPresence() {
-    if (!document.getElementById("hudOnline")) return;
-    presencePing("heartbeat");
-    setTimeout(readOnline, 1500);
-    window.setInterval(function () { presencePing("heartbeat"); }, PRESENCE.beatMs);
-    window.setInterval(readOnline, PRESENCE.readMs);
-    // 关页面时主动离场，省得「在线」人数靠 5 分钟超时慢慢掉。
-    window.addEventListener("pagehide", function () { presencePing("leave"); });
-    window.addEventListener("pageshow", function (event) {
-      if (event && event.persisted) { presencePing("heartbeat"); readOnline(); }
+  function setTodayUv(value) {
+    var node = document.getElementById("hud-telemetry-today");
+    var row = document.getElementById("hudTodayRow");
+    if (!node) return;
+    node.textContent = value === null ? "\u2014" : String(value);
+    if (row) row.setAttribute("data-today-state", value === null ? "unavailable" : "ok");
+  }
+
+  function initWorkerPresence() {
+    var api = "https://stats.hongmaple.top";
+    var site = "memloom";
+    var host = String(window.location.hostname || "").toLowerCase();
+    var isLocal = !/^https?:$/i.test(window.location.protocol || "") || /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(host);
+    var canHit = !isLocal && !(document.prerendering) && !(navigator.webdriver);
+    var hitKey = "memloom:telemetry:hit";
+    var shouldHit = canHit;
+    try { if (window.sessionStorage && window.sessionStorage.getItem(hitKey) === "1") shouldHit = false; } catch (e) {}
+    var call = function (mode) {
+      var isPost = mode === "hit" || mode === "ping";
+      var url = api + "/api/" + mode + "?site=" + encodeURIComponent(site);
+      var opts = isPost
+        ? { method: "POST", mode: "cors", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ vid: presenceId() }) }
+        : { method: "GET", mode: "cors" };
+      return window.fetch(url, opts).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    };
+    var apply = function (j) {
+      if (!j || j.ok !== true || j.site !== site) return false;
+      var onVal = j.onlineCapped ? "1000+" : (typeof j.online === "number" && isFinite(j.online) ? Math.floor(j.online) : null);
+      var tdVal = typeof j.todayUv === "number" && isFinite(j.todayUv) ? Math.floor(j.todayUv) : null;
+      setOnline(onVal);
+      setTodayUv(tdVal);
+      if (canHit && typeof j.heartbeat === "number" && j.heartbeat >= 15) {
+        window.setInterval(function () {
+          if (document.visibilityState === "visible") call("ping").then(function (f) { if (f && f.ok) apply(f); });
+        }, Math.floor(j.heartbeat) * 1000);
+      }
+      return true;
+    };
+    var req = shouldHit ? call("hit").then(function (j) { if (j && j.ok) { try { window.sessionStorage.setItem(hitKey, "1"); } catch (e) {} return j; } return call("stats"); }) : call("stats");
+    req.then(function (j) {
+      if (!apply(j)) {
+        setTodayUv(null);
+        presencePing("heartbeat");
+        setTimeout(readOnline, 1200);
+      }
     });
+  }
+
+  function initPresence() {
+    if (!document.getElementById("hudOnline") && !document.getElementById("hud-telemetry-today")) return;
+    initWorkerPresence();
   }
 
   /* ------------------------------------------------------------------ */
