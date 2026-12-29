@@ -1,5 +1,5 @@
 window.MEMLOOM_DOCS = {
-  "version": "5.2.0",
+  "version": "5.2.1",
   "docs": [
     {
       "slug": "tutorials",
@@ -20,21 +20,21 @@ window.MEMLOOM_DOCS = {
       "path": "README.md",
       "titleZh": "项目说明",
       "titleEn": "README",
-      "hash": "2e4416f0390c277a41f437e3dad2212c7af7b6821bdb13011c5b253c27d668a3"
+      "hash": "7a7f4016a60acec53928b4cdec0b35ea6570ccd5d7a721cd97c8d7ba083159f8"
     },
     {
       "slug": "roadmap",
       "path": "ROADMAP.md",
       "titleZh": "更新路线图",
       "titleEn": "Roadmap",
-      "hash": "1b43a26ecb05fb392f458ae1beb5b41f7a9171475e731301c4fe68bd97c892f0"
+      "hash": "b0bd0b1bc47d25496489afb98cce1e84f25b852c6ac1564bd7763e581e02ed44"
     },
     {
       "slug": "changelog",
       "path": "CHANGELOG.md",
       "titleZh": "版本更新说明",
       "titleEn": "Changelog",
-      "hash": "9e5734e0ebc3d13b9c64bd4fe0b5bdf81d8a5df678d4bc8e565d3794b8505d4a"
+      "hash": "56ad3ce46886200118f26f67d25a7035f822074cf63b82b5fdf50657c4736783"
     },
     {
       "slug": "license",

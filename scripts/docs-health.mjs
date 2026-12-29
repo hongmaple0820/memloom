@@ -589,8 +589,8 @@ export function validatePatrons({ html, siteJs, css, sponsors, docs }) {
   const patrons = sponsors && Array.isArray(sponsors.patrons) ? sponsors.patrons : [];
   if (!patrons.length) issues.push("sponsors.js declares no patrons");
   const disclosure = (sponsors && sponsors.disclosure) || {};
-  if (!String(disclosure.zh || "").includes("返佣")) issues.push("sponsors.js disclosure.zh must name the affiliate relationship");
-  if (!/affiliate/i.test(String(disclosure.en || ""))) issues.push("sponsors.js disclosure.en must name the affiliate relationship");
+  if (!/rel=["']sponsored["']/i.test(String(disclosure.zh || ""))) issues.push('sponsors.js disclosure.zh must declare rel="sponsored"');
+  if (!/rel=["']sponsored["']/i.test(String(disclosure.en || ""))) issues.push('sponsors.js disclosure.en must declare rel="sponsored"');
   const principles = (sponsors && sponsors.principles) || {};
   for (const lang of ["zh", "en"]) {
     if (!Array.isArray(principles[lang]) || principles[lang].length < 3) {
@@ -631,7 +631,7 @@ export function validatePatrons({ html, siteJs, css, sponsors, docs }) {
     if (first.url && !text.includes(first.url)) issues.push(`patrons ${name} missing sponsor link`);
     if (!text.includes("#patrons")) issues.push(`patrons ${name} missing site section link`);
     if (first.name && !text.includes(first.name)) issues.push(`patrons ${name} missing sponsor name`);
-    if (!/返佣|affiliate/i.test(text)) issues.push(`patrons ${name} must disclose the affiliate link`);
+    if (!/rel=["']sponsored["']|返佣|affiliate/i.test(text)) issues.push(`patrons ${name} must disclose the sponsored or affiliate link`);
   }
   return issues;
 }

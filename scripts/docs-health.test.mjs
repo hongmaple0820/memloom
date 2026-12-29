@@ -110,6 +110,10 @@ test("patrons gate keeps the sponsor strip templated, disclosed and mirrored in 
   noDisclosure.disclosure.zh = "感谢支持";
   assert.ok(validatePatrons({ ...base, sponsors: noDisclosure }).some((i) => i.includes("disclosure.zh")));
 
+  const noEnDisclosure = clone();
+  noEnDisclosure.disclosure.en = "Thanks for the support.";
+  assert.ok(validatePatrons({ ...base, sponsors: noEnDisclosure }).some((i) => i.includes("disclosure.en")));
+
   const noMonogram = clone();
   delete noMonogram.patrons[0].monogram;
   assert.ok(validatePatrons({ ...base, sponsors: noMonogram }).some((i) => i.includes("missing id/name/monogram")));

@@ -69,7 +69,7 @@
     var buildItems = function () {
       var zh = isZh();
       var rel = window.MEMLOOM_RELEASES || {};
-      var ver = rel.current || '5.2.0';
+      var ver = rel.current || '5.2.1';
       var delivered = Array.isArray(rel.delivered) ? rel.delivered : [];
       var list = [];
       for (var i = 0; i < delivered.length && list.length < 5; i++) {

@@ -5,13 +5,27 @@
 > 官网同步展示：[主站 #changelog](https://memloom.hongmaple.top/#changelog) · [镜像 #changelog](https://hongmaple0820.github.io/memloom/#changelog)
 > 规划中的版本见 [ROADMAP.md](./ROADMAP.md)。
 
+## 5.2.1 - 2026-12-29
+
+### 中文
+- **M1/M4/M8 召回加权、采纳去重与 Sleep 晋升闭环修复**：`SearchEngine` 在 `projectFilter` 下放行 `spaceId=personal` 条目并对 `spaceId` 归属项目条目给予 `1.3x` 加权，召回结果透出 `adopted` 并新增 `getVitalitySnapshot()`；`MemloomEngine.recordMemoryAdoption()` 补齐空采纳跳过审计与 `sessionId` / `sourceAgent` / `channel` / `compileViewId` 元数据；`findLatestCompileView()` 扩大回溯窗口至 100 并按 `sessionId` 严格绑定防跨会话串味，补齐路径/锚点引用识别与按 `compile_view` 去重；`SleepConsolidator` 改为仅晋升正向采纳（`adopted >= 2` 且 `negativeFeedback === 0`）的 L2 事实并优先淘汰负反馈/未采纳 L1 条目（回归：`test/v77-m1-m4-m8-closed-loop.test.ts`）。
+- **原生织机双轮播、`MapleDataClient v2.6.0`、SEO 与合作披露门禁对齐**：剥离外挂 kit 改原生织机主题实现居中双轮播并接入 `MapleDataClient v2.2.0`–`v2.6.0`（0ms 秒显三码、360px 零畸变、非激活帧 `aria-hidden`、织机主题色板）；补齐 `canonical` / JSON-LD / `robots.txt` / `sitemap.xml`；清洗合作披露文案并同步更新 `docs:health` 的 `patrons` 门禁及单测以对齐 `rel="sponsored"` 规范。
+- **Cloudflare 自定义域名与 DNS 幂等部署**：`scripts/deploy-site.mjs` 支持自定义域名与 DNS 记录幂等创建并补充回归单测。
+
+### English
+- **Close residual M1/M4/M8 recall, adoption dedupe, and sleep promotion gaps**: `SearchEngine` now admits `spaceId=personal` items under `projectFilter`, applies the `1.3x` project boost to `spaceId`-owned items, exposes `adopted` counts in recall results, and adds `getVitalitySnapshot()`; `MemloomEngine.recordMemoryAdoption()` skips empty adoption audits and attaches `sessionId`, `sourceAgent`, `channel`, and `compileViewId` metadata; `findLatestCompileView()` widens lookback to 100 entries with strict `sessionId` binding to prevent cross-session bleed alongside anchor/path citation detection and per-`compile_view` dedupe; `SleepConsolidator` promotes only positively-adopted L2 facts (`adopted >= 2`, `negativeFeedback === 0`) and evicts negative/unadopted L1 facts first (covered by `test/v77-m1-m4-m8-closed-loop.test.ts`).
+- **Native loom dual carousels, `MapleDataClient v2.6.0`, SEO, and `rel="sponsored"` gate alignment**: replaced the external kit with native loom-themed centered carousels backed by `MapleDataClient v2.2.0`–`v2.6.0` (0ms QR hydration, 360px viewport hygiene, inactive-slide `aria-hidden`, native theme palette); added `canonical`, JSON-LD, `robots.txt`, and `sitemap.xml`; sanitized partner disclosure copy and aligned the `docs:health` `patrons` check and tests with the `rel="sponsored"` standard.
+- **Idempotent Cloudflare custom domain & DNS deployment**: updated `scripts/deploy-site.mjs` for idempotent custom domain and DNS record creation with unit test coverage.
+
 ## 5.2.0 - 2026-12-26
 
 ### 中文
-- 本版本发布说明见上方 Unreleased；发布前请补充本版本条目。
+- **层级预算治理、自动睡眠摘要、诊断日志与遥测增强**：修复 L0/L1/L2/L3 层级预算语义与自动睡眠消化，新增诊断日志与累计遥测追踪，完善跨端路径归一化与 Studio UI 视图（`TiersView` / `SpacesView` / `InspectorView` / `SyncView` / `CompositionView`）。
+- **临时工作区守卫修正**：允许系统临时目录下的项目子目录通过 `WorkspaceBootstrapper` 临时工作区守卫校验（回归：`test/v75-batch1-tiers-sleep-ephemeral.test.ts`）。
 
 ### English
-- See Unreleased above; please fill in this release entry before publishing.
+- **Tier budget governance, auto-sleep digests, diagnostics, and telemetry**: refined L0/L1/L2/L3 tier budget semantics and auto-sleep digestion, added diagnostics logging and cumulative telemetry tracking, improved cross-OS path normalization, and polished Studio views (`TiersView`, `SpacesView`, `InspectorView`, `SyncView`, `CompositionView`).
+- **Ephemeral workspace guard fix**: allowed project subdirectories under OS tmpdir in `WorkspaceBootstrapper` (covered by `test/v75-batch1-tiers-sleep-ephemeral.test.ts`).
 
 ## 5.1.2 - 2026-12-25
 

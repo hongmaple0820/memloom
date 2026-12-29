@@ -1,8 +1,8 @@
 /* Memloom release data — single source for the Roadmap & Changelog sections.
    Mirrors ROADMAP.md and CHANGELOG.md in the repository root. Update both together. */
 window.MEMLOOM_RELEASES = {
-  current: "5.2.0",
-  updated: "2026-12-25",
+  current: "5.2.1",
+  updated: "2026-12-29",
   delivered: [
     {
       titleZh: "交互式 CLI 2.0",
@@ -101,9 +101,23 @@ window.MEMLOOM_RELEASES = {
   ],
   changelog: [
     {
-      version: "5.2.0",
-      date: "2026-12-25",
+      version: "5.2.1",
+      date: "2026-12-29",
       current: true,
+      itemsZh: [
+        "M1/M4/M8 召回加权、采纳去重与 Sleep 晋升闭环修复：SearchEngine 在 projectFilter 下放行 spaceId=personal 条目并对 spaceId 归属项目给予 1.3x 加权，透出 adopted 并新增 getVitalitySnapshot()；recordMemoryAdoption() 补齐空采纳跳过审计与会话元数据；findLatestCompileView() 扩大回溯至 100 并按 sessionId 严格绑定防跨会话串味，支持路径/锚点引用识别与按 compile_view 去重；SleepConsolidator 仅晋升正向采纳（adopted >= 2、negativeFeedback === 0）的 L2 事实并优先淘汰负反馈/未采纳 L1 条目。",
+        "原生织机双轮播、MapleDataClient v2.6.0、SEO 与合作披露门禁对齐：剥离外挂 kit 改原生织机主题居中双轮播并接入 MapleDataClient v2.2.0–v2.6.0（0ms 秒显三码、360px 零畸变、非激活帧 aria-hidden、原生主题色板）；补齐 canonical / JSON-LD / robots.txt / sitemap.xml；清洗合作披露文案并对齐 docs:health patrons 门禁与单测至 rel=\"sponsored\" 规范。",
+        "Cloudflare 自定义域名与 DNS 幂等部署：scripts/deploy-site.mjs 支持自定义域名与 DNS 记录幂等创建并补充单测。"
+      ],
+      itemsEn: [
+        "Close residual M1/M4/M8 recall, adoption dedupe, and sleep promotion gaps: SearchEngine admits spaceId=personal items under projectFilter, applies the 1.3x boost to spaceId-owned items, exposes adopted counts, and adds getVitalitySnapshot(); recordMemoryAdoption() skips empty audits and records session metadata; findLatestCompileView() widens lookback to 100 with strict sessionId binding, anchor/path citation checks, and per-compile_view dedupe; SleepConsolidator promotes only positively-adopted L2 facts (adopted >= 2, negativeFeedback === 0) and evicts negative/unadopted L1 facts first.",
+        "Native loom dual carousels, MapleDataClient v2.6.0, SEO, and rel=\"sponsored\" gate alignment: replaced the external kit with native loom-themed centered carousels backed by MapleDataClient v2.2.0–v2.6.0 (0ms QR hydration, 360px viewport hygiene, inactive-slide aria-hidden, native palette); added canonical, JSON-LD, robots.txt, and sitemap.xml; sanitized partner disclosure copy and aligned the docs:health patrons gate and tests with rel=\"sponsored\".",
+        "Idempotent Cloudflare custom domain & DNS deployment: updated scripts/deploy-site.mjs for idempotent custom domain and DNS record creation with unit tests."
+      ]
+    },
+    {
+      version: "5.2.0",
+      date: "2026-12-26",
       itemsZh: [
         "Magpie 宿主「已阻止此内容」修复：移除被沙箱 CSP 拦截的子 iframe，改为顶帧 window.location.replace() 跳转（优先走 Magpie Web magpie.service 反代）；studio-server.ts 仅在 Magpie 伴随模式下放行 Origin: null（ACAO: *）、省略 frame-ancestors 并显式列出回环源；新增 resolveStudioApiUrl() 与 requireLocalhostOrigins 守卫防止收养独立会话。",
         "Magpie 后台循环 CPU 饿死修复：magpie-hooks.ts 新增轻量 computeVaultStateDigest()、单引擎 buildMagpieBundle()、tickInFlight 重入保护、默认 15s 轮询与信号清理，根治每 3 秒同步新建双冷引擎压满 magpie-bun.exe 导致的端口超时。",
