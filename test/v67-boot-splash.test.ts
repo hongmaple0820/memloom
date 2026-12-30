@@ -42,7 +42,7 @@ const SPLASH_IDS = [
   'id="ml-boot-skip"',
 ];
 
-describe("Memloom v6.7: Panel Boot Splash, Skippable 5s Minimum & Skeleton Hand-off", () => {
+describe("Memloom v6.7 + Phase 3: Adaptive 150ms Boot Splash, Fluid Motion & Skeleton Hand-off", () => {
   it("keeps one shared splash fragment with progress, status, skip and skeleton preview hooks", () => {
     assert.ok(exists("ui/boot-splash.html"), "ui/boot-splash.html must exist as the single splash source");
     const splash = read("ui/boot-splash.html");
@@ -77,8 +77,6 @@ describe("Memloom v6.7: Panel Boot Splash, Skippable 5s Minimum & Skeleton Hand-
         `${tpl} must inject the splash before #app-root`,
       );
 
-      // Single-file workbench inlines CSS/JS; split panels link them externally
-      // (host packaging constraint) — either way the panel must be renderable.
       if (html.includes("/*__MEMLOOM_CSS__*/")) {
         assert.ok(html.includes("/*__MEMLOOM_JS__*/"), `${tpl} must keep the JS injection placeholder`);
       } else {
@@ -100,17 +98,17 @@ describe("Memloom v6.7: Panel Boot Splash, Skippable 5s Minimum & Skeleton Hand-
       assert.ok(src.includes("<!--__MEMLOOM_BOOT__-->"), `${name} must replace the splash placeholder`);
     }
 
-    // Magpie / Orca panels used to be plain copyFileSync calls and silently lost the splash.
     assert.ok(
       !/copyFileSync\(\s*path\.join\(rootDir,\s*"ui",\s*"(magpie-page|orca-panel)\.html"/.test(buildPlugin),
       "scripts/build-plugin.mjs must not copy panel templates raw — use writePanelHtml()",
     );
   });
 
-  it("holds the splash for at least 5s, allows skipping, and always hands off the skeleton", () => {
+  it("uses 150ms adaptive instant launch (no 5s floor), allows skipping, and hands off immediately on ready", () => {
     const boot = read("ui/src/boot.ts");
 
-    assert.match(boot, /const\s+MIN_VISIBLE_MS\s*=\s*5000\b/, "boot minimum must be 5000ms");
+    assert.match(boot, /export\s+const\s+BOOT_ADAPTIVE_THRESHOLD_MS\s*=\s*150\b/, "adaptive threshold must be 150ms");
+    assert.ok(!/MIN_VISIBLE_MS\s*=\s*5000\b/.test(boot), "5000ms artificial floor must be removed");
     assert.match(boot, /export\s+function\s+initBootLoader/, "initBootLoader must be exported");
     assert.match(boot, /export\s+function\s+markAppReady/, "markAppReady must be exported for the first snapshot");
     assert.match(boot, /export\s+function\s+isBootActive/, "isBootActive must be exported");
@@ -119,11 +117,11 @@ describe("Memloom v6.7: Panel Boot Splash, Skippable 5s Minimum & Skeleton Hand-
     assert.match(boot, /ml-boot-skip/, "skip button must be bound");
     assert.match(boot, /Escape/, "Escape must skip the splash");
     assert.match(boot, /closest\("\.ml-boot-card"\)/, "clicking outside the card must skip");
-    assert.ok(boot.includes('finish("skip")'), "skip path must call finish(\"skip\")");
+    assert.ok(boot.includes('finish("skip")'), 'skip path must call finish("skip")');
 
-    // Hand-off is time-driven, never gated on data being ready.
-    assert.match(boot, /elapsed\s*>=\s*MIN_VISIBLE_MS/, "progress tick must hand off once the minimum elapses");
-    assert.match(boot, /MIN_VISIBLE_MS\s*\+\s*80/, "a timer must back up requestAnimationFrame throttling");
+    // Adaptive reveal threshold + safety timeout + reduced-motion.
+    assert.match(boot, /BOOT_ADAPTIVE_THRESHOLD_MS/, "adaptive threshold timer must guard reveal");
+    assert.match(boot, /BOOT_SAFETY_TIMEOUT_MS/, "safety timeout must prevent indefinite splash");
     assert.match(boot, /prefers-reduced-motion/, "reduced-motion must be honoured");
 
     // The splash must never leave the document marked as booting.
@@ -150,25 +148,82 @@ describe("Memloom v6.7: Panel Boot Splash, Skippable 5s Minimum & Skeleton Hand-
     assert.ok(main.includes("initBootLoader"), "main.tsx must start the boot loader");
   });
 
-  it("ships splash + skeleton styles with a reduced-motion escape hatch", () => {
+  it("wires usePresence into Drawer, Modal, CommandPalette, and ToastBanner for interruptible motion", () => {
+    assert.ok(exists("ui/src/hooks/usePresence.ts"), "ui/src/hooks/usePresence.ts must exist");
+    const hook = read("ui/src/hooks/usePresence.ts");
+    assert.match(hook, /export\s+function\s+usePresence\(/);
+    assert.ok(hook.includes('"entering"') && hook.includes('"entered"') && hook.includes('"exiting"'));
+    assert.ok(hook.includes("prefers-reduced-motion"));
+
+    for (const rel of [
+      "ui/src/components/Drawer.tsx",
+      "ui/src/components/Modal.tsx",
+      "ui/src/components/CommandPalette.tsx",
+      "ui/src/App.tsx",
+    ]) {
+      const src = read(rel);
+      assert.ok(src.includes("usePresence"), `${rel} must use usePresence`);
+      assert.ok(src.includes("data-state="), `${rel} must bind data-state`);
+    }
+  });
+
+  it("ships unified spring tokens, zero transition:all, <=2 backdrop-filter, and reduced-motion fallbacks", () => {
     const css = read("ui/workbench.css");
 
-    for (const token of [".ml-boot {", ".ml-boot-card", ".ml-boot-skip", ".sk-studio", ".sk-card", "@keyframes ml-boot-spin"]) {
+    for (const token of [
+      ".ml-boot {",
+      ".ml-boot.is-visible",
+      ".ml-boot.is-leaving",
+      ".ml-boot-card",
+      ".ml-boot-skip",
+      ".sk-studio",
+      ".sk-card",
+      "@keyframes ml-boot-spin",
+      "--ease-spring:",
+      "--ease-spring-snappy:",
+      "--ease-out:",
+      "--dur-instant:",
+      "--dur-fast:",
+      "--dur-base:",
+      "--dur-sheet:",
+      "--dur-sheet-exit:",
+      '.drawer-panel[data-state="exiting"]',
+      '.modal-card[data-state="exiting"]',
+      '.palette[data-state="exiting"]',
+      '.toast[data-state="exiting"]',
+    ]) {
       assert.ok(css.includes(token), `workbench.css must define ${token}`);
     }
+
+    // Zero transition: all redline
+    const transAllMatches = css.match(/transition\s*:[^;]*\ball\b/gi) ?? [];
+    assert.deepEqual(transAllMatches, [], "workbench.css must contain zero transition: all declarations");
+
+    // Performance budget: at most 2 backdrop-filter declarations across entire stylesheet
+    const backdropMatches = css.match(/backdrop-filter\s*:/gi) ?? [];
+    assert.ok(
+      backdropMatches.length <= 2,
+      `workbench.css must keep <= 2 backdrop-filter declarations (found ${backdropMatches.length})`,
+    );
+
+    // Zero scale(0) entry redline
+    assert.ok(!/transform\s*:\s*[^;]*\bscale\(\s*0\s*\)/i.test(css), "workbench.css must not use scale(0) entries");
 
     // Splash must sit above every in-app layer and be fixed to the viewport.
     assert.match(css, /\.ml-boot\s*\{[^}]*position:\s*fixed/, ".ml-boot must be fixed");
     assert.match(css, /\.ml-boot\s*\{[^}]*z-index:\s*200/, ".ml-boot must sit at z-index 200");
-    assert.match(css, /\.ml-boot\.is-leaving/, "the leave transition must be styled");
 
+    assert.ok(
+      css.includes("@media (prefers-reduced-transparency: reduce)"),
+      "workbench.css must respect prefers-reduced-transparency",
+    );
     const reduce = css.indexOf("@media (prefers-reduced-motion: reduce)");
     assert.ok(reduce > -1, "workbench.css must ship a prefers-reduced-motion block");
-    const reduceBlock = css.slice(reduce, reduce + 900);
+    const reduceBlock = css.slice(reduce, reduce + 1100);
     assert.match(reduceBlock, /animation:\s*none\s*!important/, "reduced motion must disable animations");
   });
 
-  it("emits splash-bearing, placeholder-free, self-contained panel bundles", () => {
+  it("emits adaptive-boot, fluid-motion, placeholder-free, self-contained panel bundles", () => {
     const bundles = SINGLE_FILE_BUNDLES.filter((rel) => exists(rel));
     const panels = SPLIT_PANELS.filter((rel) => exists(rel));
     assert.ok(bundles.length >= 1, "build must emit the single-file workbench bundle");
@@ -190,9 +245,9 @@ describe("Memloom v6.7: Panel Boot Splash, Skippable 5s Minimum & Skeleton Hand-
       assert.ok(!/<script[^>]+src=/i.test(html), `${rel} must stay self-contained (no external <script src=>)`);
     }
 
-    // The controller constants must survive bundling (5000ms floor is not tree-shaken away).
     const workbench = read("dist/ui/workbench.html");
-    assert.ok(workbench.includes("5e3"), "bundled controller must keep the 5000ms floor");
+    assert.ok(workbench.includes("--ease-spring-snappy"), "bundled UI must include unified spring motion tokens");
     assert.ok(workbench.includes("sk-studio"), "bundled UI must keep the Studio skeleton");
+    assert.ok(!/transition\s*:[^;}]*\ball\b/i.test(workbench), "bundled UI must contain zero transition: all");
   });
 });

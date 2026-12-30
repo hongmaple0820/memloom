@@ -29,6 +29,7 @@ import {
 } from "./api/client.js";
 import { AntiRotBanner } from "./components/AntiRotBanner.js";
 import { CommandPalette } from "./components/CommandPalette.js";
+import { usePresence } from "./hooks/usePresence.js";
 import { ErrorBoundary } from "./components/ErrorBoundary.js";
 import { GovBar } from "./components/GovBar.js";
 import { Icon } from "./components/Icon.js";
@@ -829,12 +830,7 @@ export function App() {
         </div>
       </main>
 
-      {toast && (
-        <div id="global-toast" class={`toast ${toast.err ? "err" : "ok"}`} role="status" aria-live="polite">
-          <Icon name={toast.err ? "alert" : "check"} size={14} />
-          <span>{toast.msg}</span>
-        </div>
-      )}
+      <ToastBanner toast={toast} />
 
       <CommandPalette
         open={cmdOpen}
@@ -880,6 +876,27 @@ export function App() {
         onToast={showToast}
         onSynced={() => refreshDashboard()}
       />
+    </div>
+  );
+}
+
+function ToastBanner(props: { toast: { msg: string; err: boolean } | null }) {
+  const lastRef = useRef<{ msg: string; err: boolean } | null>(props.toast);
+  if (props.toast) lastRef.current = props.toast;
+  const { mounted, state } = usePresence(Boolean(props.toast), 170, true);
+  const active = props.toast || lastRef.current;
+  if (!mounted || !active) return null;
+
+  return (
+    <div
+      id="global-toast"
+      class={`toast ${active.err ? "err" : "ok"}`}
+      data-state={state}
+      role="status"
+      aria-live="polite"
+    >
+      <Icon name={active.err ? "alert" : "check"} size={14} />
+      <span>{active.msg}</span>
     </div>
   );
 }

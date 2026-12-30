@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { tEnum, type TranslatorFn } from "../api/client.js";
 import type { DashboardPayload, IconName, MainTab, MemoryTier } from "../../ui-helpers.js";
+import { usePresence } from "../hooks/usePresence.js";
 import { Icon } from "./Icon.js";
 
 interface CmdItem {
@@ -32,6 +33,7 @@ export function CommandPalette(props: {
   const [query, setQuery] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const { mounted, state } = usePresence(props.open, 170);
 
   useEffect(() => {
     if (props.open) {
@@ -127,19 +129,21 @@ export function CommandPalette(props: {
     }
   }, [flatItems.length, activeIdx]);
 
-  if (!props.open) return null;
+  if (!mounted) return null;
 
   let cursor = 0;
 
   return (
     <div
       class="overlay"
+      data-state={state}
       onClick={(ev) => {
         if (ev.target === ev.currentTarget) props.onClose();
       }}
     >
       <div
         class="palette"
+        data-state={state}
         role="dialog"
         aria-modal="true"
         onKeyDown={(ev) => {

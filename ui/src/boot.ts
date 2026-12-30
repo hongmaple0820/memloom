@@ -1,13 +1,14 @@
 /**
- * Memloom Studio boot splash controller — shared by every panel entry
+ * Memloom Studio adaptive boot splash controller — shared by every panel entry
  * (single-file workbench.html, Magpie page, Orca sidebar panel).
  *
- * Contract:
- * - 开机动画最少展示 MIN_VISIBLE_MS（默认 5000ms），并始终可跳过；
- * - 进度条渐进 + 状态文案轮播，满 5 秒无条件淡出交给骨架屏，绝不因数据未就绪把面板卡死；
- * - Esc / 点击卡片外 / 跳过按钮均可立即跳过；
- * - 尊重 prefers-reduced-motion（无动画时瞬时收尾）；
- * - 标记缺失（旧缓存 HTML）时自动补建最小 splash，保持向后兼容。
+ * Contract (Phase 3 Fluid Motion — Instant Launch):
+ * - 常规启动采用 150ms 自适应阈值（BOOT_ADAPTIVE_THRESHOLD_MS = 150）：
+ *   若首屏快照在 150ms 内就绪，零闪现直接跳过启动遮罩进入工作台；
+ *   超过 150ms 仍未就绪才平滑展现启动遮罩，并在数据到达瞬间立即淡出交接；
+ * - 显式重播（?boot=1 / ?splash=1）播放短节奏编排（BOOT_REPLAY_DURATION_MS = 1800ms）；
+ * - Esc / 点击卡片外 / 跳过按钮随时可立即跳过，安全上限定时器防止异常卡死；
+ * - 尊重 prefers-reduced-motion（减动效模式下瞬时收尾）。
  */
 
 import { loadCachedDashboard } from "./api/client.js";
@@ -16,11 +17,16 @@ type BootLocale = "zh-CN" | "en";
 type FinishReason = "ready" | "skip" | "timeout";
 
 const BOOT_ID = "memloom-boot";
-const MIN_VISIBLE_MS = 5000;
-const STATUS_INTERVAL_MS = 1150;
-const LEAVE_MS = 620;
+export const BOOT_ADAPTIVE_THRESHOLD_MS = 150;
+export const BOOT_REPLAY_DURATION_MS = 1800;
+const BOOT_SAFETY_TIMEOUT_MS = 4500;
+const STATUS_INTERVAL_MS = 900;
+const LEAVE_MS = 220;
 
-const COPY: Record<BootLocale, { tagline: string; statuses: string[]; skip: string; hint: string; skipStatus: string; readyStatus: string }> = {
+const COPY: Record<
+  BootLocale,
+  { tagline: string; statuses: string[]; skip: string; hint: string; skipStatus: string; readyStatus: string }
+> = {
   "zh-CN": {
     tagline: "分层认知与程序性记忆工作台",
     statuses: [
@@ -76,31 +82,50 @@ const FALLBACK_HTML = `
 
 interface BootState {
   started: boolean;
+  shown: boolean;
+  replay: boolean;
   ready: boolean;
   finished: boolean;
   startedAt: number;
+  shownAt: number;
   statusIndex: number;
   locale: BootLocale;
 }
 
 const state: BootState = {
   started: false,
+  shown: false,
+  replay: false,
   ready: false,
   finished: false,
   startedAt: 0,
+  shownAt: 0,
   statusIndex: 0,
   locale: "zh-CN",
 };
 
 let root: HTMLElement | null = null;
 let rafId = 0;
+let thresholdTimer = 0;
 let statusTimer = 0;
 let maxTimer = 0;
 let leaveTimer = 0;
+let keyHandler: ((event: KeyboardEvent) => void) | null = null;
 
 function prefersReducedMotion(): boolean {
   try {
     return Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  } catch {
+    return false;
+  }
+}
+
+export function isExplicitBootReplay(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const explicit = params.get("boot") ?? params.get("splash");
+    return explicit === "1" || explicit === "true";
   } catch {
     return false;
   }
@@ -173,34 +198,49 @@ function applyCopy(locale: BootLocale): void {
 
 function teardown(): void {
   window.cancelAnimationFrame(rafId);
+  window.clearTimeout(thresholdTimer);
   window.clearInterval(statusTimer);
   window.clearTimeout(maxTimer);
   window.clearTimeout(leaveTimer);
+  if (keyHandler) {
+    window.removeEventListener("keydown", keyHandler);
+    keyHandler = null;
+  }
 }
 
-function finish(reason: FinishReason): void {
-  if (!root || state.finished) return;
+function finish(reason: FinishReason, immediate = false): void {
+  if (state.finished) return;
   state.finished = true;
   state.ready = true;
   teardown();
+
+  const el = root;
+  document.documentElement.removeAttribute("data-memloom-booting");
+  if (!el) return;
+
+  if (immediate || !state.shown || prefersReducedMotion()) {
+    el.setAttribute("aria-busy", "false");
+    el.setAttribute("aria-hidden", "true");
+    el.remove();
+    root = null;
+    return;
+  }
 
   const copy = COPY[state.locale];
   setStatus(reason === "skip" ? copy.skipStatus : copy.statuses[copy.statuses.length - 1]);
   setProgress(100);
 
-  const el = root;
+  el.classList.remove("is-visible");
   el.classList.add("is-leaving");
   el.setAttribute("aria-busy", "false");
   el.setAttribute("aria-hidden", "true");
-  document.documentElement.removeAttribute("data-memloom-booting");
 
   const remove = () => {
     window.clearTimeout(leaveTimer);
     el.remove();
     root = null;
   };
-  if (prefersReducedMotion()) remove();
-  else leaveTimer = window.setTimeout(remove, LEAVE_MS + 80);
+  leaveTimer = window.setTimeout(remove, LEAVE_MS + 40);
 }
 
 function rotateStatus(): void {
@@ -225,50 +265,88 @@ function bindSkip(): void {
     const target = event.target as HTMLElement | null;
     if (!target || !target.closest(".ml-boot-card")) finish("skip");
   });
-  window.addEventListener(
-    "keydown",
-    (event) => {
-      if (event.key === "Escape") finish("skip");
-    },
-    { passive: true },
-  );
+  keyHandler = (event: KeyboardEvent) => {
+    if (event.key === "Escape") finish("skip");
+  };
+  window.addEventListener("keydown", keyHandler, { passive: true });
 }
 
-function start(locale: BootLocale): void {
-  state.locale = locale;
-  state.startedAt = performance.now();
-  root = ensureRoot();
-  if (!root) return;
+function revealSplash(): void {
+  if (state.finished || state.shown || !root) return;
+  if (!state.replay && state.ready) {
+    finish("ready", true);
+    return;
+  }
 
+  state.shown = true;
+  state.shownAt = performance.now();
   document.documentElement.setAttribute("data-memloom-booting", "1");
   root.classList.remove("is-leaving");
+  root.classList.add("is-visible");
   root.removeAttribute("aria-hidden");
   root.setAttribute("aria-busy", "true");
 
-  applyCopy(locale);
+  applyCopy(state.locale);
   bindSkip();
-  setProgress(4);
+  setProgress(8);
+
+  const targetMs = state.replay ? BOOT_REPLAY_DURATION_MS : 1200;
+  const safetyMs = state.replay ? BOOT_REPLAY_DURATION_MS + 120 : BOOT_SAFETY_TIMEOUT_MS;
 
   const tick = () => {
     if (state.finished) return;
-    const elapsed = performance.now() - state.startedAt;
-    // Always hand off to the skeleton/content after the 5s minimum; the
-    // skeleton (not a frozen splash) covers any still-pending first snapshot.
-    if (elapsed >= MIN_VISIBLE_MS) {
+    const elapsed = performance.now() - state.shownAt;
+    if (state.replay && elapsed >= BOOT_REPLAY_DURATION_MS) {
       finish("ready");
       return;
     }
-    const ratio = Math.min(1, elapsed / MIN_VISIBLE_MS);
+    if (!state.replay && state.ready) {
+      finish("ready");
+      return;
+    }
+    const ratio = Math.min(1, elapsed / Math.max(200, targetMs));
     setProgress(92 * (1 - Math.pow(1 - ratio, 2.2)));
     rafId = window.requestAnimationFrame(tick);
   };
   rafId = window.requestAnimationFrame(tick);
 
   statusTimer = window.setInterval(rotateStatus, STATUS_INTERVAL_MS);
-  // Safety net: some hosts throttle rAF while hidden — still finish on time.
+  // Safety net: some hosts throttle rAF while hidden — still hand off to skeleton/content.
   maxTimer = window.setTimeout(() => {
     if (!state.finished) finish("timeout");
-  }, MIN_VISIBLE_MS + 80);
+  }, safetyMs);
+}
+
+function start(locale: BootLocale): void {
+  state.locale = locale;
+  state.startedAt = performance.now();
+  state.replay = isExplicitBootReplay();
+  root = ensureRoot();
+  if (!root) return;
+
+  root.dataset.mode = state.replay ? "replay" : "adaptive";
+  root.dataset.thresholdMs = String(BOOT_ADAPTIVE_THRESHOLD_MS);
+
+  if (state.replay) {
+    revealSplash();
+    return;
+  }
+
+  if (state.ready) {
+    finish("ready", true);
+    return;
+  }
+
+  // Adaptive Instant Launch: keep splash unrevealed during the first 150ms.
+  // Fast / cached snapshots dismiss it before a single frame ever paints.
+  thresholdTimer = window.setTimeout(() => {
+    if (state.finished) return;
+    if (state.ready) {
+      finish("ready", true);
+      return;
+    }
+    revealSplash();
+  }, BOOT_ADAPTIVE_THRESHOLD_MS);
 }
 
 /** 首次进入时调用；幂等，重复调用无副作用。 */
@@ -284,16 +362,21 @@ export function initBootLoader(): void {
   start(locale);
 }
 
-/** App 首次拿到 dashboard 数据后调用：满 5 秒即淡出，未满则提示已水合等待收尾。 */
+/** App 首次拿到 dashboard 数据后调用：自适应模式下立即无等待交接；显式重播则提示已水合等待短编排收尾。 */
 export function markAppReady(): void {
   const firstReady = !state.ready;
   state.ready = true;
   if (!state.started || state.finished) return;
-  if (performance.now() - state.startedAt >= MIN_VISIBLE_MS) {
+
+  if (!state.replay) {
+    finish("ready", !state.shown);
+    return;
+  }
+  if (state.shown && performance.now() - state.shownAt >= BOOT_REPLAY_DURATION_MS) {
     finish("ready");
     return;
   }
-  if (firstReady) setStatus(COPY[state.locale].readyStatus);
+  if (firstReady && state.shown) setStatus(COPY[state.locale].readyStatus);
 }
 
 export function isBootActive(): boolean {
