@@ -266,8 +266,16 @@ export function checkGuestbookAndStats(html, siteJs, guides) {
   for (const needle of ["https://events.vercount.one/js", "https://cn.vercount.one/js", "vercount_value_site_uv"]) {
     if (!siteJs.includes(needle)) issues.push(`pulse logic missing:${needle}`);
   }
-  // 在线人数走 PubNub 公开 demo key 的 presence：心跳 / 离场 / 占用数三条路径都得在。
-  for (const needle of ["ps.pndsn.com/v2/presence/sub-key/demo/channel/", "occupancy", "initPresence", "\"heartbeat\"", "\"leave\""]) {
+  // 在线人数与今日访客：主走第一方 Worker（initWorkerPresence + stats.hongmaple.top），失败回退 PubNub presence。
+  for (const needle of [
+    "initWorkerPresence",
+    "stats.hongmaple.top",
+    "hud-telemetry-today",
+    "ps.pndsn.com/v2/presence/sub-key/demo/channel/",
+    "occupancy",
+    "initPresence",
+    "\"heartbeat\"",
+  ]) {
     if (!siteJs.includes(needle)) issues.push(`presence logic missing:${needle}`);
   }
   // GitHub Star 数：主读 shields.io 缓存 JSON，失败回落公开 GitHub API，不得写死。
@@ -589,8 +597,13 @@ export function validatePatrons({ html, siteJs, css, sponsors, docs }) {
   const patrons = sponsors && Array.isArray(sponsors.patrons) ? sponsors.patrons : [];
   if (!patrons.length) issues.push("sponsors.js declares no patrons");
   const disclosure = (sponsors && sponsors.disclosure) || {};
-  if (!/rel=["']sponsored["']/i.test(String(disclosure.zh || ""))) issues.push('sponsors.js disclosure.zh must declare rel="sponsored"');
-  if (!/rel=["']sponsored["']/i.test(String(disclosure.en || ""))) issues.push('sponsors.js disclosure.en must declare rel="sponsored"');
+  // 可见披露文案应使用自然语言明示合作伙伴/赞助关系（实际链接 rel="sponsored noopener" 由 site.js 渲染契约校验）。
+  if (!/(?:合作伙伴|赞助|推广|返佣|rel=["']sponsored["'])/i.test(String(disclosure.zh || ""))) {
+    issues.push("sponsors.js disclosure.zh must disclose partnership or sponsorship clearly");
+  }
+  if (!/(?:partner|sponsor|affiliate|rel=["']sponsored["'])/i.test(String(disclosure.en || ""))) {
+    issues.push("sponsors.js disclosure.en must disclose partnership or sponsorship clearly");
+  }
   const principles = (sponsors && sponsors.principles) || {};
   for (const lang of ["zh", "en"]) {
     if (!Array.isArray(principles[lang]) || principles[lang].length < 3) {

@@ -309,7 +309,11 @@ test("guestbook / Vercount contracts stay real and reject a missing fallback end
     .some((issue) => issue.includes("页脚不要再放一份")));
   assert.ok(html.includes('id="guestbookList"'));
   assert.ok(html.includes('id="vercount_value_site_uv"'));
-  // 在线人数：presence 三条路径缺一不可，页面浏览量不许回流 HUD
+  // 在线人数与今日访客：Worker 主路径 + PubNub 回退缺一不可，页面浏览量不许回流 HUD
+  assert.ok(checkGuestbookAndStats(html, siteJs.replaceAll("initWorkerPresence", "noop"), guides)
+    .some((issue) => issue.includes("presence logic missing:initWorkerPresence")));
+  assert.ok(checkGuestbookAndStats(html, siteJs.replaceAll("stats.hongmaple.top", "example.invalid"), guides)
+    .some((issue) => issue.includes("presence logic missing:stats.hongmaple.top")));
   assert.ok(checkGuestbookAndStats(html, siteJs.replaceAll("occupancy", "noop"), guides)
     .some((issue) => issue.includes("presence logic missing:occupancy")));
   assert.ok(checkGuestbookAndStats(html, siteJs.replaceAll("initPresence", "noop"), guides)
