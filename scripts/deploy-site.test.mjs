@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import {
   buildDeployPlan,
   detectCloudflareTool,
@@ -9,6 +11,8 @@ import {
   resolveExecSpec,
   runCmd,
 } from "./deploy-site.mjs";
+
+const DOCS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "docs");
 
 test("deploy-site parses dual-host targets and rejects unknown values", () => {
   const defaults = parseArgs([]);
@@ -36,7 +40,7 @@ test("deploy plan covers GitHub Pages mirror and Cloudflare custom domain", () =
     project: "memloom",
     domain: "docs.example.com",
     pagesDomain: "",
-    dir: "E:/project/maple/memloom/docs",
+    dir: DOCS_DIR,
     verifyUrl: "",
     dryRun: true,
     json: true,
@@ -64,7 +68,7 @@ test("deploy plan covers GitHub Pages mirror and Cloudflare custom domain", () =
     project: "memloom",
     domain: "docs.example.com",
     pagesDomain: "",
-    dir: "E:/project/maple/memloom/docs",
+    dir: DOCS_DIR,
     verifyUrl: "",
     dryRun: true,
     json: false,
@@ -150,7 +154,7 @@ test("isAlreadyExistsOutput and runCmd skip duplicate Cloudflare domain/DNS erro
     project: "memloom",
     domain: "docs.example.com",
     pagesDomain: "",
-    dir: "E:/project/maple/memloom/docs",
+    dir: DOCS_DIR,
     verifyUrl: "",
     dryRun: true,
     json: true,
