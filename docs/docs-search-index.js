@@ -1016,7 +1016,7 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "release",
-      "hash": "76229722a4e2416a4d995c97d78c40bb5da695a9aaf5c2253f48c3fcd200687e",
+      "hash": "e2a3e28047817127070b914124c43ad1186e734227c781fde9049ff4eb6b2595",
       "titleZh": "发版指南",
       "titleEn": "Release guide",
       "sections": [
@@ -1030,7 +1030,7 @@ window.MEMLOOM_DOC_SEARCH = {
         {
           "heading": "双轨发版架构",
           "headingIndex": 1,
-          "text": "┌──────────────────────────────────────────────────────────────────┐ │ 任意目录运行 E:\\project\\maple\\memloom\\release.ps1 (或双击 .cmd) │ └───────────────┬──────────────────────────────────┬───────────────┘ │ │ 轨道 A：npm 直发轨 │ │ 轨道 B：GitHub Releases 离线轨 (-Mode split / npm-only) (-Mode split / github) ▼ ▼ ┌────────────────────────────────┐ ┌──────────────────────────────────────┐ │ 1. typecheck + build + 核心测试 │ │ 1. 校验 8 处版本号 & tag 防覆盖门禁 │ │ 2. npm pack + 14 项入口合约校验 │ │ 2. push main & v<ver> 标签 │ │ 3. 绕开只读镜像，跳转浏览器授权 │ │ 3. GitHub Actions 或 --direct-gh 上传 │ │ 4. 发布至 registry.npmjs.org │ │ 9 平台 ZIP + SHA256SUMS + manifest│ └────────────────────────────────┘ └──────────────────────────────────────┘",
+          "text": "┌──────────────────────────────────────────────────────────────────┐ │ 任意目录运行 <project-root>\\release.ps1 (或双击 .cmd) │ └───────────────┬──────────────────────────────────┬───────────────┘ │ │ 轨道 A：npm 直发轨 │ │ 轨道 B：GitHub Releases 离线轨 (-Mode split / npm-only) (-Mode split / github) ▼ ▼ ┌────────────────────────────────┐ ┌──────────────────────────────────────┐ │ 1. typecheck + build + 核心测试 │ │ 1. 校验 8 处版本号 & tag 防覆盖门禁 │ │ 2. npm pack + 14 项入口合约校验 │ │ 2. push main & v<ver> 标签 │ │ 3. 绕开只读镜像，跳转浏览器授权 │ │ 3. GitHub Actions 或 --direct-gh 上传 │ │ 4. 发布至 registry.npmjs.org │ │ 9 平台 ZIP + SHA256SUMS + manifest│ └────────────────────────────────┘ └──────────────────────────────────────┘",
           "platforms": [],
           "versions": []
         },
@@ -1044,14 +1044,14 @@ window.MEMLOOM_DOC_SEARCH = {
         {
           "heading": "5 种运行模式（支持绝对路径从任意目录启动）",
           "headingIndex": 3,
-          "text": "模式 Windows PowerShell 示例 说明 split（默认） E:\\project\\maple\\memloom\\release.ps1 构建校验 + 浏览器授权发 npm + 推标签触发 GitHub Release github E:\\project\\maple\\memloom\\release.ps1 -Mode github 不发 npm ：仅推标签由 GitHub 产出 9 平台离线 ZIP + manifest.json + .tgz npm-only E:\\project\\maple\\memloom\\release.ps1 -Mode npm-only 不推 Git / 不打标签 ：仅本地打包并浏览器授权发布 npm pack E:\\project\\maple\\memloom\\release.ps1 -Mode pack 仅本地检验并输出 dist/release/ .zip 与 dist/release-npm/ .tgz check E:\\project\\maple\\memloom\\release.ps1 -Mode check 只读体检 ：检查 8 处版本一致性、Git 状态、tag 对齐、npm/gh 登录态 等价跨平台命令： Windows 双击：release.cmd macOS / Linux / Git Bash：/path/to/memloom/release.sh --mode split npm 脚本：npm run release / npm run release:check / npm run release:pack / npm run release:dry ---",
+          "text": "模式 Windows PowerShell 示例 说明 split（默认） <project-root>\\release.ps1 构建校验 + 浏览器授权发 npm + 推标签触发 GitHub Release github <project-root>\\release.ps1 -Mode github 不发 npm ：仅推标签由 GitHub 产出 9 平台离线 ZIP + manifest.json + .tgz npm-only <project-root>\\release.ps1 -Mode npm-only 不推 Git / 不打标签 ：仅本地打包并浏览器授权发布 npm pack <project-root>\\release.ps1 -Mode pack 仅本地检验并输出 dist/release/ .zip 与 dist/release-npm/ .tgz check <project-root>\\release.ps1 -Mode check 只读体检 ：检查 8 处版本一致性、Git 状态、tag 对齐、npm/gh 登录态 等价跨平台命令： Windows 双击：release.cmd macOS / Linux / Git Bash：/path/to/memloom/release.sh --mode split npm 脚本：npm run release / npm run release:check / npm run release:pack / npm run release:dry ---",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "首次发版建议（重要）",
           "headingIndex": 4,
-          "text": "仓库历史中 v5.0.0 标签目前指向较早提交 7932b02，而最新功能（官网、知识星球、离线 ZIP 安装器、双语 README 等）都在其后的 main 上。发版脚本内置了 标签防呆门禁 ：若检测到 v<ver> 指向旧提交会主动拦截，避免静默漏发代码。 你有两种选择（ 任选其一 ）： 方案 A（推荐）：自动递增修订号为 5.0.1，全仓 8 处版本号自动对齐提交，发 npm + 建 GitHub Release E:\\project\\maple\\memloom\\release.ps1 -Version patch -DirectGh 方案 B：保持 5.0.0，显式将 v5.0.0 标签移动到当前最新 HEAD 并上传离线包 E:\\project\\maple\\memloom\\release.ps1 -Retag -DirectGh 说明： 加上 -DirectGh 会在本地直接通过 gh release 创建 Release 并秒传 9 平台离线包 + .tgz + SHA256SUMS.txt + manifest.json；不加则推送 tag 交给 .github/workflows/release.yml 云端编发。 运行时若本机未登录 npm，脚本会自动执行 npm login --auth-type=web --registry=https://registry.npmjs.org/，你在浏览器点一下确认即可完成授权并继续发布。 ---",
+          "text": "仓库历史中 v5.0.0 标签目前指向较早提交 7932b02，而最新功能（官网、知识星球、离线 ZIP 安装器、双语 README 等）都在其后的 main 上。发版脚本内置了 标签防呆门禁 ：若检测到 v<ver> 指向旧提交会主动拦截，避免静默漏发代码。 你有两种选择（ 任选其一 ）： 方案 A（推荐）：自动递增修订号为 5.0.1，全仓 8 处版本号自动对齐提交，发 npm + 建 GitHub Release <project-root>\\release.ps1 -Version patch -DirectGh 方案 B：保持 5.0.0，显式将 v5.0.0 标签移动到当前最新 HEAD 并上传离线包 <project-root>\\release.ps1 -Retag -DirectGh 说明： 加上 -DirectGh 会在本地直接通过 gh release 创建 Release 并秒传 9 平台离线包 + .tgz + SHA256SUMS.txt + manifest.json；不加则推送 tag 交给 .github/workflows/release.yml 云端编发。 运行时若本机未登录 npm，脚本会自动执行 npm login --auth-type=web --registry=https://registry.npmjs.org/，你在浏览器点一下确认即可完成授权并继续发布。 ---",
           "platforms": [],
           "versions": [
             "5.0.0",

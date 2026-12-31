@@ -5,8 +5,8 @@
  *                         或传入 --direct-gh 在本地直接通过 gh CLI 上传 Release 资产
  *
  * 用法:
- *   node E:\project\maple\memloom\scripts\release.mjs [选项]
- *   E:\project\maple\memloom\release.ps1 [-Mode split|github|npm-only|pack|check] [-Version x.y.z|patch|minor|major] [-DryRun]
+ *   node <project-root>\scripts\release.mjs [选项]
+ *   <project-root>\release.ps1 [-Mode split|github|npm-only|pack|check] [-Version x.y.z|patch|minor|major] [-DryRun]
  *   或双击 release.cmd
  */
 import { execFileSync, spawnSync } from "node:child_process";

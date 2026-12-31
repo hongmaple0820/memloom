@@ -48,7 +48,7 @@ window.MEMLOOM_DOCS = {
       "path": "docs/RELEASE.md",
       "titleZh": "发版指南",
       "titleEn": "Release guide",
-      "hash": "76229722a4e2416a4d995c97d78c40bb5da695a9aaf5c2253f48c3fcd200687e"
+      "hash": "e2a3e28047817127070b914124c43ad1186e734227c781fde9049ff4eb6b2595"
     }
   ]
 };

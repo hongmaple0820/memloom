@@ -10,7 +10,7 @@
 
 ```text
           ┌──────────────────────────────────────────────────────────────────┐
-          │   任意目录运行 E:\project\maple\memloom\release.ps1 (或双击 .cmd)  │
+          │   任意目录运行 <project-root>\release.ps1 (或双击 .cmd)  │
           └───────────────┬──────────────────────────────────┬───────────────┘
                           │                                  │
        轨道 A：npm 直发轨  │                                  │  轨道 B：GitHub Releases 离线轨
@@ -38,11 +38,11 @@
 
 | 模式 | Windows PowerShell 示例 | 说明 |
 | :--- | :--- | :--- |
-| **`split`（默认）** | `E:\project\maple\memloom\release.ps1` | 构建校验 + 浏览器授权发 npm + 推标签触发 GitHub Release |
-| **`github`** | `E:\project\maple\memloom\release.ps1 -Mode github` | **不发 npm**：仅推标签由 GitHub 产出 9 平台离线 ZIP + `manifest.json` + `.tgz` |
-| **`npm-only`** | `E:\project\maple\memloom\release.ps1 -Mode npm-only` | **不推 Git / 不打标签**：仅本地打包并浏览器授权发布 npm |
-| **`pack`** | `E:\project\maple\memloom\release.ps1 -Mode pack` | 仅本地检验并输出 `dist/release/*.zip` 与 `dist/release-npm/*.tgz` |
-| **`check`** | `E:\project\maple\memloom\release.ps1 -Mode check` | **只读体检**：检查 8 处版本一致性、Git 状态、tag 对齐、npm/gh 登录态 |
+| **`split`（默认）** | `<project-root>\release.ps1` | 构建校验 + 浏览器授权发 npm + 推标签触发 GitHub Release |
+| **`github`** | `<project-root>\release.ps1 -Mode github` | **不发 npm**：仅推标签由 GitHub 产出 9 平台离线 ZIP + `manifest.json` + `.tgz` |
+| **`npm-only`** | `<project-root>\release.ps1 -Mode npm-only` | **不推 Git / 不打标签**：仅本地打包并浏览器授权发布 npm |
+| **`pack`** | `<project-root>\release.ps1 -Mode pack` | 仅本地检验并输出 `dist/release/*.zip` 与 `dist/release-npm/*.tgz` |
+| **`check`** | `<project-root>\release.ps1 -Mode check` | **只读体检**：检查 8 处版本一致性、Git 状态、tag 对齐、npm/gh 登录态 |
 
 等价跨平台命令：
 - Windows 双击：`release.cmd`
@@ -59,10 +59,10 @@
 
 ```powershell
 # 方案 A（推荐）：自动递增修订号为 5.0.1，全仓 8 处版本号自动对齐提交，发 npm + 建 GitHub Release
-E:\project\maple\memloom\release.ps1 -Version patch -DirectGh
+<project-root>\release.ps1 -Version patch -DirectGh
 
 # 方案 B：保持 5.0.0，显式将 v5.0.0 标签移动到当前最新 HEAD 并上传离线包
-E:\project\maple\memloom\release.ps1 -Retag -DirectGh
+<project-root>\release.ps1 -Retag -DirectGh
 ```
 
 > 说明：

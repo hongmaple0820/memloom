@@ -1766,7 +1766,7 @@ button.contact { width: 100%; font: inherit; }
   overflow: hidden;
 }
 body.doc-open { overflow: hidden; }
-.doc-sidebar { border-right: 1px solid var(--rule); padding: 16px 12px; overflow-y: auto; min-height: 0; }
+.doc-sidebar { border-right: 1px solid var(--rule); padding: 16px 12px; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
 .doc-side-k { font-size: 10px; letter-spacing: 0.12em; color: var(--ink-soft); padding: 0 8px 10px; }
 .doc-nav-item {
   display: block; width: 100%; text-align: left;
@@ -1783,7 +1783,7 @@ body.doc-open { overflow: hidden; }
 .doc-title { color: var(--thread); font-size: 12px; }
 .doc-source { color: var(--ink-soft); font-size: 11px; }
 .doc-controls { display: flex; gap: 8px; flex-shrink: 0; }
-.doc-body { flex: 1 1 auto; min-height: 0; padding: 22px clamp(16px, 4vw, 46px) 60px; overflow-y: auto; min-width: 0; }
+.doc-body { flex: 1 1 auto; min-height: 0; padding: 22px clamp(16px, 4vw, 46px) 60px; overflow-y: auto; overscroll-behavior: contain; min-width: 0; }
 .doc-body h1, .doc-body h2, .doc-body h3 { font-family: var(--serif); line-height: 1.3; }
 .doc-body h1 { font-size: 30px; }
 .doc-body h2 { font-size: 24px; border-bottom: 1px solid var(--rule); padding-bottom: 8px; margin-top: 34px; }
