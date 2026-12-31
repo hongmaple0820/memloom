@@ -83,19 +83,26 @@ import {
   type FullSkill,
   type SkillEcosystem,
   type SkillEvolutionCandidate,
+  type SkillIntegrityCheckResult,
   type SkillSummary,
 } from "./skills/manager.js";
 import {
+  computeSkillDirectoryMerkleHash,
+  computeSkillTreeMerkleHash,
   isSafeRelativeSkillPath,
   MARKET_CATEGORIES,
   reconcileInstallStates,
   runStaticSecurityAudit,
   SkillMarketClient,
+  verifySkillTreeMerkleLock,
   type MarketCategoryId,
   type MarketInstallState,
+  type MarketSecurityFinding,
   type MarketSkillItem,
   type MarketSkillPreview,
   type MarketSourceEntry,
+  type MarketStaticAuditReport,
+  type SkillTreeMerkleVerifyResult,
 } from "./skills/market.js";
 import { RevisionConflictError, withFileLock, withFileLockSync } from "./store/file-lock.js";
 import { InboxStore } from "./store/inbox.js";
@@ -285,6 +292,9 @@ export {
   MARKET_CATEGORIES,
   reconcileInstallStates,
   runStaticSecurityAudit,
+  computeSkillTreeMerkleHash,
+  computeSkillDirectoryMerkleHash,
+  verifySkillTreeMerkleLock,
   triageSkillSuggestion,
   isSafeRelativeSkillPath,
   MAX_SKILL_MD_BYTES,
@@ -292,6 +302,7 @@ export {
   type FullSkill,
   type SkillEcosystem,
   type SkillEvolutionCandidate,
+  type SkillIntegrityCheckResult,
   type RecordedTrajectory,
   type SkillSuggestionRecord,
   type SkillDraftRecord,
@@ -301,9 +312,12 @@ export {
   type BacktestRun,
   type MarketCategoryId,
   type MarketInstallState,
+  type MarketSecurityFinding,
   type MarketSkillItem,
   type MarketSkillPreview,
   type MarketSourceEntry,
+  type MarketStaticAuditReport,
+  type SkillTreeMerkleVerifyResult,
 };
 export {
   OriginalHistoryStore,

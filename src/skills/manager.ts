@@ -12,11 +12,13 @@ import { DocumentVault } from "../store/vault.js";
 import { SkillEvalEngine, type BacktestRun, type EvalCase } from "./evals.js";
 import { MAX_SKILL_MD_BYTES, SkillLedgerStore } from "./ledger.js";
 import {
+  computeSkillTreeMerkleHash,
   isSafeRelativeSkillPath,
   type MarketSkillItem,
   type MarketSkillPreview,
   reconcileInstallStates,
   SkillMarketClient,
+  verifySkillTreeMerkleLock,
 } from "./market.js";
 
 export type SkillEcosystem = "memloom" | "antigravity" | "agents" | "codex" | "claude" | "dsh";
@@ -42,6 +44,17 @@ export interface SkillSummary {
 export interface FullSkill extends SkillSummary {
   body: string;
   rawMarkdown: string;
+}
+
+export interface SkillIntegrityCheckResult {
+  ok: boolean;
+  status: "trusted" | "unregistered" | "missing" | "drifted" | "symlink-rejected";
+  slug: string;
+  expectedHash?: string;
+  actualHash?: string;
+  fileCount?: number;
+  symlinks?: string[];
+  reason: string;
 }
 
 export interface SkillEvolutionCandidate {
@@ -412,9 +425,20 @@ export class SkillHubManager {
     options?: {
       deployTargets?: Array<Exclude<SkillEcosystem, "memloom">>;
       fetcher?: typeof fetch;
+      allowUnsafeOverride?: boolean;
     },
-  ): Promise<{ skill: FullSkill; deployed: string[]; verifiedSha256: string; extraFilesWritten: string[] }> {
+  ): Promise<{
+    skill: FullSkill;
+    deployed: string[];
+    verifiedSha256: string;
+    merkleHash: string;
+    extraFilesWritten: string[];
+  }> {
     const preview = await this.market.previewAndVerify(item, options?.fetcher);
+    if (!preview.staticAudit.passed && !options?.allowUnsafeOverride) {
+      const reasons = preview.staticAudit.warnings.slice(0, 4).join("; ");
+      throw new Error(`Blocked unsafe skill '${item.slug}' by static security audit: ${reasons}`);
+    }
     const saved = this.saveSkill({
       slug: item.slug,
       rawMarkdown: preview.skillMarkdown,
@@ -431,6 +455,13 @@ export class SkillHubManager {
       extraFilesWritten.push(ef.relPath);
     }
 
+    const merkleHash =
+      preview.merkleHash ??
+      computeSkillTreeMerkleHash(
+        preview.skillMarkdown,
+        preview.extraFiles.filter((ef) => extraFilesWritten.includes(ef.relPath)),
+      );
+
     let deployed: string[] = [];
     if (options?.deployTargets?.length) {
       deployed = this.deploySkill(saved.id, options.deployTargets).deployed;
@@ -440,6 +471,8 @@ export class SkillHubManager {
       sourceId: item.sourceId,
       originRef: item.skillMdUrl || item.repoOrUrl,
       sha256: saved.sha256,
+      merkleHash,
+      fileCount: 1 + extraFilesWritten.length,
       deployedEcosystems: deployed,
     });
 
@@ -447,7 +480,58 @@ export class SkillHubManager {
       skill: saved,
       deployed,
       verifiedSha256: saved.sha256,
+      merkleHash,
       extraFilesWritten,
+    };
+  }
+
+  /**
+   * 按全树 Merkle 哈希锁校验已安装市场技能目录完整性（捕获伴生脚本静默篡改与符号链接逃逸）。
+   */
+  verifyInstalledSkillIntegrity(slugInput: string): SkillIntegrityCheckResult {
+    const slug = slugify(slugInput);
+    const ledger = this.ledger.readLedger();
+    const rec = ledger.installedFromMarket[slug];
+    if (!rec || !rec.merkleHash) {
+      return {
+        ok: false,
+        status: "unregistered",
+        slug,
+        reason: `Skill '${slug}' has no recorded full-tree Merkle lock baseline`,
+      };
+    }
+    const skillDir = path.join(this.memloomSkillsDir, slug);
+    if (!fs.existsSync(skillDir)) {
+      return {
+        ok: false,
+        status: "missing",
+        slug,
+        expectedHash: rec.merkleHash,
+        reason: `Installed skill directory missing: ${skillDir}`,
+      };
+    }
+    const check = verifySkillTreeMerkleLock(skillDir, rec.merkleHash);
+    if (check.symlinks.length > 0) {
+      return {
+        ok: false,
+        status: "symlink-rejected",
+        slug,
+        expectedHash: check.expectedHash,
+        actualHash: check.actualHash,
+        fileCount: check.fileCount,
+        symlinks: check.symlinks,
+        reason: check.reason,
+      };
+    }
+    return {
+      ok: check.ok,
+      status: check.ok ? "trusted" : "drifted",
+      slug,
+      expectedHash: check.expectedHash,
+      actualHash: check.actualHash,
+      fileCount: check.fileCount,
+      symlinks: check.symlinks,
+      reason: check.reason,
     };
   }
 

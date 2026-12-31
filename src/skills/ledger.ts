@@ -113,6 +113,8 @@ export interface SkillLedgerFile {
       sourceId: string;
       originRef: string;
       sha256: string;
+      merkleHash?: string;
+      fileCount?: number;
       installedAt: string;
       deployedEcosystems: string[];
     }
@@ -491,7 +493,14 @@ export class SkillLedgerStore {
    */
   recordMarketInstall(
     slugInput: string,
-    info: { sourceId: string; originRef: string; sha256: string; deployedEcosystems: string[] },
+    info: {
+      sourceId: string;
+      originRef: string;
+      sha256: string;
+      merkleHash?: string;
+      fileCount?: number;
+      deployedEcosystems: string[];
+    },
   ): void {
     withFileLockSync(this.lockPath, () => {
       const slug = slugify(slugInput);
@@ -500,6 +509,8 @@ export class SkillLedgerStore {
         sourceId: info.sourceId,
         originRef: info.originRef,
         sha256: info.sha256,
+        ...(info.merkleHash ? { merkleHash: info.merkleHash } : {}),
+        ...(typeof info.fileCount === "number" ? { fileCount: info.fileCount } : {}),
         installedAt: nowIso(),
         deployedEcosystems: info.deployedEcosystems,
       };

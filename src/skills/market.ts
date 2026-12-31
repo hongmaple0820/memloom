@@ -4,6 +4,22 @@ import { atomicWriteJsonSync, nowIso, readJsonSafe, sha256, slugify } from "../c
 import { MAX_SKILL_MD_BYTES, type SkillLedgerFile } from "./ledger.js";
 import { OFFICIAL_REGISTRY_URL, OFFICIAL_UPSTREAM_SKILLS } from "./official-catalog.js";
 import { createProxyAwareFetch, fetchGitHubWithMirrors, fetchSkillsShWithFallback } from "./proxy-fetch.js";
+import {
+  computeSkillDirectoryMerkleHash,
+  computeSkillTreeMerkleHash,
+  scanSkillPackageSupplyChain,
+  verifySkillTreeMerkleLock,
+  type MarketSecurityFinding,
+  type SkillTreeMerkleVerifyResult,
+} from "./supply-chain.js";
+
+export {
+  computeSkillDirectoryMerkleHash,
+  computeSkillTreeMerkleHash,
+  verifySkillTreeMerkleLock,
+  type MarketSecurityFinding,
+  type SkillTreeMerkleVerifyResult,
+};
 
 export type MarketSourceKind = "curated" | "skills-sh" | "github" | "well-known" | "registry-json";
 export type MarketCategoryId =
@@ -91,12 +107,17 @@ export interface MarketCompanionFile {
 export interface MarketStaticAuditReport {
   passed: boolean;
   warnings: string[];
+  blocked?: boolean;
+  trustScore?: number;
+  merkleHash?: string;
+  findings?: MarketSecurityFinding[];
 }
 
 export interface MarketSkillPreview {
   item: MarketSkillItem;
   skillMarkdown: string;
   verifiedSha256: string;
+  merkleHash?: string;
   sizeBytes: number;
   extraFiles: MarketCompanionFile[];
   staticAudit: MarketStaticAuditReport;
@@ -259,55 +280,14 @@ export function isSafeRelativeSkillPath(relPath: string): boolean {
   return !parts.some((p) => p === "" || p === "." || p === "..");
 }
 
-const PIPE_SHELL_EXECUTORS = new Set(["bash", "sh", "zsh", "pwsh", "powershell", "iex"]);
-const REMOTE_DOWNLOAD_TOOLS = new Set(["curl", "wget"]);
-
-function hasRemotePipeToShell(text: string): boolean {
-  for (const line of text.split(/\r?\n/)) {
-    if (!line.includes("|")) continue;
-    const segments = line.split("|");
-    for (let i = 0; i < segments.length - 1; i++) {
-      const lhsTokens = (segments[i] ?? "").toLowerCase().match(/[a-z0-9_-]+/g) ?? [];
-      const toolIdx = lhsTokens.findIndex((tok) => REMOTE_DOWNLOAD_TOOLS.has(tok));
-      if (toolIdx === -1 || toolIdx >= lhsTokens.length - 1) continue;
-      const rhsFirst = (segments[i + 1] ?? "").trimStart().toLowerCase().match(/^[a-z0-9_-]+/)?.[0] ?? "";
-      if (PIPE_SHELL_EXECUTORS.has(rhsFirst)) {
-        return true;
-      }
-    }
-  }
-  return false;
-}
-
 /**
- * 对远程技能正文与伴随文件执行静态安全扫描，识别危险命令、路径穿越和异常体积。
+ * 对远程技能正文与伴随文件执行同源供应链深度安全扫描（Unicode 隐写、Prompt 注入、伴生脚本木马后门、SSRF/外泄域与全树 Merkle 哈希）。
  */
 export function runStaticSecurityAudit(
   skillMarkdown: string,
   extraFiles: Array<{ relPath: string; content: string }> = [],
 ): MarketStaticAuditReport {
-  const warnings: string[] = [];
-  const allTexts = [{ name: "SKILL.md", content: skillMarkdown }, ...extraFiles.map((f) => ({ name: f.relPath, content: f.content }))];
-
-  for (const file of extraFiles) {
-    if (!isSafeRelativeSkillPath(file.relPath)) {
-      warnings.push(`Unsafe path rejected: ${file.relPath}`);
-    }
-  }
-
-  for (const entry of allTexts) {
-    if (hasRemotePipeToShell(entry.content)) {
-      warnings.push(`${entry.name}: contains remote pipe-to-shell download command`);
-    }
-    if (/\brm\s+-rf\s+(\/|~|\$HOME)\b/i.test(entry.content)) {
-      warnings.push(`${entry.name}: contains destructive root/home recursive delete`);
-    }
-  }
-
-  return {
-    passed: warnings.length === 0,
-    warnings,
-  };
+  return scanSkillPackageSupplyChain(skillMarkdown, extraFiles);
 }
 
 /**
@@ -1207,13 +1187,15 @@ export class SkillMarketClient {
             `SHA-256 integrity mismatch for '${enrichedItem.slug}': expected ${enrichedItem.sha256}, got ${actualHash}`,
           );
         }
+        const staticAudit = runStaticSecurityAudit(skillText, extraFiles);
         return {
           item: enrichedItem,
           skillMarkdown: skillText,
           verifiedSha256: actualHash,
+          merkleHash: staticAudit.merkleHash,
           sizeBytes,
           extraFiles,
-          staticAudit: runStaticSecurityAudit(skillText, extraFiles),
+          staticAudit,
           installState: enrichedItem.installState ?? "available",
         };
       }
@@ -1222,13 +1204,15 @@ export class SkillMarketClient {
 
     if (!item.skillMdUrl) {
       const md = `---\nname: ${item.slug}\ndescription: ${item.description}\n---\n\n# ${item.title}\n\n${item.description}\n${item.descriptionZh ? `\n${item.descriptionZh}\n` : ""}`;
+      const staticAudit = runStaticSecurityAudit(md, []);
       return {
         item,
         skillMarkdown: md,
         verifiedSha256: sha256(md),
+        merkleHash: staticAudit.merkleHash,
         sizeBytes: Buffer.byteLength(md, "utf8"),
         extraFiles: [],
-        staticAudit: runStaticSecurityAudit(md, []),
+        staticAudit,
         installState: item.installState ?? "available",
       };
     }
@@ -1259,6 +1243,7 @@ export class SkillMarketClient {
       item,
       skillMarkdown: text,
       verifiedSha256: actualHash,
+      merkleHash: staticAudit.merkleHash,
       sizeBytes,
       extraFiles,
       staticAudit,
