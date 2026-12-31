@@ -1,8 +1,8 @@
 /* Memloom release data — single source for the Roadmap & Changelog sections.
    Mirrors ROADMAP.md and CHANGELOG.md in the repository root. Update both together. */
 window.MEMLOOM_RELEASES = {
-  current: "5.2.1",
-  updated: "2026-12-29",
+  current: "5.3.0",
+  updated: "2026-12-31",
   delivered: [
     {
       titleZh: "交互式 CLI 2.0",
@@ -101,9 +101,23 @@ window.MEMLOOM_RELEASES = {
   ],
   changelog: [
     {
+      version: "5.3.0",
+      date: "2026-12-31",
+      current: true,
+      itemsZh: [
+        "可打断进退场原语与统一弹簧动效语言：新增零依赖 ui/src/hooks/usePresence.ts 并接入 Drawer、Modal、CommandPalette 与 ToastBanner，在 ui/workbench.css 落地统一 CSS linear() 弹簧 Token、:active 微压反馈、Switch 拨块拉伸与 prefers-reduced-transparency 降级。",
+        "150ms 自适应瞬开与渲染性能减负：移除 ui/src/boot.ts 5,000ms 人工强制开机等待，改为 BOOT_ADAPTIVE_THRESHOLD_MS = 150 自适应瞬开（保留 ?boot=1 1.8s 重播与 4,500ms 兜底），清零全部 transition: all 并将 backdrop-filter 从 11 处精简至 2 处模态遮罩。",
+        "第一方 Worker HUD 门禁对齐与云端 CI 闭环：对齐 scripts/docs-health.mjs 的 guestbook-stats-contract 与 patrons 校验，新增 .github/workflows/ci.yml 并在 scripts/deploy-site.test.mjs 改用 import.meta.url 动态解析 docs 路径消除本机路径硬编码。"
+      ],
+      itemsEn: [
+        "Interruptible usePresence motion primitive & unified spring tokens: added zero-dependency ui/src/hooks/usePresence.ts wired into Drawer, Modal, CommandPalette, and ToastBanner, plus CSS linear() spring tokens, tactile :active press feedback, switch-knob stretch, and prefers-reduced-transparency support.",
+        "150ms adaptive instant boot & compositor hygiene: replaced the 5,000ms MIN_VISIBLE_MS floor in ui/src/boot.ts with BOOT_ADAPTIVE_THRESHOLD_MS = 150 (keeping 1.8s ?boot=1 replay and 4,500ms fallback), eliminated all transition: all rules, and trimmed backdrop-filter from 11 to 2 modal overlays.",
+        "First-party Worker HUD gates & cross-platform CI: aligned docs:health guestbook-stats-contract and patrons checks, added .github/workflows/ci.yml, and resolved DOCS_DIR dynamically via import.meta.url in scripts/deploy-site.test.mjs."
+      ]
+    },
+    {
       version: "5.2.1",
       date: "2026-12-29",
-      current: true,
       itemsZh: [
         "M1/M4/M8 召回加权、采纳去重与 Sleep 晋升闭环修复：SearchEngine 在 projectFilter 下放行 spaceId=personal 条目并对 spaceId 归属项目给予 1.3x 加权，透出 adopted 并新增 getVitalitySnapshot()；recordMemoryAdoption() 补齐空采纳跳过审计与会话元数据；findLatestCompileView() 扩大回溯至 100 并按 sessionId 严格绑定防跨会话串味，支持路径/锚点引用识别与按 compile_view 去重；SleepConsolidator 仅晋升正向采纳（adopted >= 2、negativeFeedback === 0）的 L2 事实并优先淘汰负反馈/未采纳 L1 条目。",
         "原生织机双轮播、MapleDataClient v2.6.0、SEO 与合作披露门禁对齐：剥离外挂 kit 改原生织机主题居中双轮播并接入 MapleDataClient v2.2.0–v2.6.0（0ms 秒显三码、360px 零畸变、非激活帧 aria-hidden、原生主题色板）；补齐 canonical / JSON-LD / robots.txt / sitemap.xml；清洗合作披露文案并对齐 docs:health patrons 门禁与单测至 rel=\"sponsored\" 规范。",

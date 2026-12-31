@@ -5,6 +5,18 @@
 > 官网同步展示：[主站 #changelog](https://memloom.hongmaple.top/#changelog) · [镜像 #changelog](https://hongmaple0820.github.io/memloom/#changelog)
 > 规划中的版本见 [ROADMAP.md](./ROADMAP.md)。
 
+## 5.3.0 - 2026-12-31
+
+### 中文
+- **新增 / 可打断进退场原语与统一弹簧动效语言**（`a2e2f81`）：新增零依赖 `ui/src/hooks/usePresence.ts` 并接入 `Drawer`、`Modal`、`CommandPalette` 与 `App.tsx` 的 `ToastBanner`，补齐关闭退场与动画中途反向打断能力；在 `ui/workbench.css` 落地统一 CSS `linear()` 弹簧 Token（`--ease-spring-snappy` / `--dur-instant..sheet-exit`）、按钮与胶囊 `:active` 微压反馈、Switch 拨块拉伸弹簧及 `prefers-reduced-transparency` 降级。
+- **变更 / 150ms 自适应瞬开与渲染性能优化**（`a2e2f81`）：移除 `ui/src/boot.ts` 中 5,000ms 人工强制开机等待，改为 `BOOT_ADAPTIVE_THRESHOLD_MS = 150` 自适应阈值（数据 150ms 内就绪零闪现直入工作台；保留 `?boot=1` 1.8s 重播与 `4500ms` 安全兜底）；清零 `ui/workbench.css` 全部 3 处 `transition: all`，并将 `backdrop-filter` 从 11 处精简至仅 2 处模态遮罩（同步更新 `test/v67-boot-splash.test.ts`）。
+- **修复 / 对齐第一方 Worker HUD 门禁与 GitHub Actions 跨平台 CI**（`a5dcb78`、`475ed05`、`f359c66`）：更新 `scripts/docs-health.mjs` 与 `scripts/docs-health.test.mjs` 对齐第一方 Worker 主路径（`initWorkerPresence` / `stats.hongmaple.top` / `hud-telemetry-today`）与自然语言伙伴披露；新增 `.github/workflows/ci.yml` 并在 `scripts/deploy-site.test.mjs` 改用 `import.meta.url` 动态解析仓库 `docs` 目录消除本机路径硬编码。
+
+### English
+- **Added / Interruptible `usePresence` motion primitive & unified spring tokens** (`a2e2f81`): added zero-dependency `ui/src/hooks/usePresence.ts` wired into `Drawer`, `Modal`, `CommandPalette`, and `ToastBanner` (`App.tsx`) for smooth exit animations and mid-flight interruption; added unified CSS `linear()` spring tokens (`--ease-spring-snappy`, `--dur-instant..sheet-exit`), tactile `:active` micro-press feedback, switch-knob stretch, and `prefers-reduced-transparency` support in `ui/workbench.css`.
+- **Changed / 150ms adaptive instant boot & compositor hygiene** (`a2e2f81`): replaced the 5,000ms `MIN_VISIBLE_MS` floor in `ui/src/boot.ts` with `BOOT_ADAPTIVE_THRESHOLD_MS = 150` (instant reveal for fast/cached snapshots, keeping 1.8s explicit `?boot=1` replay and 4,500ms safety timeout); eliminated all 3 `transition: all` rules and trimmed `backdrop-filter` declarations from 11 down to 2 modal overlays (`test/v67-boot-splash.test.ts`).
+- **Fixed / First-party Worker HUD gates & cross-platform GitHub Actions CI** (`a5dcb78`, `475ed05`, `f359c66`): aligned `scripts/docs-health.mjs` and `scripts/docs-health.test.mjs` with the first-party Worker primary path (`initWorkerPresence`, `stats.hongmaple.top`, `hud-telemetry-today`) and natural-language partner disclosure; added `.github/workflows/ci.yml` and resolved `DOCS_DIR` dynamically via `import.meta.url` in `scripts/deploy-site.test.mjs`.
+
 ## 5.2.1 - 2026-12-29
 
 ### 中文

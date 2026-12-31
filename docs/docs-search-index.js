@@ -1,5 +1,5 @@
 window.MEMLOOM_DOC_SEARCH = {
-  "version": "5.2.1",
+  "version": "5.3.0",
   "platforms": [
     {
       "id": "antigravity",
@@ -306,17 +306,17 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "readme",
-      "hash": "7a7f4016a60acec53928b4cdec0b35ea6570ccd5d7a721cd97c8d7ba083159f8",
+      "hash": "462be77360e7388eb1017aa02aebf5c923b6f39e9af4d3b7197629e46e360c0b",
       "titleZh": "项目说明",
       "titleEn": "README",
       "sections": [
         {
-          "heading": "Memloom v5.2.1 (Studio v5.8)",
+          "heading": "Memloom v5.3.0 (Studio v5.8)",
           "headingIndex": 0,
           "text": "English 简体中文 站点入口（双托管 · 内容同步） ：Cloudflare 主站 https://memloom.hongmaple.top/ · GitHub Pages 镜像 https://hongmaple0820.github.io/memloom/（任一不可达请切换另一处，文档与更新日志两站一致；官网页脚同样同时列出两个入口） 作者： 鸿枫 / hongmaple · 上游仓库： github.com/hongmaple0820/memloom 许可证： Memloom 社区许可协议 v2.0（使用发布的制品免费，含商业使用；源码商用需付费授权） 问题反馈： https://github.com/hongmaple0820/memloom/issues · 商业授权： 2496155694@qq.com 更新日志： CHANGELOG.md · 主站 #changelog · 更新路线图： ROADMAP.md · 主站 #roadmap 教程： TUTORIALS.md · 主站 #learn · 常见问题： FAQ.md · 主站 #faq · 站内文档 / 留言： 主站 #guestbook ⭐ 如果 Memloom 帮你记住了本来会忘的事，请去仓库点个 Star —— 在 GitHub 点一下，让更多开发者发现它，也是作者持续维护的最大动力。 为什么值得 Star： ① 让更多开发者搜到它 —— GitHub 搜索与推荐看 Star 数，一次点击会让下一个需要它的人更容易发现；② 告诉作者值得继续做 —— Star 是最直接的「有用」信号，新功能围绕真实需求迭代（路线图 公开）；③ 免费且不解锁任何功能 —— 点 Star 不花钱，也不解锁任何东西，纯粹是一句「值得做下去」的认可。 Star 之后顺手三件事： 在仓库点 Watch → Custom → Releases only 订阅新版本（或收藏 CHANGELOG.md）· 到 Issues 挑一个 good first issue 或开一条 Issue 说需求 · 把在线文档转给同事或群友。 本期赞助商： OpenDesign —— 把设计稿交给已经在用的编码 Agent（20+ 宿主 · 150+ 开源设计系统 · Apache-2.0 · 桌面端免费）。作者自己在用的工具，上榜原则与返佣说明。",
           "platforms": [],
           "versions": [
-            "5.2.1",
+            "5.3.0",
             "5.8"
           ]
         },
@@ -589,17 +589,17 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "roadmap",
-      "hash": "b0bd0b1bc47d25496489afb98cce1e84f25b852c6ac1564bd7763e581e02ed44",
+      "hash": "06b47172840b8252a71af64fea049515a182ac6e855872eb1727e565278bcc7d",
       "titleZh": "更新路线图",
       "titleEn": "Roadmap",
       "sections": [
         {
           "heading": "更新路线图 / Roadmap",
           "headingIndex": 0,
-          "text": "最后更新：2026-12-25 · 当前版本：v5.2.1 站点入口（双托管） ：Cloudflare 主站 https://memloom.hongmaple.top/ · GitHub Pages 镜像 https://hongmaple0820.github.io/memloom/（内容同步，任一不可达切换另一处） 路线图表达方向而非合同；已完成项记录在 CHANGELOG.md，官网同步展示在 主站 #roadmap · 镜像 #roadmap。",
+          "text": "最后更新：2026-12-31 · 当前版本：v5.3.0 站点入口（双托管） ：Cloudflare 主站 https://memloom.hongmaple.top/ · GitHub Pages 镜像 https://hongmaple0820.github.io/memloom/（内容同步，任一不可达切换另一处） 路线图表达方向而非合同；已完成项记录在 CHANGELOG.md，官网同步展示在 主站 #roadmap · 镜像 #roadmap。",
           "platforms": [],
           "versions": [
-            "5.2.1"
+            "5.3.0"
           ]
         },
         {
@@ -688,7 +688,7 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "changelog",
-      "hash": "56ad3ce46886200118f26f67d25a7035f822074cf63b82b5fdf50657c4736783",
+      "hash": "c8024eb718a40c9434a3cad802491913fcf845aaaa744d68f0a5f5fda8ac17f1",
       "titleZh": "版本更新说明",
       "titleEn": "Changelog",
       "sections": [
@@ -702,6 +702,20 @@ window.MEMLOOM_DOC_SEARCH = {
         {
           "heading": "中文",
           "headingIndex": 2,
+          "text": "新增 / 可打断进退场原语与统一弹簧动效语言 （a2e2f81）：新增零依赖 ui/src/hooks/usePresence.ts 并接入 Drawer、Modal、CommandPalette 与 App.tsx 的 ToastBanner，补齐关闭退场与动画中途反向打断能力；在 ui/workbench.css 落地统一 CSS linear() 弹簧 Token（--ease-spring-snappy / --dur-instant..sheet-exit）、按钮与胶囊 :active 微压反馈、Switch 拨块拉伸弹簧及 prefers-reduced-transparency 降级。 变更 / 150ms 自适应瞬开与渲染性能优化 （a2e2f81）：移除 ui/src/boot.ts 中 5,000ms 人工强制开机等待，改为 BOOT ADAPTIVE THRESHOLD MS = 150 自适应阈值（数据 150ms 内就绪零闪现直入工作台；保留 ?boot=1 1.8s 重播与 4500ms 安全兜底）；清零 ui/workbench.css 全部 3 处 transition: all，并将 backdrop-filter 从 11 处精简至仅 2 处模态遮罩（同步更新 test/v67-boot-splash.test.ts）。 修复 / 对齐第一方 Worker HUD 门禁与 GitHub Actions 跨平台 CI （a5dcb78、475ed05、f359c66）：更新 scripts/docs-health.mjs 与 scripts/docs-health.test.mjs 对齐第一方 Worker 主路径（initWorkerPresence / stats.hongmaple.top / hud-telemetry-today）与自然语言伙伴披露；新增 .github/workflows/ci.yml 并在 scripts/deploy-site.test.mjs 改用 import.meta.url 动态解析仓库 docs 目录消除本机路径硬编码。",
+          "platforms": [],
+          "versions": []
+        },
+        {
+          "heading": "English",
+          "headingIndex": 3,
+          "text": "Added / Interruptible usePresence motion primitive & unified spring tokens (a2e2f81): added zero-dependency ui/src/hooks/usePresence.ts wired into Drawer, Modal, CommandPalette, and ToastBanner (App.tsx) for smooth exit animations and mid-flight interruption; added unified CSS linear() spring tokens (--ease-spring-snappy, --dur-instant..sheet-exit), tactile :active micro-press feedback, switch-knob stretch, and prefers-reduced-transparency support in ui/workbench.css. Changed / 150ms adaptive instant boot & compositor hygiene (a2e2f81): replaced the 5,000ms MIN VISIBLE MS floor in ui/src/boot.ts with BOOT ADAPTIVE THRESHOLD MS = 150 (instant reveal for fast/cached snapshots, keeping 1.8s explicit ?boot=1 replay and 4,500ms safety timeout); eliminated all 3 transition: all rules and trimmed backdrop-filter declarations from 11 down to 2 modal overlays (test/v67-boot-splash.test.ts). Fixed / First-party Worker HUD gates & cross-platform GitHub Actions CI (a5dcb78, 475ed05, f359c66): aligned scripts/docs-health.mjs and scripts/docs-health.test.mjs with the first-party Worker primary path (initWorkerPresence, stats.hongmaple.top, hud-telemetry-today) and natural-language partner disclosure; added .github/workflows/ci.yml and resolved DOCS DIR dynamically via import.meta.url in scripts/deploy-site.test.mjs.",
+          "platforms": [],
+          "versions": []
+        },
+        {
+          "heading": "中文",
+          "headingIndex": 5,
           "text": "M1/M4/M8 召回加权、采纳去重与 Sleep 晋升闭环修复 ：SearchEngine 在 projectFilter 下放行 spaceId=personal 条目并对 spaceId 归属项目条目给予 1.3x 加权，召回结果透出 adopted 并新增 getVitalitySnapshot()；MemloomEngine.recordMemoryAdoption() 补齐空采纳跳过审计与 sessionId / sourceAgent / channel / compileViewId 元数据；findLatestCompileView() 扩大回溯窗口至 100 并按 sessionId 严格绑定防跨会话串味，补齐路径/锚点引用识别与按 compile view 去重；SleepConsolidator 改为仅晋升正向采纳（adopted >= 2 且 negativeFeedback === 0）的 L2 事实并优先淘汰负反馈/未采纳 L1 条目（回归：test/v77-m1-m4-m8-closed-loop.test.ts）。 原生织机双轮播、MapleDataClient v2.6.0、SEO 与合作披露门禁对齐 ：剥离外挂 kit 改原生织机主题实现居中双轮播并接入 MapleDataClient v2.2.0–v2.6.0（0ms 秒显三码、360px 零畸变、非激活帧 aria-hidden、织机主题色板）；补齐 canonical / JSON-LD / robots.txt / sitemap.xml；清洗合作披露文案并同步更新 docs:health 的 patrons 门禁及单测以对齐 rel=\"sponsored\" 规范。 Cloudflare 自定义域名与 DNS 幂等部署 ：scripts/deploy-site.mjs 支持自定义域名与 DNS 记录幂等创建并补充回归单测。",
           "platforms": [],
           "versions": [
@@ -711,7 +725,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "English",
-          "headingIndex": 3,
+          "headingIndex": 6,
           "text": "Close residual M1/M4/M8 recall, adoption dedupe, and sleep promotion gaps : SearchEngine now admits spaceId=personal items under projectFilter, applies the 1.3x project boost to spaceId-owned items, exposes adopted counts in recall results, and adds getVitalitySnapshot(); MemloomEngine.recordMemoryAdoption() skips empty adoption audits and attaches sessionId, sourceAgent, channel, and compileViewId metadata; findLatestCompileView() widens lookback to 100 entries with strict sessionId binding to prevent cross-session bleed alongside anchor/path citation detection and per-compile view dedupe; SleepConsolidator promotes only positively-adopted L2 facts (adopted >= 2, negativeFeedback === 0) and evicts negative/unadopted L1 facts first (covered by test/v77-m1-m4-m8-closed-loop.test.ts). Native loom dual carousels, MapleDataClient v2.6.0, SEO, and rel=\"sponsored\" gate alignment : replaced the external kit with native loom-themed centered carousels backed by MapleDataClient v2.2.0–v2.6.0 (0ms QR hydration, 360px viewport hygiene, inactive-slide aria-hidden, native theme palette); added canonical, JSON-LD, robots.txt, and sitemap.xml; sanitized partner disclosure copy and aligned the docs:health patrons check and tests with the rel=\"sponsored\" standard. Idempotent Cloudflare custom domain & DNS deployment : updated scripts/deploy-site.mjs for idempotent custom domain and DNS record creation with unit test coverage.",
           "platforms": [],
           "versions": [
@@ -721,21 +735,21 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "中文",
-          "headingIndex": 5,
+          "headingIndex": 8,
           "text": "层级预算治理、自动睡眠摘要、诊断日志与遥测增强 ：修复 L0/L1/L2/L3 层级预算语义与自动睡眠消化，新增诊断日志与累计遥测追踪，完善跨端路径归一化与 Studio UI 视图（TiersView / SpacesView / InspectorView / SyncView / CompositionView）。 临时工作区守卫修正 ：允许系统临时目录下的项目子目录通过 WorkspaceBootstrapper 临时工作区守卫校验（回归：test/v75-batch1-tiers-sleep-ephemeral.test.ts）。",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "English",
-          "headingIndex": 6,
+          "headingIndex": 9,
           "text": "Tier budget governance, auto-sleep digests, diagnostics, and telemetry : refined L0/L1/L2/L3 tier budget semantics and auto-sleep digestion, added diagnostics logging and cumulative telemetry tracking, improved cross-OS path normalization, and polished Studio views (TiersView, SpacesView, InspectorView, SyncView, CompositionView). Ephemeral workspace guard fix : allowed project subdirectories under OS tmpdir in WorkspaceBootstrapper (covered by test/v75-batch1-tiers-sleep-ephemeral.test.ts).",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "中文",
-          "headingIndex": 8,
+          "headingIndex": 11,
           "text": "Magpie 宿主「已阻止此内容」修复 ：移除会触发沙箱 CSP 拦截的子 <iframe>，改为捕获 connect-src 违规后通过顶帧 window.location.replace() 跳转到认证地址（优先走 Magpie Web magpie.service 反代前缀）；studio-server.ts 仅在 Magpie 伴随模式（allowLocalhostOrigins: true）下放行 Origin: null（带 ACAO: ）、省略 frame-ancestors 并在 CSP 中显式列出本机回环源；新增 resolveStudioApiUrl() 与 requireLocalhostOrigins 探测守卫，防止收养独立模式会话。 Magpie 后台循环 CPU 饿死修复 ：magpie-hooks.ts 新增轻量 computeVaultStateDigest() 索引摘要检测、单引擎 buildMagpieBundle()、tickInFlight 重入保护、默认 15s 轮询间隔与信号监听清理，避免空闲时每 3 秒同步新建两个冷引擎压满 magpie-bun.exe 事件循环导致端口超时。 发版脚本与 README 增强 ：scripts/release.mjs 的 verifyGithubReleaseAssets() 支持读取 GITHUB TOKEN / GH TOKEN / gh auth token 规避 HTTP 403 限流，并修复 syncRepoVersions() 先覆盖 package.json 再读旧版本导致文档未同步的问题；补齐 README 与 9 平台插件包的 Star 徽章与引导说明。",
           "platforms": [
             "magpie"
@@ -744,7 +758,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "English",
-          "headingIndex": 9,
+          "headingIndex": 12,
           "text": "Fix Magpie host \"blocked content\" error : replaced the nested child <iframe> blocked by Magpie's sandbox CSP with top-frame window.location.replace() navigation (preferring the magpie.service reverse-proxy prefix on Magpie Web). studio-server.ts now permits Origin: null (with ACAO: ), omits frame-ancestors, and explicitly names loopback origins in CSP strictly when allowLocalhostOrigins: true (standalone mode stays locked down). Added resolveStudioApiUrl() and requireLocalhostOrigins probing to avoid adopting standalone sessions. Fix Magpie background loop CPU starvation : added lightweight computeVaultStateDigest(), single-engine buildMagpieBundle(), a tickInFlight re-entrancy guard, a 15s default polling interval, and signal cleanup in magpie-hooks.ts so idle ticks stop constructing two cold engines every 3s and starving magpie-bun.exe. Release tooling & README polish : verifyGithubReleaseAssets() in scripts/release.mjs now passes GITHUB TOKEN / GH TOKEN / gh auth token to avoid HTTP 403 rate limits, and syncRepoVersions() captures the previous version before overwriting package.json (plus aligns canonical README/ROADMAP headers on re-run); enriched Star badges and CTAs across READMEs and platform plugin bundles.",
           "platforms": [
             "magpie"
@@ -753,21 +767,21 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "中文",
-          "headingIndex": 11,
+          "headingIndex": 14,
           "text": "Windows 部署脚本 .cmd 垫片兼容修复 ：scripts/deploy-site.mjs 新增 resolveExecSpec()，在 Windows 上将 npx / npm / cf / wrangler 安全包装为 cmd.exe /d /c <cmd>.cmd ...（保持 shell: false，消除 spawnSync npx ENOENT 与 DEP0190 告警）；scripts/deploy-site.test.mjs 补充 win32/linux 回归测试。 发版脚本补齐 docs/docs-search-index.js 自动提交清单 ：将 docs/docs-search-index.js 加入 scripts/release.mjs 的 VERSION FILES，避免递增版本号后遗留未提交的检索索引改动阻塞下次发版。 官网门户资源同步 ：纳入官网 docs/index.html 与 docs/assets/maple-portal- 门户组件更新并同步预渲染索引。",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "English",
-          "headingIndex": 12,
+          "headingIndex": 15,
           "text": "Windows .cmd shim compatibility fix in deploy script : added resolveExecSpec() in scripts/deploy-site.mjs to wrap npx / npm / cf / wrangler via cmd.exe /d /c <cmd>.cmd ... on win32 with shell: false, eliminating spawnSync npx ENOENT and DEP0190 warnings; added win32/linux unit tests in scripts/deploy-site.test.mjs. Include docs/docs-search-index.js in release version bump : added docs/docs-search-index.js to VERSION FILES in scripts/release.mjs so regenerated search indices are committed automatically alongside release bumps. Website portal asset sync : ships the docs/index.html and docs/assets/maple-portal- updates with refreshed prerendered search index.",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "中文",
-          "headingIndex": 14,
+          "headingIndex": 17,
           "text": "官网三处显眼的 Star 引导 ：① 顶栏常驻 ：原 GitHub 链接升级为强调色 ★ STAR <实时数> 按钮（吸顶顶栏，全站随时可点，hover 反白）；② Hero 主按钮 ：★ Star on GitHub <实时数> 与 Install 并列，取代原来的次要 GitHub 链接；③ 页脚前 CTA 区 ：新增 #star 区块（[ OPEN SOURCE · COMMUNITY LICENSE ] 眉标 + 衬线大标题「觉得好用？点个 Star，让更多工程师看见 Memloom。」+ 说明 + 大号按钮 + 「N 人已 Star」），中英双语同步。三处读数与 HUD 共用同一次 shields/GitHub API 拉取，初始只显示中性 —、绝不写死数字，读取失败统一变浅为 —；新增 docs:health 的 star-ask 门禁（三处 CTA 必须存在、指向仓库、安全新窗口打开、带双语 aria-label、占位不得写死数字）与负向断言。 官网 HUD 增加 GitHub Star 数 ：hero 右栏「实时计数」仪表组新增「GitHub Star」一行，读真实公开星标数——主读 shields.io 服务端缓存 JSON（img.shields.io/github/stars/<owner>/memloom.json，不占访客 IP 的 GitHub 匿名配额），失败回落公开 GitHub API 的 stargazers count，sessionStorage 缓存 30 分钟，两端重试 2 次仍失败只把这一行显示 — 并变浅，不写死、不自增；数字可点击直达仓库，≥1000 自动缩写为 1.2k；Star 数与访问域名无关，主站与镜像都照常显示；中英文标签与脚注同步（脚注补上 GitHub stars 来源披露）；docs:health 的 dom-contract / guestbook-stats-contract 增加 hudStars 与 shields / GitHub API / stargazers count / initStars 的针脚及负向断言。 官网 HUD 实时在线人数 ：hero 右栏规格表下方新增「实时计数」仪表块，首位读数改为 当前在线 （PubNub 公开 demo keyset 的 presence 占用数：每个浏览器一个稳定 uuid，每 2 分钟心跳，占用数即最近 5 分钟活跃会话数；心跳与读数分别 120s / 60s，关页面时主动 leave、从 bfcache 恢复时补心跳）。同时移除「本页浏览」一行，HUD 只留 在线 / 全站访问 / 访客数 三行，页脚不再有任何统计。计数器读数具备自愈状态机：数字晚到不会被清成 —，等满 30 秒仍读不到才提示不可用；切中英文时脚注按状态重算。 并修正一处数据正确性问题 ：Vercount 按 host 聚合，github.io / pages.dev 这类共享域是所有站点共用一个桶（实测镜像站读到的 409 / 244 是整个 github.io 的数字），因此只在 .hongmaple.top 上渲染 Vercount 读数，镜像站显示 — 并注明「访问计数只在 memloom.hongmaple.top 统计」；在线人数与域名无关，两端都照常显示。 面板开机动效与骨架屏过渡 ：新增共享片段 ui/boot-splash.html，由 build-ui.mjs 与 build-plugin.mjs 统一注入到 全部宿主面板入口 （单文件 Studio、Magpie page/、Orca panel/，以及 9 个平台包内的 ui/workbench.html），避免三处模板各自漂移。开机动画最短展示 5 秒（MIN VISIBL",
           "platforms": [
             "magpie",
@@ -777,14 +791,14 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "English",
-          "headingIndex": 15,
+          "headingIndex": 18,
           "text": "Three prominent GitHub star CTAs on the website : (1) Sticky masthead — the old GitHub link becomes an accent-colored ★ STAR <live count> button that stays reachable on every scroll; (2) Hero action — ★ Star on GitHub <live count> sits beside Install, replacing the secondary GitHub link; (3) Pre-footer CTA band — a new #star section ([ OPEN SOURCE · COMMUNITY LICENSE ] kicker, serif headline \"Useful? A star helps more engineers find Memloom.\", explanation, large button and a \"N stars so far\" line), fully bilingual. All three counts share the same single shields / GitHub API fetch as the HUD row: they start as a neutral —, are never hardcoded, and dim to — if both endpoints fail. Added the star-ask gate to docs:health (all three CTAs must exist, link to the repo, open safely in a new tab, carry bilingual aria-labels, and never hardcode a count) with negative assertions. GitHub stars in the hero HUD : the \"Live counters\" instrument group now carries a GitHub stars row reading the real public star count — primarily shields.io's server-cached JSON (img.shields.io/github/stars/<owner>/memloom.json, sparing visitors' anonymous GitHub IP quota), falling back to the public GitHub API stargazers count, cached in sessionStorage for 30 minutes; if both endpoints still fail after two retries the row alone shows — in a dimmed tone, never hardcoded or locally incremented. The number links straight to the repo and abbreviates to 1.2k past a thousand; stars are host-independent and show on both the primary site and the mirror; labels and the footnote stay bilingual (footnote now discloses ",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "中文",
-          "headingIndex": 17,
+          "headingIndex": 20,
           "text": "Magpie CSP（connect-src 'none'）兼容修复（Issue #2） ：src/opencode-magpie/magpie-hooks.ts 补齐 authenticatedUrl（附 embed=magpie）并统一使用 resolveCurrentVersion() 替换硬编码版本；src/web/studio-server.ts 在 allowLocalhostOrigins 模式下通过 CSP frame-ancestors 放行本机 loopback 与 wails://wails.localhost: 嵌入；ui/src/api/client.ts 与 ui/src/App.tsx 仅在真实 securitypolicyviolation（connect-src）触发时自动切换内嵌 Studio iframe，瞬时离线时保留 live.js 快照回退，避免空白错误页（回归覆盖：test/v73-security-magpie-perf.test.ts）。 Studio 服务安全防攻击与产物完整性加固 ：src/web/studio-server.ts 新增严格 Host 白名单（防 DNS Rebinding）、禁用 Origin: null 与 Access-Control-Allow-Origin: 、统一下发 CSP / nosniff / no-referrer / Permissions-Policy / CORP、认证防爆破锁定（15 次失败/60s → HTTP 429 + Retry-After）、/api/tool 限流、sanitizeArguments() 原型链污染过滤与深度上限校验（>20 层返回 HTTP 400）、HTML <meta> token 转义、/favicon.ico 204 消除 404、>= 2048 B gzip 压缩与活跃 SSE 优雅停机（closeIdleConnections / closeAllConnections，实测 70 ms）；ui/src/main.tsx 启动后立即擦除 URL ?token=；scripts/build-ui.mjs 与 scripts/build-plugin.mjs 全量禁用 SourceMap 并生成 dist/ui/integrity.json SHA-256 完整性清单。 Studio UI「精密记忆织机」重塑、5 秒开机织机动效与响应式闭环 ：落地 DESIGN.md、AGENTS.md 与 .agents/ 治理规范；重构亮色 Archival Ivory / 暗色 Obsidian Instrument + 单一 Architectural Jade 强调色体系（补齐 color-scheme / accent-color，--ink-3 达标 WCAG AA 4.5:1+ 对比度）；升级 ui/boot-splash.html / ui/src/boot.ts / StudioSkeleton.tsx 为织机经纬 SVG 动效与 4 列骨架屏（保留 5000ms 下限、跳过、Esc 与 prefers-reduced-motion）；拆分 App.tsx（1,209 → 891 行）为 SidebarRail / GovBar / AntiRotBanner，补齐 768px / 390px 抽屉导航（含 × 关闭）与 .sub-tabs 淡出提示，SkillMarketTab 移除自定义源改为 <ConfirmButton> 二次确认；新增 17 项真实浏览器 Playwright E2E（scripts/e2e-studio.mjs，1440/768/390px × 亮暗双主题零横向溢出，0 控制台",
           "platforms": [
             "magpie",
@@ -794,7 +808,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "English",
-          "headingIndex": 18,
+          "headingIndex": 21,
           "text": "Magpie CSP (connect-src 'none') compatibility fix (Issue #2) : added authenticatedUrl (with embed=magpie) and resolveCurrentVersion() in src/opencode-magpie/magpie-hooks.ts; added loopback / wails://wails.localhost: CSP frame-ancestors allowance in src/web/studio-server.ts under allowLocalhostOrigins; updated ui/src/api/client.ts and ui/src/App.tsx to seamlessly switch to an embedded Studio iframe strictly on genuine securitypolicyviolation (connect-src) events while keeping the live.js offline snapshot fallback on transient outages (covered by test/v73-security-magpie-perf.test.ts). Studio server security hardening & artifact integrity : added strict Host validation (anti-DNS-rebinding), rejected Origin: null and removed wildcard Access-Control-Allow-Origin: , emitted CSP / nosniff / no-referrer / Permissions-Policy / CORP, added auth brute-force lockout (15 fails / 60s → HTTP 429 + Retry-After), /api/tool flood limiting, sanitizeArguments() prototype-pollution stripping with depth-limit rejection (>20 → HTTP 400), HTML <meta> token escaping, /favicon.ico 204, >= 2048 B gzip compression, and graceful SSE shutdown (closeIdleConnections / closeAllConnections, 70 ms); scrubbed ?token= from browser URL bar in ui/src/main.tsx; enforced sourcemap: false, legalComments: \"none\", drop: [\"debugger\"] across UI/plugin builds and emitted dist/ui/integrity.json (SHA-256). Studio \"Precision Memory Loom\" redesign, 5s boot splash & responsive closed-loop : added DESIGN.md, AGENTS.md, and .agents/; rebuilt Archival Ivory (light) / Obsidian Instrument (dark) tokens with a single Architectura",
           "platforms": [
             "magpie",
@@ -804,21 +818,21 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "中文",
-          "headingIndex": 20,
+          "headingIndex": 23,
           "text": "安全扫描误报治理（技能静态审计重构） ：将 runStaticSecurityAudit 中远程管道执行检测重构为基于词元拆分的 hasRemotePipeToShell（src/skills/market.ts），移除源码与压缩产物中触发插件市场扫描器「下载并运行代码」误报的字面量正则与告警文案，同时保持对 curl/wget sh/bash/pwsh/iex 的完整拦截能力。 UI 构建产物不可见字符转义 ：在 scripts/build-ui.mjs 保留 UTF-8 中文界面的同时，将第三方库（如 Zod v4 波斯语本地化串）带入的零宽/双向控制字符（如 U+200C）转义为标准 \\uXXXX，彻底消除 workbench.html 与 page/app.js 被误报「隐藏文字」的问题，并新增构建产物回归断言测试。",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "English",
-          "headingIndex": 21,
+          "headingIndex": 24,
           "text": "Security scanner false-positive cleanup (static skill audit refactor) : refactored remote pipe-to-shell detection in runStaticSecurityAudit into token-based hasRemotePipeToShell (src/skills/market.ts), removing literal regex and warning text that triggered plugin-scanner \"download and execute\" false positives in minified bundles while preserving full detection for curl/wget sh/bash/pwsh/iex. Invisible Unicode escaping in UI bundles : updated scripts/build-ui.mjs to escape zero-width and bidi control characters (such as U+200C from third-party Zod v4 Persian locale strings) as \\uXXXX while keeping UTF-8 CJK UI strings intact, eliminating \"hidden text\" false positives in workbench.html and page/app.js with regression test coverage.",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "中文",
-          "headingIndex": 23,
+          "headingIndex": 26,
           "text": "编译期版本注入与全平台清单识别 ：为全部 7 处 esbuild 单文件产物注入 MEMLOOM BUILD VERSION ，统一识别核心包、DSH / Magpie / OpenCode / Orca / ZCode / Claude / CodeBuddy 清单及 .memloom-install.json，根治共享运行时 /.mnemon/bin/memloom-mcp.mjs 与各宿主插件误报 v5.0.0 的问题；去除 Orca orca-plugin.json 误报漂移。 面板在线拉包升级与跨端自愈 ：新增 syncAndUpgradeAll、installPlatformPluginAsync 与 downloadVerifiedReleaseAsset（强制校验 GitHub Release manifest.json 的字节大小与 SHA-256，支持 SHA256SUMS.txt 回退与镜像容灾），在缺少本地 dist/ 时也能通过 Studio 面板「一键更新与同步」和插件卡片完成升级与自愈；新增 stagedVersion 与重启生效提示。 多平台插件双语 README 与文档门禁 ：为 9 大平台插件包自动生成带静态资源的中英双语 README，并在 docs:health 新增 plugin-readmes 契约与 tarball 校验。",
           "platforms": [
             "zcode",
@@ -835,7 +849,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "English",
-          "headingIndex": 24,
+          "headingIndex": 27,
           "text": "Build-time version injection & cross-host manifest resolution : injected MEMLOOM BUILD VERSION across all seven esbuild targets and unified directory manifest scanning for core, DSH / Magpie / OpenCode / Orca / ZCode / Claude / CodeBuddy manifests and .memloom-install.json, eliminating v5.0.0 misreporting in standalone /.mnemon/bin/memloom-mcp.mjs and host bundles while removing false Orca orca-plugin.json drift. Verified online upgrades & cross-host self-healing in Studio : added syncAndUpgradeAll, installPlatformPluginAsync, and downloadVerifiedReleaseAsset (fail-closed manifest.json byte-size + SHA-256 checks with SHA256SUMS.txt fallback and GitHub mirror failover) so 1-Click Update & Sync and plugin cards work even without a local dist/ source directory, plus stagedVersion and host-restart indicators. Bilingual plugin READMEs & docs health gate : generated bilingual READMEs with assets for all 9 platform bundles and added plugin-readmes verification in docs:health plus tarball checks.",
           "platforms": [
             "zcode",
@@ -852,7 +866,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "中文",
-          "headingIndex": 26,
+          "headingIndex": 29,
           "text": "跨端审计、来源归属与工具过滤（Phase 2） ：扩展 TurnAuditStore 审计回执（工具名、通道、耗时、成功态与按宿主/通道聚合），全端统一归一化 sourceAgent（Claude Code / Antigravity / DSH / Orca / Studio / CLI）并在四端接入配置注入 --agent 与 MEMLOOM SOURCE AGENT（修复 Antigravity 安装时覆盖 mcp config.json 丢失参数缺陷）；对非 MCP Apps 宿主自动隐藏 APP ONLY 工具，Studio Inspector 新增跨宿主活动卡与宿主/通道/操作筛选。 官网 ：新增「更新路线图 / Roadmap」与「版本更新说明 / Changelog」板块，导航直达，中英双语，数据由 docs/releases.js 单一维护。 路线图状态同步 ：路线图新增「已交付 / Delivered」区块，官网与 ROADMAP.md 的 Now 阶段同步为当前主线批次（文档站检索、离线包清单与校验提示）。 文档站检索 ：官网新增纯前端全文检索，覆盖教程、FAQ、README、路线图、更新日志与发版指南 6 篇文档的 90 个段落；支持多关键词 AND 与高亮、13 平台筛选、版本筛选、空态/就绪态提示，结果经 #doc/<slug> <索引> 深链直达阅读器对应标题并高亮定位。 离线包清单与校验提示 ：npm run package:release 在 SHA256SUMS.txt 之外输出确定性的 manifest.json（版本、tag 与每个 ZIP 的平台、文件名、字节大小、SHA-256）；install.sh / install.ps1 在 --zip、--offline-dir 与在线三种模式下解压前校验大小与哈希，发现被篡改、不完整或不在清单中的 ZIP 立即中止并打印 sha256sum -c / Get-FileHash / certutil -hashfile 校验命令与重新下载地址；旧包无清单时回退到 SHA256SUMS.txt。发版脚本、GitHub Actions 与官网/教程/发版文档同步更新。 交互式 CLI 2.0 ：memloom 无参数进入品牌化交互中心；setup 向导增加品牌横幅（版本、作者、官网、协议）、步骤进度与结果摘要；update / uninstall 在 TTY 下改为「预览 → 确认 → 执行 → 总结」流程，非 TTY 保持纯 JSON 输出。 开源规范 ：补充官网路线图/更新日志与交互式安装/更新/卸载体验的规范条款。 站内文档中心 ：新增双语教程（TUTORIALS.md）、FAQ（FAQ.md）与零依赖 Markdown 阅读器（#doc/<slug> 深链、目录、代码复制、图片放大），README / LICENSE / ROADMAP / CHANGELOG / 发版指南均可站内阅读。 在线留言与访问统计 ：留言板读取真实 GitHub Issues（guestbook 标签），发布走预填 Issue；页脚接入 Vercount 主备端点的聚合访问计数，两端不可用时明确降级为 —。 文档质量门禁 ：新增 docs:health（i18n 对齐、DOM 契约、CLI 命令契约、教程四要素、发版同步、清单哈希），build 自动预渲染文档，release:check 与发版流程强制校验。",
           "platforms": [
             "antigravity",
@@ -864,7 +878,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "English",
-          "headingIndex": 27,
+          "headingIndex": 30,
           "text": "Cross-host audit, source attribution & tool filtering (Phase 2) : extended TurnAuditStore audit receipts (tool name, channel, duration, status, and host/channel rollups), normalized sourceAgent across Claude Code / Antigravity / DSH / Orca / Studio / CLI, propagated --agent and MEMLOOM SOURCE AGENT across host configs (fixing an Antigravity install overwrite bug in mcp config.json), hid APP ONLY tools on non-MCP-Apps hosts, and added host activity cards plus host/channel/operation filters in Studio Inspector. Website : added Roadmap and Changelog sections with bilingual content driven by a single docs/releases.js data file. Roadmap sync : the roadmap now renders a Delivered block and both the site and ROADMAP.md mark the current mainline batch (docs search, offline bundle manifest) as shipped. Docs search : pure-front-end full-text search across 90 sections of six documents (tutorials, FAQ, README, roadmap, changelog, release guide), with AND keywords + highlighting, 13-platform and version filters, idle/empty states, and #doc/<slug> <index> deep links that scroll the reader to the matching heading. Offline bundle manifest & verification hints : npm run package:release emits a deterministic manifest.json next to SHA256SUMS.txt (version, tag, and per-ZIP platform, file name, byte size and SHA-256); install.sh / install.ps1 verify size and hash before extracting in --zip, --offline-dir and online modes, aborting on tampered, incomplete or unlisted archives with sha256sum -c / Get-FileHash / certutil -hashfile hints and a re-download URL, while falling back to SHA256SUMS.txt f",
           "platforms": [
             "antigravity",
@@ -876,7 +890,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "中文",
-          "headingIndex": 29,
+          "headingIndex": 32,
           "text": "新增 Orca v2 原生侧边栏面板插件 （orca 平台，随 install-plugin orca 安装），修复 Studio 空闲竞态。 新增零依赖 13 Agent 交互式安装向导 （memloom setup）与 install.ps1 / install.sh 交互式多选菜单。 Studio v5.8 ：ETag ifNoneMatch 增量同步 + 分区缓存、VirtualList 虚拟列表、分屏 Markdown 编辑器、批量操作与窄窗适配。 Studio v5.7 ：固定顶栏交互、Skill Market 2.0、批量自愈与面板布局打磨。 官网版本占位符 [data-version] 全量绑定 package.json，截图更新为 6 张实机图版。",
           "platforms": [
             "orca"
@@ -888,7 +902,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "English",
-          "headingIndex": 30,
+          "headingIndex": 33,
           "text": "Added the Orca v2 native sidebar panel plugin (orca platform via install-plugin orca) and fixed a Studio idle race. Added a zero-dependency 13-agent interactive setup wizard (memloom setup) plus interactive multi-select menus in install.ps1 / install.sh. Studio v5.8 : ETag ifNoneMatch incremental sync with section cache, VirtualList, split Markdown editor, batch operations and narrow-pane polish. Studio v5.7 : fixed-shell sticky toolbars, Skill Market 2.0, batch self-healing and layout refinements. Bound every [data-version] placeholder on the website to package.json and refreshed the six Studio plates.",
           "platforms": [
             "orca"
@@ -900,7 +914,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "中文",
-          "headingIndex": 32,
+          "headingIndex": 35,
           "text": "对齐 DSH Cordis webServer 扩展方式，补全错误详情。 修正 Magpie 页面标题与启动器超时处理。",
           "platforms": [
             "dsh",
@@ -910,7 +924,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "English",
-          "headingIndex": 33,
+          "headingIndex": 36,
           "text": "Aligned the DSH Cordis webServer extension contract and surfaced richer error details. Fixed the Magpie page title and launcher timeout handling.",
           "platforms": [
             "dsh",
@@ -920,7 +934,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "中文",
-          "headingIndex": 35,
+          "headingIndex": 38,
           "text": "接入 DSH 桌面 profile、Magpie npm 规格与 OpenCode 插件数组，ZCode 安装改为非覆盖式复制。 发版脚本保留完整 TTY 以支持 npm 网页 2FA，自动继承 Windows 代理并增加幂等重试。",
           "platforms": [
             "zcode",
@@ -932,7 +946,7 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "English",
-          "headingIndex": 36,
+          "headingIndex": 39,
           "text": "Wired the DSH desktop profile, Magpie npm spec and OpenCode plugin array; ZCode installs now copy without clobbering existing files. Release scripts keep a full TTY for npm web 2FA, inherit the Windows proxy and retry idempotently.",
           "platforms": [
             "zcode",
@@ -944,56 +958,56 @@ window.MEMLOOM_DOC_SEARCH = {
         },
         {
           "heading": "中文",
-          "headingIndex": 38,
+          "headingIndex": 41,
           "text": "根包双兼容与 9 个独立作用域平台插件包拆分发布。 README 收敛为中文主文档 + 英文镜像，恢复 Star History 图表。",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "English",
-          "headingIndex": 39,
+          "headingIndex": 42,
           "text": "Shipped the dual-compatible root package plus nine independent scoped platform plugin packages. Collapsed the Chinese README to one source of truth with an English mirror and restored the Star History chart.",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "中文",
-          "headingIndex": 41,
+          "headingIndex": 44,
           "text": "协议升级为 Memloom Community License v2.0 （制品免费含商用 / 源码商用付费双轨）。 官网重建为「Loom Archive / 织机档案」设计语言，零构建、中英双语、深浅主题。 补充 X、哔哩哔哩、微信公众号「鸿枫技术栈」二维码与作者联系方式。",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "English",
-          "headingIndex": 42,
+          "headingIndex": 45,
           "text": "Relicensed under Memloom Community License v2.0 (free artifacts including commercial use / paid commercial source use). Rebuilt the site in the \"Loom Archive\" design language: zero-build, bilingual, light and dark themes. Added X, Bilibili and the 鸿枫技术栈 WeChat Official Account QR code plus author contacts.",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "中文",
-          "headingIndex": 44,
+          "headingIndex": 47,
           "text": "新增双轨发版脚本（npm 浏览器授权发布 + GitHub Releases 离线 ZIP / .tgz）。 官网新增 6 张 Studio 实机图版与 4 种安装方式（npx / npm / 离线 ZIP / 源码），修复二维码展示。",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "English",
-          "headingIndex": 45,
+          "headingIndex": 48,
           "text": "Added dual-track release scripts (npm browser-auth publishing + GitHub Releases offline ZIP / .tgz). Added six Studio plates and four install modes (npx / npm / offline ZIP / source) to the site and fixed QR rendering.",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "中文",
-          "headingIndex": 47,
+          "headingIndex": 50,
           "text": "首个 v5 正式版：Preact Studio、12 Agent 插件矩阵、自动更新中心、纯文件分层记忆引擎与 MCP 服务。 原生多平台分发：GitHub Releases、根插件清单与独立作用域 npm 包。",
           "platforms": [],
           "versions": []
         },
         {
           "heading": "English",
-          "headingIndex": 48,
+          "headingIndex": 51,
           "text": "First v5 stable release: Preact Studio, 12-agent plugin matrix, Auto-Update Center, pure-file tiered memory engine and MCP server. Native multi-platform distribution: GitHub Releases, root plugin manifests and scoped npm packages.",
           "platforms": [],
           "versions": []
