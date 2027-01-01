@@ -36,5 +36,12 @@ This page is kept only so links and bookmarks pointing at the old path keep work
       </a><br />
       <sub>核心作者 / 维护者</sub>
     </td>
+    <td align="center">
+      <a href="https://github.com/mfkscq">
+        <img src="https://github.com/mfkscq.png?size=96" width="64" height="64" alt="mfkscq" /><br />
+        <sub><b>mfkscq</b></sub>
+      </a><br />
+      <sub>社区贡献者 · 原文溯源灵感（<a href="https://github.com/hongmaple0820/memloom/pull/1">PR #1</a>）</sub>
+    </td>
   </tr>
 </table>

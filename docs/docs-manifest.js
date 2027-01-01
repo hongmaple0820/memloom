@@ -20,7 +20,7 @@ window.MEMLOOM_DOCS = {
       "path": "README.md",
       "titleZh": "项目说明",
       "titleEn": "README",
-      "hash": "462be77360e7388eb1017aa02aebf5c923b6f39e9af4d3b7197629e46e360c0b"
+      "hash": "a99fb3c9f0643368984f069a7a3c51c1cefaaf41de3ff68dca341594556d5943"
     },
     {
       "slug": "roadmap",

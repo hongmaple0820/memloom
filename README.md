@@ -379,6 +379,13 @@ npm 包（`@hongmaple0820/memloom`）、GitHub Release 离线包、插件包，*
       </a><br />
       <sub>核心作者 / 维护者</sub>
     </td>
+    <td align="center">
+      <a href="https://github.com/mfkscq">
+        <img src="https://github.com/mfkscq.png?size=96" width="64" height="64" alt="mfkscq" /><br />
+        <sub><b>mfkscq</b></sub>
+      </a><br />
+      <sub>社区贡献者 · 原文溯源灵感（<a href="https://github.com/hongmaple0820/memloom/pull/1">PR #1</a>）</sub>
+    </td>
   </tr>
 </table>
 

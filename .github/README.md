@@ -295,6 +295,13 @@ Thanks to everyone who contributes and gives feedback. Issues and PRs are welcom
       </a><br />
       <sub>Core author / Maintainer</sub>
     </td>
+    <td align="center">
+      <a href="https://github.com/mfkscq">
+        <img src="https://github.com/mfkscq.png?size=96" width="64" height="64" alt="mfkscq" /><br />
+        <sub><b>mfkscq</b></sub>
+      </a><br />
+      <sub>Community contributor · Verbatim-history inspiration (<a href="https://github.com/hongmaple0820/memloom/pull/1">PR #1</a>)</sub>
+    </td>
   </tr>
 </table>
 

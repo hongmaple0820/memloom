@@ -306,7 +306,7 @@ window.MEMLOOM_DOC_SEARCH = {
     },
     {
       "slug": "readme",
-      "hash": "462be77360e7388eb1017aa02aebf5c923b6f39e9af4d3b7197629e46e360c0b",
+      "hash": "a99fb3c9f0643368984f069a7a3c51c1cefaaf41de3ff68dca341594556d5943",
       "titleZh": "项目说明",
       "titleEn": "README",
       "sections": [
@@ -574,7 +574,7 @@ window.MEMLOOM_DOC_SEARCH = {
         {
           "heading": "贡献者 / Contributors",
           "headingIndex": 29,
-          "text": "感谢所有参与共建与反馈的开发者，欢迎通过 Issue / PR 一起完善 Memloom： 鸿枫 (hongmaple) 核心作者 / 维护者 ---",
+          "text": "感谢所有参与共建与反馈的开发者，欢迎通过 Issue / PR 一起完善 Memloom： 鸿枫 (hongmaple) 核心作者 / 维护者 mfkscq 社区贡献者 · 原文溯源灵感（ PR #1 ） ---",
           "platforms": [],
           "versions": []
         },
