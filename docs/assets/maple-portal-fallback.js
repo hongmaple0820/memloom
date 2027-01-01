@@ -1,8 +1,8 @@
-/* Auto-generated offline fallback data snapshot (2027-01-01T01:17:58.494Z) */
+/* Auto-generated offline fallback data snapshot (2027-01-01T08:39:06.206Z) */
 /* Shared data: sponsors + works + friends + compact public announcements */
 window.__MAPLE_PORTAL_FALLBACK__ = {
-  "generatedAt": "2027-01-01T01:17:58.494Z",
-  "schemaVersion": 2,
+  "generatedAt": "2027-01-01T08:39:06.206Z",
+  "schemaVersion": 3,
   "sponsors": {
     "ok": true,
     "schemaVersion": "1.0",
@@ -1273,6 +1273,396 @@ window.__MAPLE_PORTAL_FALLBACK__ = {
       "contactWechat": "mapleCx330",
       "contactEmail": "2496155694@qq.com",
       "text": "站点名称：鸿枫 hongmaple · SCALE OS\n站点链接：https://scale-os.hongmaple.top\n站点简介：SCALE Engine、Memloom、ModelAtlas 与 AI 资讯引擎作者官网\n站点图标：https://scale-os.hongmaple.top/brand/hongmaple-icon.svg"
+    }
+  },
+  "themeSkins": {
+    "version": 1,
+    "siteTimeZone": "Asia/Shanghai",
+    "lunarYears": [
+      2026,
+      2027,
+      2028,
+      2029,
+      2030
+    ],
+    "bootTable": {
+      "site": "Asia/Shanghai",
+      "ids": [
+        "default",
+        "newyear",
+        "spring-festival",
+        "labor-day",
+        "dragon-boat",
+        "mid-autumn",
+        "national-day",
+        "memorial"
+      ],
+      "full": [
+        "spring-festival"
+      ],
+      "defaults": {
+        "default": "subtle",
+        "newyear": "subtle",
+        "spring-festival": "subtle",
+        "labor-day": "subtle",
+        "dragon-boat": "subtle",
+        "mid-autumn": "subtle",
+        "national-day": "subtle",
+        "memorial": "solemn"
+      },
+      "solar": [
+        {
+          "id": "newyear",
+          "p": 70,
+          "i": "subtle",
+          "pre": "12-31",
+          "on": [
+            "01-01",
+            "01-03"
+          ]
+        },
+        {
+          "id": "labor-day",
+          "p": 60,
+          "i": "subtle",
+          "pre": "04-30",
+          "on": [
+            "05-01",
+            "05-05"
+          ]
+        },
+        {
+          "id": "national-day",
+          "p": 50,
+          "i": "subtle",
+          "pre": "09-30",
+          "on": [
+            "10-01",
+            "10-07"
+          ]
+        },
+        {
+          "id": "memorial",
+          "p": 100,
+          "i": "solemn",
+          "on": [
+            "12-13",
+            "12-13"
+          ]
+        }
+      ],
+      "lunar": [
+        {
+          "id": "spring-festival",
+          "p": 90,
+          "i": "subtle",
+          "pre": "2026-02-16",
+          "from": "2026-02-17",
+          "to": "2026-03-03"
+        },
+        {
+          "id": "spring-festival",
+          "p": 90,
+          "i": "subtle",
+          "pre": "2027-02-05",
+          "from": "2027-02-06",
+          "to": "2027-02-20"
+        },
+        {
+          "id": "spring-festival",
+          "p": 90,
+          "i": "subtle",
+          "pre": "2028-01-25",
+          "from": "2028-01-26",
+          "to": "2028-02-09"
+        },
+        {
+          "id": "spring-festival",
+          "p": 90,
+          "i": "subtle",
+          "pre": "2029-02-12",
+          "from": "2029-02-13",
+          "to": "2029-02-27"
+        },
+        {
+          "id": "spring-festival",
+          "p": 90,
+          "i": "subtle",
+          "pre": "2030-02-02",
+          "from": "2030-02-03",
+          "to": "2030-02-17"
+        },
+        {
+          "id": "dragon-boat",
+          "p": 75,
+          "i": "subtle",
+          "pre": "2026-06-18",
+          "from": "2026-06-19",
+          "to": "2026-06-19"
+        },
+        {
+          "id": "dragon-boat",
+          "p": 75,
+          "i": "subtle",
+          "pre": "2027-06-08",
+          "from": "2027-06-09",
+          "to": "2027-06-09"
+        },
+        {
+          "id": "dragon-boat",
+          "p": 75,
+          "i": "subtle",
+          "pre": "2028-05-27",
+          "from": "2028-05-28",
+          "to": "2028-05-28"
+        },
+        {
+          "id": "dragon-boat",
+          "p": 75,
+          "i": "subtle",
+          "pre": "2029-06-15",
+          "from": "2029-06-16",
+          "to": "2029-06-16"
+        },
+        {
+          "id": "dragon-boat",
+          "p": 75,
+          "i": "subtle",
+          "pre": "2030-06-04",
+          "from": "2030-06-05",
+          "to": "2030-06-05"
+        },
+        {
+          "id": "mid-autumn",
+          "p": 80,
+          "i": "subtle",
+          "pre": "2026-09-24",
+          "from": "2026-09-25",
+          "to": "2026-09-25"
+        },
+        {
+          "id": "mid-autumn",
+          "p": 80,
+          "i": "subtle",
+          "pre": "2027-09-14",
+          "from": "2027-09-15",
+          "to": "2027-09-15"
+        },
+        {
+          "id": "mid-autumn",
+          "p": 80,
+          "i": "subtle",
+          "pre": "2028-10-02",
+          "from": "2028-10-03",
+          "to": "2028-10-03"
+        },
+        {
+          "id": "mid-autumn",
+          "p": 80,
+          "i": "subtle",
+          "pre": "2029-09-21",
+          "from": "2029-09-22",
+          "to": "2029-09-22"
+        },
+        {
+          "id": "mid-autumn",
+          "p": 80,
+          "i": "subtle",
+          "pre": "2030-09-11",
+          "from": "2030-09-12",
+          "to": "2030-09-12"
+        }
+      ]
+    },
+    "packs": {
+      "default": {
+        "id": "default",
+        "kind": "default",
+        "nameZh": "默认",
+        "nameEn": "Default",
+        "ribbon": false,
+        "allowPromo": true,
+        "allowSponsorRail": true,
+        "decor": {},
+        "i18n": {
+          "zh": "默认主题",
+          "en": "Default theme",
+          "alt": "maple 智能组织开源社区默认主题"
+        }
+      },
+      "newyear": {
+        "id": "newyear",
+        "kind": "holiday",
+        "nameZh": "元旦",
+        "nameEn": "New Year's Day",
+        "ribbon": true,
+        "allowPromo": true,
+        "allowSponsorRail": true,
+        "decor": {
+          "ribbonA": "#1F4D36",
+          "ribbonB": "#9FD8C4",
+          "ribbonC": "#F56500",
+          "ornamentTint": "#1F4D36",
+          "badgeBg": "#1F4D36",
+          "badgeFg": "#FFFFFF"
+        },
+        "i18n": {
+          "zh": "元旦快乐 · 新岁启程",
+          "en": "Happy New Year",
+          "alt": "maple 智能组织开源社区 元旦主题装饰：枫虎戴针织帽与暖红围巾"
+        }
+      },
+      "spring-festival": {
+        "id": "spring-festival",
+        "kind": "holiday",
+        "nameZh": "春节",
+        "nameEn": "Spring Festival",
+        "ribbon": true,
+        "allowPromo": true,
+        "allowSponsorRail": true,
+        "decor": {
+          "ribbonA": "#C62828",
+          "ribbonB": "#E8B44A",
+          "ribbonC": "#F56500",
+          "ornamentTint": "#C62828",
+          "badgeBg": "#C62828",
+          "badgeFg": "#FFF8E8"
+        },
+        "i18n": {
+          "zh": "新春快乐 · 万事顺遂",
+          "en": "Happy Spring Festival",
+          "alt": "maple 智能组织开源社区 春节主题装饰：枫虎穿红金唐装领提八角宫灯"
+        }
+      },
+      "labor-day": {
+        "id": "labor-day",
+        "kind": "holiday",
+        "nameZh": "劳动节",
+        "nameEn": "Labor Day",
+        "ribbon": true,
+        "allowPromo": true,
+        "allowSponsorRail": true,
+        "decor": {
+          "ribbonA": "#1F4D36",
+          "ribbonB": "#6BBF9A",
+          "ribbonC": "#F56500",
+          "ornamentTint": "#1F4D36",
+          "badgeBg": "#1F4D36",
+          "badgeFg": "#FFFFFF"
+        },
+        "i18n": {
+          "zh": "劳动节 · 致敬每一份耕耘",
+          "en": "Labor Day — honoring every maker",
+          "alt": "maple 智能组织开源社区 劳动节主题装饰：枫虎戴草帽持四叶小风车"
+        }
+      },
+      "dragon-boat": {
+        "id": "dragon-boat",
+        "kind": "holiday",
+        "nameZh": "端午节",
+        "nameEn": "Dragon Boat Festival",
+        "ribbon": true,
+        "allowPromo": true,
+        "allowSponsorRail": true,
+        "decor": {
+          "ribbonA": "#1F4D36",
+          "ribbonB": "#9FD8C4",
+          "ribbonC": "#3F7A52",
+          "ornamentTint": "#1F4D36",
+          "badgeBg": "#1F4D36",
+          "badgeFg": "#FFFFFF"
+        },
+        "i18n": {
+          "zh": "端午安康",
+          "en": "Dragon Boat Festival — good health",
+          "alt": "maple 智能组织开源社区 端午节主题装饰：枫虎系五彩绳怀抱翠绿小粽子"
+        }
+      },
+      "mid-autumn": {
+        "id": "mid-autumn",
+        "kind": "holiday",
+        "nameZh": "中秋节",
+        "nameEn": "Mid-Autumn Festival",
+        "ribbon": true,
+        "allowPromo": true,
+        "allowSponsorRail": true,
+        "decor": {
+          "ribbonA": "#1F4D36",
+          "ribbonB": "#E8C46A",
+          "ribbonC": "#F56500",
+          "ornamentTint": "#1F4D36",
+          "badgeBg": "#1F4D36",
+          "badgeFg": "#FFF6DC"
+        },
+        "i18n": {
+          "zh": "中秋快乐 · 月圆人团圆",
+          "en": "Mid-Autumn Festival — reunion under the full moon",
+          "alt": "maple 智能组织开源社区 中秋节主题装饰：枫虎簪金桂捧玉兔暖月灯"
+        }
+      },
+      "national-day": {
+        "id": "national-day",
+        "kind": "holiday",
+        "nameZh": "国庆节",
+        "nameEn": "National Day",
+        "ribbon": true,
+        "allowPromo": true,
+        "allowSponsorRail": true,
+        "decor": {
+          "ribbonA": "#D63B2F",
+          "ribbonB": "#F5C451",
+          "ribbonC": "#F56500",
+          "ornamentTint": "#D63B2F",
+          "badgeBg": "#D63B2F",
+          "badgeFg": "#FFF8E7"
+        },
+        "i18n": {
+          "zh": "国庆节快乐 · 山河锦绣",
+          "en": "Happy National Day",
+          "alt": "maple 智能组织开源社区 国庆节主题装饰：枫虎系红金飘带提庆典小灯笼"
+        }
+      },
+      "memorial": {
+        "id": "memorial",
+        "kind": "memorial",
+        "nameZh": "国家公祭日",
+        "nameEn": "National Memorial Day",
+        "ribbon": false,
+        "allowPromo": false,
+        "allowSponsorRail": false,
+        "decor": {
+          "ornamentTint": "#4A4A4A",
+          "badgeBg": "#2B2B2B",
+          "badgeFg": "#FFFFFF"
+        },
+        "i18n": {
+          "zh": "铭记历史 · 珍爱和平",
+          "en": "National Memorial Day for Nanjing Massacre Victims · December 13",
+          "alt": "12·13 南京大屠杀死难者国家公祭日"
+        }
+      },
+      "anniversary": {
+        "id": "anniversary",
+        "kind": "anniversary",
+        "nameZh": "社区周年",
+        "nameEn": "Community Anniversary",
+        "ribbon": true,
+        "allowPromo": true,
+        "allowSponsorRail": true,
+        "decor": {
+          "ribbonA": "#1F4D36",
+          "ribbonB": "#9FD8C4",
+          "ribbonC": "#F56500",
+          "ornamentTint": "#1F4D36",
+          "badgeBg": "#1F4D36",
+          "badgeFg": "#FFFFFF"
+        },
+        "i18n": {
+          "zh": "社区周年 · 感谢一路同行",
+          "en": "Community Anniversary",
+          "alt": "maple 智能组织开源社区 周年主题装饰"
+        }
+      }
     }
   },
   "announcements": {
