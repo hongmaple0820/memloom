@@ -134,7 +134,7 @@
     "@modelcontextprotocol/sdk": "^1.25.0"
   },
   "devDependencies": {
-    "@modelcontextprotocol/ext-apps": "^2.0.4",
+    "@modelcontextprotocol/ext-apps": "^2.2.0",
     "@types/node": "^22.15.0",
     "esbuild": "^0.28.2",
     "preact": "^11.2.0",
