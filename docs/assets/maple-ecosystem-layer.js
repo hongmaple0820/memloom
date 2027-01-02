@@ -287,7 +287,7 @@
       if (attr && KNOWN_SKIN_IDS[attr]) return attr;
     } catch (_) {}
     try {
-      var m = (location.search || '').match(/[?&]mpe_skin=([a-z0-9-]+)/i);
+      var m = (location.search || '').match(/[?&](?:preview_skin|mpe_skin)=([a-z0-9-]+)/i);
       if (m && KNOWN_SKIN_IDS[m[1]]) return m[1];
     } catch (_) {}
     return null;
@@ -436,8 +436,8 @@
     if (isMemorialActive()) {
       removeElById('mpe-skin-ribbon');
       clearToast(false);
-      // 移除已挂载的推广/定制卡片
-      var cards = document.querySelectorAll('.mpe-service-card');
+      // 移除已挂载的推广/定制卡片与枫虎吉祥物（公祭日绝不出现吉祥物）
+      var cards = document.querySelectorAll('.mpe-service-card,.mpe-fenghu-slot');
       for (var c = 0; c < cards.length; c++) {
         if (cards[c].parentNode) cards[c].parentNode.removeChild(cards[c]);
       }
@@ -621,13 +621,49 @@
       + '--mpe-danger-bg:rgba(220,38,38,.18);--mpe-danger-fg:#fca5a5;--mpe-info-bg:rgba(56,189,248,.16);--mpe-info-fg:#cbd5e1;'
       + '--mpe-cross-bg:rgba(255,255,255,.04);--mpe-cross-border:rgba(255,255,255,.1);--mpe-cross-fg:#ece7df;'
       + '}}'
-      /* ── Per-skin ribbon decor tokens (subtle tier across all subsites) ── */
-      + 'html[data-mpe-skin="newyear"]{--mpe-ribbon-a:#1f4d36;--mpe-ribbon-b:#9fd8c4;--mpe-ribbon-c:#f56500}'
-      + 'html[data-mpe-skin="spring-festival"]{--mpe-ribbon-a:#c62828;--mpe-ribbon-b:#e8b44a;--mpe-ribbon-c:#f56500}'
-      + 'html[data-mpe-skin="labor-day"]{--mpe-ribbon-a:#1f4d36;--mpe-ribbon-b:#6bbf9a;--mpe-ribbon-c:#f56500}'
-      + 'html[data-mpe-skin="dragon-boat"]{--mpe-ribbon-a:#1f4d36;--mpe-ribbon-b:#9fd8c4;--mpe-ribbon-c:#3f7a52}'
-      + 'html[data-mpe-skin="mid-autumn"]{--mpe-ribbon-a:#1f4d36;--mpe-ribbon-b:#e8c46a;--mpe-ribbon-c:#f56500}'
-      + 'html[data-mpe-skin="national-day"]{--mpe-ribbon-a:#d63b2f;--mpe-ribbon-b:#f5c451;--mpe-ribbon-c:#f56500}'
+      /* ── Per-skin festival brand + ribbon tokens (v2.0 Stage C: full --mpe-brand sync across all 13 subsites) ── */
+      + 'html[data-mpe-skin="newyear"]{'
+      + '--mpe-brand:#1f4d36;--mpe-brand-hover:#173b29;--mpe-brand-fg:#ffffff;--mpe-brand-soft:rgba(31,77,54,.08);--mpe-brand-border:rgba(31,77,54,.32);--mpe-brand-ring:rgba(31,77,54,.22);'
+      + '--mpe-forest:#b83227;--mpe-forest-hover:#96271e;--mpe-forest-fg:#ffffff;--mpe-forest-soft:rgba(184,50,39,.12);'
+      + '--mpe-ribbon-a:#b83227;--mpe-ribbon-b:#1f4d36;--mpe-ribbon-c:#e6a93b}'
+      + 'html[data-mpe-skin="newyear"][data-mpe-mode="dark"]{'
+      + '--mpe-brand:#9fd8c4;--mpe-brand-hover:#7ec5ac;--mpe-brand-fg:#0f1c15;--mpe-brand-soft:rgba(159,216,196,.12);--mpe-brand-border:rgba(159,216,196,.34);'
+      + '--mpe-forest:#f28b82;--mpe-forest-hover:#e57368;--mpe-forest-fg:#1a0d0c}'
+      + 'html[data-mpe-skin="spring-festival"]{'
+      + '--mpe-brand:#c62828;--mpe-brand-hover:#a91f1f;--mpe-brand-fg:#ffffff;--mpe-brand-soft:rgba(198,40,40,.08);--mpe-brand-border:rgba(198,40,40,.34);--mpe-brand-ring:rgba(198,40,40,.22);'
+      + '--mpe-forest:#8c1d18;--mpe-forest-hover:#6e1511;--mpe-forest-fg:#ffffff;--mpe-forest-soft:rgba(198,40,40,.12);'
+      + '--mpe-ribbon-a:#c62828;--mpe-ribbon-b:#e8b44a;--mpe-ribbon-c:#d9480f}'
+      + 'html[data-mpe-skin="spring-festival"][data-mpe-mode="dark"]{'
+      + '--mpe-brand:#f06a5e;--mpe-brand-hover:#ff857a;--mpe-brand-fg:#1a0d0c;--mpe-brand-soft:rgba(240,106,94,.12);--mpe-brand-border:rgba(240,106,94,.36);'
+      + '--mpe-forest:#f4c86a;--mpe-forest-hover:#ffd985;--mpe-forest-fg:#1a1208}'
+      + 'html[data-mpe-skin="labor-day"]{'
+      + '--mpe-brand:#1e6b47;--mpe-brand-hover:#175438;--mpe-brand-fg:#ffffff;--mpe-brand-soft:rgba(30,107,71,.08);--mpe-brand-border:rgba(30,107,71,.32);--mpe-brand-ring:rgba(30,107,71,.22);'
+      + '--mpe-forest:#1e6b47;--mpe-forest-hover:#144a31;--mpe-forest-fg:#ffffff;--mpe-forest-soft:rgba(30,107,71,.12);'
+      + '--mpe-ribbon-a:#1e6b47;--mpe-ribbon-b:#6bbf9a;--mpe-ribbon-c:#f56500}'
+      + 'html[data-mpe-skin="labor-day"][data-mpe-mode="dark"]{'
+      + '--mpe-brand:#7bc9a4;--mpe-brand-hover:#97d8b9;--mpe-brand-fg:#0d1f16;--mpe-brand-soft:rgba(123,201,164,.12);--mpe-brand-border:rgba(123,201,164,.34);'
+      + '--mpe-forest:#7bc9a4;--mpe-forest-fg:#0d1f16}'
+      + 'html[data-mpe-skin="dragon-boat"]{'
+      + '--mpe-brand:#166153;--mpe-brand-hover:#114d42;--mpe-brand-fg:#ffffff;--mpe-brand-soft:rgba(22,97,83,.08);--mpe-brand-border:rgba(22,97,83,.32);--mpe-brand-ring:rgba(22,97,83,.22);'
+      + '--mpe-forest:#166153;--mpe-forest-hover:#0e3f36;--mpe-forest-fg:#ffffff;--mpe-forest-soft:rgba(22,97,83,.12);'
+      + '--mpe-ribbon-a:#166153;--mpe-ribbon-b:#74c7b8;--mpe-ribbon-c:#d49b38}'
+      + 'html[data-mpe-skin="dragon-boat"][data-mpe-mode="dark"]{'
+      + '--mpe-brand:#74c7b8;--mpe-brand-hover:#92d6ca;--mpe-brand-fg:#0c1d1a;--mpe-brand-soft:rgba(116,199,184,.12);--mpe-brand-border:rgba(116,199,184,.34);'
+      + '--mpe-forest:#74c7b8;--mpe-forest-fg:#0c1d1a}'
+      + 'html[data-mpe-skin="mid-autumn"]{'
+      + '--mpe-brand:#b58118;--mpe-brand-hover:#996c12;--mpe-brand-fg:#ffffff;--mpe-brand-soft:rgba(229,180,74,.12);--mpe-brand-border:rgba(229,180,74,.38);--mpe-brand-ring:rgba(229,180,74,.25);'
+      + '--mpe-forest:#1f2d4d;--mpe-forest-hover:#151e34;--mpe-forest-fg:#f7d88b;--mpe-forest-soft:rgba(31,45,77,.12);'
+      + '--mpe-ribbon-a:#263a66;--mpe-ribbon-b:#e5b44a;--mpe-ribbon-c:#f5ca69}'
+      + 'html[data-mpe-skin="mid-autumn"][data-mpe-mode="dark"]{'
+      + '--mpe-brand:#e5b44a;--mpe-brand-hover:#f0c462;--mpe-brand-fg:#15120a;--mpe-brand-soft:rgba(229,180,74,.14);--mpe-brand-border:rgba(229,180,74,.38);'
+      + '--mpe-forest:#8fd4c1;--mpe-forest-hover:#a8e0d0;--mpe-forest-fg:#0d1322}'
+      + 'html[data-mpe-skin="national-day"]{'
+      + '--mpe-brand:#c82d23;--mpe-brand-hover:#aa231b;--mpe-brand-fg:#ffffff;--mpe-brand-soft:rgba(200,45,35,.08);--mpe-brand-border:rgba(200,45,35,.34);--mpe-brand-ring:rgba(200,45,35,.22);'
+      + '--mpe-forest:#9e3b18;--mpe-forest-hover:#7e2d11;--mpe-forest-fg:#ffffff;--mpe-forest-soft:rgba(200,45,35,.12);'
+      + '--mpe-ribbon-a:#c82d23;--mpe-ribbon-b:#f5c451;--mpe-ribbon-c:#f56500}'
+      + 'html[data-mpe-skin="national-day"][data-mpe-mode="dark"]{'
+      + '--mpe-brand:#f57367;--mpe-brand-hover:#ff8f85;--mpe-brand-fg:#1a0d0c;--mpe-brand-soft:rgba(245,115,103,.12);--mpe-brand-border:rgba(245,115,103,.36);'
+      + '--mpe-forest:#f5c451;--mpe-forest-hover:#ffd473;--mpe-forest-fg:#1a1208}'
       /* ── Memorial Day (12/13 Asia/Shanghai): pure grayscale tokens + media grayscale (NEVER root filter!) ── */
       + 'html[data-mpe-skin="memorial"],html[data-skin="memorial"]{'
       + '--mpe-bg:#ffffff;--mpe-bg-soft:#f5f4f2;--mpe-bg-elevated:#ecebe9;--mpe-fg:#1e1e1e;--mpe-fg-muted:#4a4a4a;--mpe-fg-subtle:#666666;'
@@ -648,7 +684,7 @@
       + '--mpe-cross-bg:rgba(255,255,255,.04);--mpe-cross-border:rgba(240,240,240,.14);--mpe-cross-fg:#e6e6e6;'
       + '}'
       + 'html[data-mpe-skin="memorial"] img,html[data-mpe-skin="memorial"] video,html[data-mpe-skin="memorial"] canvas,html[data-mpe-skin="memorial"] iframe,html[data-mpe-skin="memorial"] svg,html[data-mpe-skin="memorial"] [data-bg-media]{filter:grayscale(1)!important}'
-      + 'html[data-mpe-skin="memorial"] #mpk-partner-rail,html[data-mpe-skin="memorial"] .mpk-partner-rail,html[data-mpe-skin="memorial"] #partner-rail,html[data-mpe-skin="memorial"] .mpe-toast,html[data-mpe-skin="memorial"] .mpe-service-card{display:none!important}'
+      + 'html[data-mpe-skin="memorial"] #mpk-partner-rail,html[data-mpe-skin="memorial"] .mpk-partner-rail,html[data-mpe-skin="memorial"] #partner-rail,html[data-mpe-skin="memorial"] .mpe-toast,html[data-mpe-skin="memorial"] .mpe-service-card,html[data-mpe-skin="memorial"] .mpe-fenghu-slot{display:none!important}'
       /* ── Federation skin ribbon & memorial notice bar ── */
       + '.mpe-skin-ribbon{position:fixed;top:0;left:0;right:0;height:4px;z-index:2147481700;pointer-events:none;'
       + 'background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.16) 0,rgba(255,255,255,.16) 3px,transparent 3px,transparent 9px),'
@@ -683,7 +719,17 @@
       + 'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:13px;line-height:1.55;'
       + 'background:var(--mpe-bg);color:var(--mpe-fg);border:1px solid var(--mpe-border);box-shadow:var(--mpe-modal-shadow);animation:mpe-pop .26s cubic-bezier(.22,1,.36,1)}'
       + '@keyframes mpe-pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}'
+      + '.mpe-modal-head{display:flex;align-items:flex-start;gap:12px;padding-right:26px}'
+      + '.mpe-modal-head-text{min-width:0;flex:1}'
       + '.mpe-modal-kicker{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mpe-brand);margin:0 0 6px;font-weight:600}'
+      + '.mpe-fenghu-slot{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;line-height:0}'
+      + '.mpe-fenghu-avatar{width:54px;height:54px;border-radius:14px;background:var(--mpe-brand-soft);border:1px solid var(--mpe-brand-border);padding:3px;box-sizing:border-box}'
+      + '.mpe-fenghu-peek{width:34px;height:34px;transition:transform .2s ease}'
+      + '.mpe-fenghu-peek:hover{transform:translateY(-2px) rotate(-3deg)}'
+      + '.mpe-fenghu-slot img{display:block;width:100%;height:100%;object-fit:contain}'
+      + '.mpe-cross-brand{display:inline-flex;align-items:center;gap:10px;min-width:0}'
+      + '.mpe-cross-meta{display:flex;flex-direction:column;gap:2px;min-width:0}'
+      + '.mpe-cross-persona{font-size:11px;color:var(--mpe-brand);font-weight:600;opacity:.92}'
       + '.mpe-modal h2{font-size:18px;margin:0 0 8px;line-height:1.35}'
       + '.mpe-modal p{margin:0;font-size:12.5px;opacity:.82}'
       + '.mpe-modal-close{position:absolute;top:12px;right:12px;width:30px;height:30px;border:0;border-radius:9px;background:transparent;color:var(--mpe-fg-subtle);font-size:20px;'
@@ -792,7 +838,7 @@
       + ':where(.mpe-menu-group){display:block;padding:8px 10px 4px;margin:0;font-size:max(10px,.68em);font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1.4;opacity:.55}'
       + '.mpe-menu.mpe-menu-fix{position:fixed!important;transform:none!important;z-index:2147481800!important}'
       + '@media (max-width:640px){.mpe-menu{max-height:min(64vh,480px)}.mpe-mm-menu{min-width:220px;max-width:min(86vw,300px)}}'
-      + '@media (prefers-reduced-motion:reduce){.mpe-toast,.mpe-modal,.mpe-modal-mask{animation:none!important}}';
+      + '@media (prefers-reduced-motion:reduce){.mpe-toast,.mpe-modal,.mpe-modal-mask{animation:none!important}.mpe-fenghu-peek,.mpe-fenghu-peek:hover{transition:none!important;transform:none!important}}';
     var style = el('style', { id: 'mpe-style' });
     style.textContent = css;
     (document.head || document.documentElement).appendChild(style);
@@ -1585,11 +1631,16 @@
 
     var content = [];
     content.push(closeBtn);
-    content.push(el('p', { class: 'mpe-modal-kicker', text: en ? 'HONGMAPLE · COMMUNITY' : '鸿枫技术栈 · 交流与更新' }));
-    content.push(el('h2', { id: 'mpe-modal-title', text: en ? 'A small ask — follow & stay updated' : '不打扰您太久，想请您顺手关注一下' }));
-    content.push(el('p', { text: en
-      ? 'All tools and templates keep updating. If you find them useful, follow the official account or join the WeChat group for release notes and fix alerts.'
-      : '所有工具与模板都会持续更新。如果您愿意，欢迎扫码关注公众号或加入交流群，第一时间收到更新与失效修复提醒。' }));
+    var modalPersona = resolveFenghuPersona();
+    var modalAvatar = makeFenghuNode('mpe-fenghu-avatar');
+    var modalHeadText = el('div', { class: 'mpe-modal-head-text' }, [
+      el('p', { class: 'mpe-modal-kicker', text: en ? ('HONGMAPLE · ' + modalPersona.labelEn.toUpperCase()) : ('鸿枫技术栈 · ' + modalPersona.labelZh) }),
+      el('h2', { id: 'mpe-modal-title', text: en ? 'A small ask — follow & stay updated' : '不打扰您太久，想请您顺手关注一下' }),
+      el('p', { text: en
+        ? 'All tools and templates keep updating. If you find them useful, follow the official account or join the WeChat group for release notes and fix alerts.'
+        : '所有工具与模板都会持续更新。如果您愿意，欢迎扫码关注公众号或加入交流群，第一时间收到更新与失效修复提醒。' }),
+    ]);
+    content.push(el('div', { class: 'mpe-modal-head' }, modalAvatar ? [modalAvatar, modalHeadText] : [modalHeadText]));
 
     if (highlight) {
       content.push(el('div', { class: 'mpe-ann' }, [
@@ -2386,7 +2437,37 @@
     host.appendChild(wrap);
   }
 
-  /* ---------------------------------------------- cross flow section (task 3) */
+  /* ---------------------------------------------- cross flow & Fenghu persona */
+
+  var FALLBACK_SITE_PERSONA = {
+    'scale-os': 'default',
+    general: 'default',
+    memloom: 'memloom',
+    maplesky: 'maplesky',
+    'holiday-engine': 'holiday-engine',
+    'beacon-of-ash': 'beacon-of-ash',
+    chessverse: 'chessverse',
+    'ai-game-box': 'arcade',
+    'game-box': 'arcade',
+    'maple-strike': 'arcade',
+    'model-atlas': 'engineer',
+    skills: 'engineer',
+    'scale-engine': 'engineer',
+    'dsh-plugin-pack': 'engineer',
+    'magpie-plugin-pack': 'engineer',
+    'maple-os': 'engineer',
+  };
+
+  var FALLBACK_PERSONA_LABELS = {
+    default: { labelZh: '枫虎 · 社区总架构师', labelEn: 'Fenghu · Community Architect', propZh: '手持红枫叶' },
+    memloom: { labelZh: '枫虎 · Memloom 记忆守望者', labelEn: 'Fenghu · Memory Keeper', propZh: '护目镜 + 发光记忆晶体' },
+    maplesky: { labelZh: '枫虎 · MapleSky 气象观测员', labelEn: 'Fenghu · Weather Observer', propZh: '透明晴雨伞 + 风向叶' },
+    'holiday-engine': { labelZh: '枫虎 · 拼假出行规划师', labelEn: 'Fenghu · Holiday Planner', propZh: '墨镜 + 小旅行包' },
+    'beacon-of-ash': { labelZh: '枫虎 · 灰烬旅人', labelEn: 'Fenghu · Ash Wanderer', propZh: '暗灰斗篷 + 微光短刃' },
+    chessverse: { labelZh: '枫虎 · 弈界棋手', labelEn: 'Fenghu · Chess Strategist', propZh: '手执黑白双子' },
+    arcade: { labelZh: '枫虎 · 游戏竞技玩家', labelEn: 'Fenghu · Arcade Challenger', propZh: '复古手柄 + 战术目镜' },
+    engineer: { labelZh: '枫虎 · 开源工程建造者', labelEn: 'Fenghu · Open-Source Builder', propZh: '工程目镜 + 星图扳手' },
+  };
 
   function detectSiteId() {
     try {
@@ -2400,7 +2481,9 @@
       if (/memloom/.test(host)) return 'memloom';
       if (/magpie/.test(host)) return 'magpie-plugin-pack';
       if (/dsh/.test(host)) return 'dsh-plugin-pack';
-      if (/strike/.test(host)) return 'maple-strike';
+      if (/strike|blacksite/.test(host)) return 'maple-strike';
+      if (/scale-engine/.test(host)) return 'scale-engine';
+      if (/maple-os/.test(host)) return 'maple-os';
       if (/beacon|ash/.test(host)) return 'beacon-of-ash';
       if (/chess/.test(host)) return 'chessverse';
       if (/pinjia|holiday/.test(host)) return 'holiday-engine';
@@ -2408,6 +2491,48 @@
     } catch (_) {
       return 'general';
     }
+  }
+
+  function resolveFenghuPersona(siteId) {
+    var sid = String(siteId || detectSiteId() || 'general').toLowerCase();
+    var fb = getFallbackPayload();
+    var bundle = fb && fb.fenghuPersonas && typeof fb.fenghuPersonas === 'object' ? fb.fenghuPersonas : null;
+    var map = (bundle && bundle.siteToPersona) || FALLBACK_SITE_PERSONA;
+    var personaId = map[sid] || FALLBACK_SITE_PERSONA[sid] || 'default';
+    var entry = bundle && bundle.personas && bundle.personas[personaId];
+    var labels = FALLBACK_PERSONA_LABELS[personaId] || FALLBACK_PERSONA_LABELS.default;
+    return {
+      siteId: sid,
+      personaId: personaId,
+      labelZh: (entry && entry.labelZh) || labels.labelZh,
+      labelEn: (entry && entry.labelEn) || labels.labelEn,
+      propZh: (entry && entry.propZh) || labels.propZh,
+      svg: (entry && typeof entry.svg === 'string' && entry.svg.indexOf('<svg') === 0) ? entry.svg : '',
+    };
+  }
+
+  function makeFenghuNode(sizeClass, siteId) {
+    if (isMemorialActive()) return null;
+    var info = resolveFenghuPersona(siteId);
+    var en = isEn();
+    var label = en ? info.labelEn : info.labelZh;
+    var src = info.svg
+      ? ('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(info.svg))
+      : (MASTER_ORIGIN + '/brand/fenghu.svg');
+    return el('span', {
+      class: 'mpe-fenghu-slot ' + (sizeClass || 'mpe-fenghu-peek'),
+      'data-mpe-fenghu': info.personaId,
+      'data-mpe-site': info.siteId,
+      title: label,
+    }, [
+      el('img', {
+        src: src,
+        alt: label,
+        width: sizeClass === 'mpe-fenghu-avatar' ? 48 : 34,
+        height: sizeClass === 'mpe-fenghu-avatar' ? 48 : 34,
+        decoding: 'async',
+      }),
+    ]);
   }
 
   function crossFlowLinks(siteId) {
@@ -2490,9 +2615,19 @@
     if (/scale-os\.hongmaple\.top$/i.test(location.hostname || '')) return;
     var siteId = detectSiteId();
     var links = crossFlowLinks(siteId);
+    var en = isEn();
+    var persona = resolveFenghuPersona(siteId);
+    var fenghuPeek = makeFenghuNode('mpe-fenghu-peek', siteId);
+    var brandMeta = el('div', { class: 'mpe-cross-meta' }, [
+      el('span', { class: 'mpe-cross-title', text: en ? 'EXPLORE THE ECOSYSTEM' : '继续逛逛鸿枫的生态' }),
+      !isMemorialActive()
+        ? el('span', { class: 'mpe-cross-persona', text: en ? persona.labelEn : persona.labelZh })
+        : null,
+    ]);
+    var brandBlock = el('div', { class: 'mpe-cross-brand' }, fenghuPeek ? [fenghuPeek, brandMeta] : [brandMeta]);
     var box = el('div', { class: 'mpe-cross' }, [
       el('div', { class: 'mpe-cross-inner' }, [
-        el('span', { class: 'mpe-cross-title', text: isEn() ? 'EXPLORE THE ECOSYSTEM' : '继续逛逛鸿枫的生态' }),
+        brandBlock,
         el('div', { class: 'mpe-cross-links' }, links.map(function (l) {
           return el('a', { href: l.href, target: '_blank', rel: 'noopener noreferrer', text: l.label + ' ↗' });
         })),
@@ -2910,7 +3045,7 @@
   }
 
   window.MapleEcosystemLayer = {
-    version: '1.2.0',
+    version: '1.3.0',
     config: CFG,
     navItems: NAV_ITEMS,
     openToastPreview: function () {
@@ -2935,6 +3070,10 @@
       apply: function (atMs) { return applyFederationSkin(atMs); },
       isMemorial: isMemorialActive,
       syncColorMode: syncHostColorMode,
+    },
+    persona: {
+      get: function (siteId) { return resolveFenghuPersona(siteId); },
+      detectSiteId: detectSiteId,
     },
     linkGuard: {
       check: function (url) { return LG.checkLink(url); },
