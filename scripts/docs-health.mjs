@@ -393,7 +393,7 @@ export function validateDualDeployTexts({ deploySite, setupSecrets, cfWorkflow, 
     }
   }
   if (cfWorkflow) {
-    if (!/wrangler-action@v3/.test(cfWorkflow)) issues.push("Cloudflare workflow missing wrangler-action");
+    if (!/wrangler-action@v[34]\b/.test(cfWorkflow)) issues.push("Cloudflare workflow missing wrangler-action");
     if (!cfWorkflow.includes("CLOUDFLARE_API_TOKEN") || !cfWorkflow.includes("CLOUDFLARE_ACCOUNT_ID")) {
       issues.push("Cloudflare workflow missing secrets");
     }

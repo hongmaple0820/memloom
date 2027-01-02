@@ -59,6 +59,9 @@ test("dual-deploy gate requires GitHub Pages, Cloudflare custom domain, secrets 
     pkg,
   };
   assert.deepEqual(validateDualDeployTexts(base), []);
+  assert.deepEqual(validateDualDeployTexts({ ...base, cfWorkflow: base.cfWorkflow.replace("wrangler-action@v3", "wrangler-action@v4") }), []);
+  assert.ok(validateDualDeployTexts({ ...base, cfWorkflow: base.cfWorkflow.replace("wrangler-action@v3", "wrangler-action@v2") })
+    .some((i) => i.includes("missing wrangler-action")));
   assert.ok(validateDualDeployTexts({ ...base, cfWorkflow: "" }).some((i) => i.includes("dual-deploy missing: cfWorkflow")));
   assert.ok(validateDualDeployTexts({ ...base, deploySite: base.deploySite.replaceAll("--pages-domain", "") })
     .some((i) => i.includes("--pages-domain")));
